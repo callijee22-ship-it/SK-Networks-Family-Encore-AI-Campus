@@ -1,7 +1,7 @@
 # SK네트웍스 Family 엔코아AI캠퍼스
 ## AI 레디 데이터 엔지니어링 캠프 2기 프로젝트 기록
 
-캠프에서 진행한 세 프로젝트를 **우심운까 → 메달리온 → 티켓가드** 순서로 정리했습니다.
+캠프 프로젝트를 **우심운까 → 메달리온 → 티켓가드 → 4차(미정)** 순서로 정리하고, 메인 프로젝트는 별도로 관리합니다.
 류지예가 담당하거나 제작에 참여한 화면·디자인·문서와 프로젝트별 개발 기록을 함께 보관합니다.
 
 ## 01. 우심운까
@@ -13,10 +13,10 @@
 
 | 운동복 캐릭터 시안 | 운동방 테마 디자인 |
 |:---:|:---:|
-| <img src="./usimunkka/docs/visual-assets/lv5_winter_all_poses.png" alt="류지예 제작 참여: 겨울 운동복을 여러 캐릭터와 포즈에 적용한 시트" width="440"> | <img src="./usimunkka/docs/visual-assets/room-assets/blue-oriental/final_room.png" alt="류지예 제작 참여: 블루 오리엔탈 운동방 테마와 가구 배치 시안" width="440"> |
+| <img src="./01_우심운까/docs/visual-assets/lv5_winter_all_poses.png" alt="류지예 제작 참여: 겨울 운동복을 여러 캐릭터와 포즈에 적용한 시트" width="440"> | <img src="./01_우심운까/docs/visual-assets/room-assets/blue-oriental/final_room.png" alt="류지예 제작 참여: 블루 오리엔탈 운동방 테마와 가구 배치 시안" width="440"> |
 | 레벨 5 운동복의 형태와 배치를 여러 캐릭터·포즈에 맞춰 조정한 시안입니다. | 방 배경과 가구 자산을 조합해 운동방 꾸미기의 분위기를 구성한 시안입니다. |
 
-[프로젝트와 개인 기여 보기](./usimunkka/) · [디자인 자료](./usimunkka/docs/visual-assets/) · [기여 범위 근거](./usimunkka/docs/CONTRIBUTION_EVIDENCE.md)
+[프로젝트와 개인 기여 보기](./01_우심운까/) · [디자인 자료](./01_우심운까/docs/visual-assets/) · [기여 범위 근거](./01_우심운까/docs/CONTRIBUTION_EVIDENCE.md)
 
 ## 02. 메달리온
 ### Delta Lake Medallion · F1 Team Builder Intelligence
@@ -33,7 +33,7 @@ F1 경기 데이터를 수집·정제·검증하고, 드라이버와 팀의 특�
 
 **주요 내용** · 데이터 표준사전, 진단·복구와 품질 검증, 데이터베이스 적재 구조, 드라이버·팀 비교 분석과 설명 자료
 
-[프로젝트 기록](./delta-lake-medallion/) · [F1 프로젝트 소스와 상세 설명](./delta-lake-medallion/mlo-02-p2-team1/) · [초기 참고 자료](./delta-lake-medallion/materials-summary.md)
+[프로젝트 기록](./02_메달리온/) · [F1 프로젝트 소스와 상세 설명](./02_메달리온/mlo-02-p2-team1/) · [초기 참고 자료](./02_메달리온/materials-summary.md)
 
 ## 03. 티켓가드
 ### TicketGuard
@@ -44,10 +44,18 @@ F1 경기 데이터를 수집·정제·검증하고, 드라이버와 팀의 특�
 
 | 로고·파비콘 디자인 | 공연 포스터 디자인 |
 |:---:|:---:|
-| <img src="./티켓가드/04_구현코드_참고스냅샷/docs/images/ticketguard-logo-purple.png" alt="류지예 제작 참여: 티켓과 방패 모티프를 결합한 티켓가드 로고" height="260"> | <img src="./티켓가드/02_추가산출물/posters-2026-winter/01-blue-hour-jazz.png" alt="류지예 제작 참여: 예매 화면용 겨울밤의 재즈 공연 포스터" height="260"> |
+| <img src="./03_티켓가드/04_구현코드_참고스냅샷/docs/images/ticketguard-logo-purple.png" alt="류지예 제작 참여: 티켓과 방패 모티프를 결합한 티켓가드 로고" height="260"> | <img src="./03_티켓가드/02_추가산출물/posters-2026-winter/01-blue-hour-jazz.png" alt="류지예 제작 참여: 예매 화면용 겨울밤의 재즈 공연 포스터" height="260"> |
 | 티켓·방패 모티프의 시안과 수정본을 만들고 로고·파비콘용 이미지로 정리했습니다. | 공연 탐색 화면의 분위기와 장르를 전달하도록 포스터 이미지를 제작·정리했습니다. |
 
-[프로젝트와 개인 기여 보기](./티켓가드/) · [디자인 자료](./티켓가드/01_정리된산출물/05_디자인결과물/) · [기여 근거](./티켓가드/05_기여근거/선정기준과한계.md) · [전체 자료 목록](./티켓가드/자료목록.csv)
+[프로젝트와 개인 기여 보기](./03_티켓가드/) · [디자인 자료](./03_티켓가드/01_정리된산출물/05_디자인결과물/) · [기여 근거](./03_티켓가드/05_기여근거/선정기준과한계.md) · [전체 자료 목록](./03_티켓가드/자료목록.csv)
+
+## 04. 미정
+
+[4차 프로젝트 폴더](./04_미정/) · 주제 미정
+
+## MAIN. 부엉이뷰 (OwlView)
+
+[메인 프로젝트 폴더](./MAIN_부엉이뷰/) · 진행 준비 단계
 
 ## 기록 원칙
 
