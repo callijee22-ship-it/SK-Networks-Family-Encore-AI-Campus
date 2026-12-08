@@ -1,0 +1,7 @@
+import fs from 'node:fs/promises';
+import {Presentation} from 'file:///C:/Users/Playdata/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/@oai/artifact-tool/dist/artifact_tool.mjs';
+import {finalizePresentation} from 'file:///C:/Users/Playdata/.codex/plugins/cache/openai-primary-runtime/presentations/26.1123.11515/skills/presentations/container_tools/artifact_tool_utils.mjs';
+const root='C:/workspace/Ticket_Guard/output/presentation-template';
+const skill='C:/Users/Playdata/.codex/plugins/cache/openai-primary-runtime/presentations/26.1123.11515/skills/presentations';
+const result=await finalizePresentation({workspaceDir:root,candidatePath:root+'/build/layered-candidate.pptx',finalPath:root+'/deliverables/TicketGuard_template_layered.pptx',pythonExecutable:'C:/Users/Playdata/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe',integrityValidatorPath:skill+'/container_tools/inspect_presentation_package_integrity.py',layoutValidatorPath:skill+'/container_tools/inspect_presentation_layout_geometry.py',layoutArgs:['--expected-slide-size-emu','12192000,6858000','--validate-heading-fit'],explicitTotalSlideCount:17,fontPolicy:{basis:'design',families:['Malgun Gothic']},verifyArtifactToolImport:true,receiptPath:root+'/build/layered-validation.json'});
+console.log(JSON.stringify({path:result.finalPath,integrity:result.packageIntegrity.status,importPassed:result.firstPartyImport.passed}));

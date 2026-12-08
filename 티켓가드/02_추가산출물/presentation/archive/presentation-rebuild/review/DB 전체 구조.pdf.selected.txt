@@ -1,0 +1,274 @@
+PAGE 4
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+4
+1. 전체 DB 구성
+TicketGuard는 업무 실행 상태, 원본 이벤트, 분석 결과와 복구 상태, QA 자료를 논리 DB로 분리한다. 논리 DB 개수와
+MongoDB 서버 개수는 다르다. 아래는 Compose와 초기화·연결 코드에 정의된 구성으로, 실제 실행 인스턴스의 배치·권한·
+생성 여부를 확인한 결과는 아니다.
+ticketguard_web_state
+구분
+구성
+역할
+웹 업무 상태
+사용 주체
+예매 웹·정책·서버 세션
+연결 기준
+WEB_STATE_MONGO_URI
+물리 구성 선언
+mongo-state / state-rs
+이름·실행 경계
+URI의 default DB를 사용. 초기화 계정 DB는 ticketguard_web_state로 고정.
+ticketguard_pipeline_state
+ 구분
+구성
+역할
+분석 복구 상태
+사용 주체
+Spark flow·network
+연결 기준
+PIPELINE_STATE_MONGO_URI
+물리 구성 선언
+mongo-state / state-rs
+이름·실행 경계
+URI의 default DB를 사용. 초기화 계정 DB는 ticketguard_pipeline_state로 고정.
+ticketguard_raw
+구분
+구성
+역할
+Kafka 원본 보관
+사용 주체
+Raw Consumer·원본 대조 reader
+연결 기준
+RAW_MONGO_DATABASE / FLOW_RAW_MONGO_URI / NETWORK_RAW_MONGO_URI
+물리 구성 선언
+mongo-raw
+이름·실행 경계
+Compose 기본 ticketguard_raw이며 설정으로 변경 가능.
+
+
+PAGE 5
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+5
+ticketguard
+ 구분
+구성
+역할
+정제·이상·네트워크 지표
+사용 주체
+ingest·network·관리자 reader
+연결 기준
+MONGO_DATABASE / NETWORK_TARGET_MONGO_URI
+물리 구성 선언
+mongo
+이름·실행 경계
+기본 ticketguard. network 실행과 network_views.js는 ticketguard를 요구·사용.
+ticketguard_flow
+구분
+구성
+역할
+사용자 흐름·사전 관측
+사용 주체
+flow·early·관리자 reader
+연결 기준
+FLOW_TARGET_MONGO_URI / FLOW_DATABASE
+물리 구성 선언
+기존 metrics MongoDB에 별도 논리 DB 준비
+이름·실행 경계
+준비 스크립트 기본 ticketguard_flow. 실제 writer는 URI의 default DB 사용.
+ticketguard_qa
+ 구분
+구성
+역할
+QA 전용 저장
+사용 주체
+qa-dashboard·QA 명령
+연결 기준
+TICKET_GUARD_QA_QA_DATABASE_URL / QA_MONGO_DATABASE
+물리 구성 선언
+qa-mongo
+이름·실행 경계
+Compose 기본 ticketguard_qa. DB 이름은 설정 가능하며 계정·네트워크 분리.
+
+
+PAGE 6
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+6
+ticketguard_qa_archive
+ 구분
+구성
+역할
+선택적 전달 저장
+사용 주체
+종료 Run 내보내기·수신 측 import
+연결 기준
+ARCHIVE_DATABASE_NAME (코드 상수)
+물리 구성 선언
+수신 측이 별도로 준비
+이름·실행 경계
+ticketguard_qa_archive는 내보내기 명령 안내용 이름. 자동 DB 생성·실행 연결 아님.
+근거: D45 · compose.state.yml / D51 · mongo/state-init.js / D46 · compose.raw.yml / D48 · compose.flow.setup.yml / D49 ·
+compose.network.yml / D54 · qa/compose.qa-db.yml
+1.1 공통 읽기 원칙
+URI를 받는 reader는 일반적으로 get_default_database()를 사용한다. 동일 URI라도 서버·인증 DB·default DB의 의미를 구
+분해야 한다. 관리자 화면은 단일 TICKET_GUARD_ADMIN_MONGO_URI를 여러 reader에 전달하므로, 분리된 flow DB와
+ticketguard의 결과를 함께 읽으려면 실제 대상 DB·뷰·권한 구성을 확인해야 한다. 현재 코드만으로 모든 결과가 한 화면에
+서 연결되었다고 확정할 수 없다.
+근거: D56 · admin_dashboard/src/ticket_guard_admin/settings.py / D57 · admin_dashboard/src/ticket_guard_admin/user_flow/pages.py
+
+
+PAGE 7
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+7
+2. 전체 ERD
+전체 DB·컬렉션·필드·참조를 한 캔버스에 배치했다. 이 페이지는 위치 파악용이며 필드 판독용 크기가 아니다. 같은 그림의 SVG 원본을 확대하거나, 다음 관계 확대도와 3장의 전체 필드 명세를 함께 사용한다.
+실선은 식별자 참조, 점선은 뷰 조인, 파선은 복합·조건부·가공 키 참조다. UK는 단일 고유 인덱스, UK1은 복합 고유 인덱스의 성분이다. MongoDB가 강제하는 FK 또는 카디널리티를 의미하지 않는다.
+
+
+PAGE 18
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+18
+3. DB별 컬렉션과 필드
+필드 표의 타입은 저장 생성 코드·형식 검사·직렬화에서 확인 가능한 논리 형식이다. Integer는 PyMongo가 값 범위에 따라
+BSON 정수 폭을 선택할 수 있어 Int32/Int64를 임의로 확정하지 않은 표기다. Int64를 명시적으로 만드는 원본
+offset·timestampMs는 따로 표시한다. Number는 정수·실수 또는 계산 결과를 포괄한다. Null과 필드 미존재는 서로 다르
+다.
+숫자로 저장하는 관측·잠금·만료 시각은 UTC epoch 초이며, _ms·Ms 계열은 밀리초다. Kafka ranges의 start/end는 시각이
+아니라 offset 경계다. Date와 ISO 문자열 시각은 타입 열에서 별도로 구분한다.
+“저장 시 기록”은 해당 writer의 문서 생성 형태를 설명한다. 서버 측 필수 스키마 validator가 선언되었다는 의미가 아니다.
+“상위 문서 존재 시”, “변형별”, “가변 키”는 모든 문서에 해당 필드가 존재하지 않을 수 있다는 뜻이다. 실제 자료형·필수 여
+부를 더 좁힐 수 없으면 “코드상 미확정”으로 표시했다.
+코드 재확인 결과 routing.reason은 unclassified_events에만 쓰인다. 기존 구조도 JSON의 다른 원본 컬렉션 8개에서 해당 필드를 제외하여
+본문과 수록 ERD를 보정했다. 기존 파일은 변경하지 않았다.
+outbox.payload는 build_event의 v2 전환에 따라 capture audit 객체를 포함할 수 있다. 기존 스키마에서 빠진 해당 객체와 하위 필드를 현재
+코드 기준으로 추가했다.
+
+
+PAGE 108
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+108
+6. 저장·공개·복구 및 보존
+6.1 웹 업무 트랜잭션과 outbox
+Store.transaction()은 snapshot read concern과 majority write concern을 사용하고 transaction_guard의 ledger revision을
+먼저 갱신하여 프로세스 사이의 업무 변경을 직렬화한다. 예매·재고·구매·정책·일부 이벤트 enqueue가 같은 트랜잭션에 참
+여한다. 업무 거절은 실패 카운터·잠금·증거를 확정할 수 있지만 저장 오류는 취소한다. 콜백 밖의 업무 로직 전체를 자동
+재실행하지 않으며, 불확실한 commit 결과는 commit만 재시도한다.
+outbox는 eventId를 _id로 사용하고 created 순으로 drain한다. publish 결과가 delivered인 ID만 삭제한다. 모든 이벤트가
+outbox를 통과하는 것은 아니며 브라우저 큐·receipt의 메모리 상태와 별개다. drain 진입점은 있으나 주기 스케줄러의 실
+제 배포를 확인하지 않았다.
+근거: D03 · web/prevention_store.py / D01 · web/booking_store.py / D07 · web/events.py
+6.2 원본 보관·정규화
+원본 _id는 source·topic·partition·offset을 직렬화한 값의 SHA-256이다. 원문 key/value/headers를 Binary로 보존하고 분류
+별 $setOnInsert upsert로 재전달 중복을 막는다. 저장 확인 이후 호출자가 offset을 commit한다. 분류 위치 인덱스 자체는
+unique가 아니다.
+정규화는 clean_events._id=eventId, 격리는 전송 위치 기반 ID와 reason만 저장한다. ingest는 raw DB를 읽어 정제하는 경
+로가 아니라 Kafka 메시지를 직접 받는다. 반면 flow와 network는 source·topic·partition·offset의 원본 레코드와 바이트를
+대조한다.
+근거: D16 · raw_consumer/records.py / D18 · raw_consumer/mongo_writer.py / D21 · pipeline/ingestion/normalization.py / D14 ·
+pipeline/user_flow/runtime.py
+6.3 공개 단위와 이전 버전 정리
+ 계열
+저장·공개·정리
+flow
+버전·시계열을 먼저 저장하고 scope별 flow_public 교체. 현재 버전 expiresAt은 제거. 교체된 이전 버
+전은 기본 30초 유예 후 만료 예약. 미공개 잔여물도 정리 함수가 예약.
+network
+버전·시계열을 준비한 후 network_public 교체. 현재 버전 expiresAt 제거. 게시 후 5분 이상 지난 비
+현재 버전에 현재 시각+5분 만료 예약.
+early
+모든 scope를 하나의 early_versions.data에 구성한 뒤 단일 포인터 교체. 현재 버전의 expiresAt 제거.
+ 다른 버전은 현재 시각+300초로 예약.
+anomaly
+anomaly_events의 판정·철회를 기록하고 범위별 anomaly_public을 replace. 불변 버전 포인터 방식
+과 다르며 여러 scope 전체의 동시 전환은 보장하지 않음.
+근거: D29 · pipeline/user_flow/store.py / D26 · pipeline/network_metrics/store.py / D31 · pipeline/early_monitor/store.py / D25 ·
+pipeline/anomaly/store.py
+
+
+PAGE 109
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+109
+6.4 조회 창과 실제 보존
+영역
+코드상 경계
+웹 세션·브라우저 보호
+expires_at Date TTL. 요청·로드 시에도 실제 만료를 검사. 업무 예매·원장은 TTL 선언 없음.
+원본·clean·격리·원장
+일반적인 TTL·일괄 삭제 정책은 해당 저장 코드에서 확인되지 않음. 영구 보관이 확정된 정책이라는
+뜻도 아님.
+anomaly_observations
+expiresAt = 사건 time + 3600 + 300 + 86400초. 화면 1시간, 재평가 2시간(+유예)와 다름.
+early_observations
+expiresAt = 사건 time + 7200 + 300 + 86400초. 표출 1시간과 보존을 구분.
+파이프라인 events
+prune가 now-retention-grace 이전 이벤트 중 최근 활동 actor와 연관되지 않은 항목을 삭제. 모든
+이벤트가 동일 시각에 삭제되는 TTL 아님.
+batches·assembled
+완료 배치 중 최신 batch-10000 이전 항목과 경계 이전 assembled를 명시 삭제. guards·meta의 일반
+ TTL은 없음.
+chunks·chunk_ingestion
+완성 시 조각과 적재 시각 기록 삭제. 미완성 조각에 일반 TTL 선언 없음. 용량·미완성 상태를 확인.
+QA
+runs·정답표 등에 일반 TTL 선언 없음. Run 삭제·승인된 내보내기는 별도 명령·서비스 경로.
+근거: D06 · web/mongo_sessions.py / D05 · web/login_guard.py / D11 · pipeline/user_flow/state.py / D25 · pipeline/anomaly/store.py / D31 ·
+pipeline/early_monitor/store.py
+6.5 복구 저장소와 Spark 체크포인트
+복구 문서는 namespace별로 분리한다. 조각의 내용·메타데이터·무결성, 중복 이벤트 지문, 배치 완료와 원본 범위를 확인
+한다. Spark 자체 체크포인트 파일은 별도로 유지하며 MongoDB 문서가 이를 완전히 대체하지 않는다. 현재 flow/network
+는 로컬 Spark 실행 조건을 검사하므로 분산 클러스터 복구로 일반화할 수 없다.
+근거: D11 · pipeline/user_flow/state.py / D14 · pipeline/user_flow/runtime.py / D15 · pipeline/network_metrics/runtime.py
+
+
+PAGE 110
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+110
+7. 데이터·권한 경계
+ 주체·영역
+코드상 권한·분리
+웹 상태 계정
+ticketguard_web_state에 readWrite. pipeline 상태 계정은 ticketguard_pipeline_state에 readWrite.
+초기화에서 서로 다른 DB 권한 확인.
+시스템·원본 writer
+각 대상 DB readWrite로 준비. 운영 조회 계정과 역할을 구분.
+시스템·원본 reader
+선택적 별도 계정은 해당 DB의 read 역할로 준비. URI를 writer 계정으로 주입하면 애플리케이션의
+읽기 코드만으로 권한을 제한할 수 없음.
+flow 공개 reader
+flow_read_current·flow_read_series·flow_health의 find만 허용하는 역할을 준비. writer와 reader 계정
+ 분리.
+관리자
+게이트웨이 관리자 인증을 유지하고 관리자 전용 reader로 공개 결과 조회. 단일 URI의 실제 권한은
+별도 확인 대상.
+QA
+qa-mongo 인스턴스·qa-backend 네트워크·별도 계정. 시스템·원본 DB에 대한 검증은 읽기 전용 연결
+로 수행.
+전달 자료
+요청·승인된 종료 Run만 선택적 JSON 내보내기. 시스템 DB 대신 별도 전달 DB로 import. 판정 코드
+의 읽기 대상 아님.
+근거: D51 · mongo/state-init.js / D52 · mongo/setup-reader.js / D53 · raw_consumer/mongo/setup-reader.js / D36 ·
+pipeline/database/flow_permissions.js / D54 · qa/compose.qa-db.yml / D59 · qa/AGENTS.md
+7.1 QA 전달 경계
+export-archive 경로는 PASSED·FAILED 종료 Run만 허용한다. 기본 전달은 Run 결과와 적발 목록이며 정답표·봇 버전은 명
+시 선택한다. 민감 묶음을 함께 내보낼 때만 Run 문서에 재현용 시드·버전 참조를 추가하고 공개 버전 이력을 남긴다. 코드
+의 조건 검사와 팀의 승인 절차는 서로 다르다. 이번 작성에서는 내보내기 명령을 실행하지 않았다.
+근거: D43 · qa/src/ticket_guard_qa/qa_database/archive_export.py
+7.2 문서에 포함하지 않은 정보
+실제 계정 비밀번호·세션/쿠키/토큰 원문·DB URI 자격 증명·보안문자 정답·QA 실제 정답표·봇 설정값·진행 중 시험 계획은
+제외했다. 회원·공연·회차 마스터 컬렉션은 현재 코드에 없는 구조를 가정하여 추가하지 않았다. 데모 인증과 코드 카탈로
+그를 회원·공연 DB 구현으로 해석하지 않는다.
+근거: D10 · config/settings.py / D02 · web/services.py

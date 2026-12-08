@@ -1,0 +1,22 @@
+commit f1397c8f5fa86b85dca7419df737de9e423660cd
+Author:     류지예 <callijee22@gmail.com>
+AuthorDate: Wed Nov 25 14:34:27 2026 +0900
+Commit:     류지예 <callijee22@gmail.com>
+CommitDate: Wed Nov 25 14:34:27 2026 +0900
+
+    [류지예]부킹 메시지 수정
+
+diff --git a/templates/page.html b/templates/page.html
+index 33b8f62..6b44854 100644
+--- a/templates/page.html
++++ b/templates/page.html
+@@ -581,8 +581,7 @@
+         <span class="status-badge">✓ 예매 확정</span><span class="booking-number">{{ booking.id }}</span>
+         <h2>{{ booking.show.title }}</h2>
+         <p>
+-          {{ booking.show.date }} ({{ booking.show.weekday }}) {{ booking.show.time }} · {{
+-            booking.show.venue }}
++          {{ booking.show.date }} ({{ booking.show.weekday }}) {{ booking.show.time }} · {{ booking.show.venue }}
+         </p>
+         <p class="muted">
+           {% for seat in booking.seats %}{{ seat }}{% if not forloop.last %} · {% endif %}{% empty %}자유석{% endfor %} · {{ booking.quantity }}명

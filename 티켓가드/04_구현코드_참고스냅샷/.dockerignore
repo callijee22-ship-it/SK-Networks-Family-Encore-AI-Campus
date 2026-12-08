@@ -1,0 +1,24 @@
+# [홍석환] 웹 컨테이너 빌드 제외 항목
+# 개발 환경·캐시·비밀 설정 등 이미지에 포함하지 않을 경로를 정의한다.
+.git
+.github
+.venv
+venv
+__pycache__
+*.py[cod]
+.env
+.env.*
+!.env.example
+docs
+.pytest_cache
+**/.pytest_cache
+.coverage
+htmlcov
+.ticketguard-state
+
+/tmp/
+/output/
+/.django-stub-gen/
+TicketGuard-Compass-Team-Setup
+ticketguard_Hong_accessKeys
+ticketguard-aws-20261126-015745

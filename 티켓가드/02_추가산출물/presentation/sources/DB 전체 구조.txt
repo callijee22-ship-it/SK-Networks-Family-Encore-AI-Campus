@@ -1,0 +1,7191 @@
+--- PAGE 1 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+1
+DB 구조
+설계서
+전체 저장 구조와 컬렉션·필드·관계의 코드 기준 명세
+분석 기준
+내용
+작성일
+2026-11-24 · Asia/Seoul
+브랜치 / 커밋
+db / 9258c6d7cf0f2a77a9b3e481e077c239587484ca
+범위
+기본 논리 DB 6개 + 선택적 전달 DB 1개 / 항목 64개 / 필드 경로 1,158개
+관계·인덱스
+참조 연결선 44개 / 추가 인덱스 생성 선언 39개
+검증 방식
+현재 작업 트리의 소스·초기화·저장·조회 코드를 정적으로 확인
+실행 여부
+실제 DB 미접속 / 서비스·애플리케이션 테스트 미실행
+문서 검수
+전체 페이지 PNG 렌더링·텍스트·한글·표 경계 확인
+항목 수에는 저장 컬렉션, 조회 뷰 4개, 기존 초기화 항목 2개, 선택적 전달 컬렉션 4개가 포함된다. 관계의 복합 성분을 각각 연결했으므로
+선의 수는 독립적인 FK 수가 아니다. 실제 QA 데이터·비밀번호·URI 자격 증명은 수록하지 않았다.
+
+
+--- PAGE 2 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+2
+목차
+4
+1. 전체 DB 구성
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 4
+ticketguard_web_state
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 4
+ticketguard_pipeline_state
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 4
+ticketguard_raw
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 5
+ticketguard
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 5
+ticketguard_flow
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 5
+ticketguard_qa
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 6
+ticketguard_qa_archive
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 6
+1.1 공통 읽기 원칙
+7
+2. 전체 ERD
+18
+3. DB별 컬렉션과 필드
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 19
+3.1 ticketguard_web_state
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 30
+3.2 ticketguard_pipeline_state
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 37
+3.3 ticketguard_raw
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 41
+3.4 ticketguard
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 58
+3.5 ticketguard_flow
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 83
+3.6 ticketguard_qa
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 90
+3.7 ticketguard_qa_archive
+95
+4. 컬렉션 간 관계
+101
+5. 인덱스와 조회 뷰
+
+
+--- PAGE 3 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+3
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 102
+5.1 추가 인덱스 선언
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 106
+5.2 공개 뷰 명세
+108
+6. 저장·공개·복구 및 보존
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 108
+6.1 웹 업무 트랜잭션과 outbox
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 108
+6.2 원본 보관·정규화
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 108
+6.3 공개 단위와 이전 버전 정리
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 109
+6.4 조회 창과 실제 보존
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 109
+6.5 복구 저장소와 Spark 체크포인트
+110
+7. 데이터·권한 경계
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 110
+7.1 QA 전달 경계
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 110
+7.2 문서에 포함하지 않은 정보
+111
+8. 기준·확인 범위와 소스
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 111
+8.1 발견한 차이와 미확정 사항
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 112
+8.2 소스 근거 목록
+
+
+--- PAGE 4 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+4
+1. 전체 DB 구성
+TicketGuard는 업무 실행 상태, 원본 이벤트, 분석 결과와 복구 상태, QA 자료를 논리 DB로 분리한다. 논리 DB 개수와
+MongoDB 서버 개수는 다르다. 아래는 Compose와 초기화·연결 코드에 정의된 구성으로, 실제 실행 인스턴스의 배치·권한·
+생성 여부를 확인한 결과는 아니다.
+ticketguard_web_state
+구분
+구성
+역할
+웹 업무 상태
+사용 주체
+예매 웹·정책·서버 세션
+연결 기준
+WEB_STATE_MONGO_URI
+물리 구성 선언
+mongo-state / state-rs
+이름·실행 경계
+URI의 default DB를 사용. 초기화 계정 DB는 ticketguard_web_state로 고정.
+ticketguard_pipeline_state
+ 구분
+구성
+역할
+분석 복구 상태
+사용 주체
+Spark flow·network
+연결 기준
+PIPELINE_STATE_MONGO_URI
+물리 구성 선언
+mongo-state / state-rs
+이름·실행 경계
+URI의 default DB를 사용. 초기화 계정 DB는 ticketguard_pipeline_state로 고정.
+ticketguard_raw
+구분
+구성
+역할
+Kafka 원본 보관
+사용 주체
+Raw Consumer·원본 대조 reader
+연결 기준
+RAW_MONGO_DATABASE / FLOW_RAW_MONGO_URI / NETWORK_RAW_MONGO_URI
+물리 구성 선언
+mongo-raw
+이름·실행 경계
+Compose 기본 ticketguard_raw이며 설정으로 변경 가능.
+
+
+--- PAGE 5 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+5
+ticketguard
+ 구분
+구성
+역할
+정제·이상·네트워크 지표
+사용 주체
+ingest·network·관리자 reader
+연결 기준
+MONGO_DATABASE / NETWORK_TARGET_MONGO_URI
+물리 구성 선언
+mongo
+이름·실행 경계
+기본 ticketguard. network 실행과 network_views.js는 ticketguard를 요구·사용.
+ticketguard_flow
+구분
+구성
+역할
+사용자 흐름·사전 관측
+사용 주체
+flow·early·관리자 reader
+연결 기준
+FLOW_TARGET_MONGO_URI / FLOW_DATABASE
+물리 구성 선언
+기존 metrics MongoDB에 별도 논리 DB 준비
+이름·실행 경계
+준비 스크립트 기본 ticketguard_flow. 실제 writer는 URI의 default DB 사용.
+ticketguard_qa
+ 구분
+구성
+역할
+QA 전용 저장
+사용 주체
+qa-dashboard·QA 명령
+연결 기준
+TICKET_GUARD_QA_QA_DATABASE_URL / QA_MONGO_DATABASE
+물리 구성 선언
+qa-mongo
+이름·실행 경계
+Compose 기본 ticketguard_qa. DB 이름은 설정 가능하며 계정·네트워크 분리.
+
+
+--- PAGE 6 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+6
+ticketguard_qa_archive
+ 구분
+구성
+역할
+선택적 전달 저장
+사용 주체
+종료 Run 내보내기·수신 측 import
+연결 기준
+ARCHIVE_DATABASE_NAME (코드 상수)
+물리 구성 선언
+수신 측이 별도로 준비
+이름·실행 경계
+ticketguard_qa_archive는 내보내기 명령 안내용 이름. 자동 DB 생성·실행 연결 아님.
+근거: D45 · compose.state.yml / D51 · mongo/state-init.js / D46 · compose.raw.yml / D48 · compose.flow.setup.yml / D49 ·
+compose.network.yml / D54 · qa/compose.qa-db.yml
+1.1 공통 읽기 원칙
+URI를 받는 reader는 일반적으로 get_default_database()를 사용한다. 동일 URI라도 서버·인증 DB·default DB의 의미를 구
+분해야 한다. 관리자 화면은 단일 TICKET_GUARD_ADMIN_MONGO_URI를 여러 reader에 전달하므로, 분리된 flow DB와
+ticketguard의 결과를 함께 읽으려면 실제 대상 DB·뷰·권한 구성을 확인해야 한다. 현재 코드만으로 모든 결과가 한 화면에
+서 연결되었다고 확정할 수 없다.
+근거: D56 · admin_dashboard/src/ticket_guard_admin/settings.py / D57 · admin_dashboard/src/ticket_guard_admin/user_flow/pages.py
+
+
+--- PAGE 7 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+7
+2. 전체 ERD
+전체 DB·컬렉션·필드·참조를 한 캔버스에 배치했다. 이 페이지는 위치 파악용이며 필드 판독용 크기가 아니다. 같은 그림의 SVG 원본을 확대하거나, 다음 관계 확대도와 3장의 전체 필드 명세를 함께 사용한다.
+실선은 식별자 참조, 점선은 뷰 조인, 파선은 복합·조건부·가공 키 참조다. UK는 단일 고유 인덱스, UK1은 복합 고유 인덱스의 성분이다. MongoDB가 강제하는 FK 또는 카디널리티를 의미하지 않는다.
+
+
+--- PAGE 8 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+8
+2. 관계 확대 · ticketguard_web_state
+관련 필드만 확대한 참조도다. 전체 필드는 3장, 추가 연결 조건과 근거는 4장에서 확인한다. 데이터 처리·복사 흐름은 참조선으로 추가하지 않았다.
+booking_attempts
+value.booking_id
+bookings
+_id
+R01 · 식별자
+purchases
+booking
+bookings
+_id
+R02 · 식별자
+adjustments
+booking
+purchases
+booking
+R03 · 식별자
+purchases
+_id
+booking_attempts
+value.id
+R04 · 조건부
+시도 기록이 남아 있는 경우
+state
+value.attempt
+booking_attempts
+value.id
+R05 · 조건부
+entry:<scope>
+
+
+--- PAGE 9 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+9
+2. 관계 확대 · ticketguard_pipeline_state
+관련 필드만 확대한 참조도다. 전체 필드는 3장, 추가 연결 조건과 근거는 4장에서 확인한다. 데이터 처리·복사 흐름은 참조선으로 추가하지 않았다.
+chunks
+record
+assembled
+_id
+R42 · 가공 키
+_id = namespace + ':' + record
+chunks
+record
+chunk_ingestion
+_id
+R43 · 가공 키
+_id = namespace + ':' + record
+chunk_ingestion
+_id
+assembled
+_id
+R44 · 조건부
+동일 namespace·record
+
+
+--- PAGE 10 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+10
+2. 관계 확대 · ticketguard
+관련 필드만 확대한 참조도다. 전체 필드는 3장, 추가 연결 조건과 근거는 4장에서 확인한다. 데이터 처리·복사 흐름은 참조선으로 추가하지 않았다.
+anomaly_events
+eventId
+clean_events
+_id
+R06 · 식별자
+anomaly_events
+evidence[].eventId
+anomaly_observations
+_id
+R07 · 식별자
+network_public
+version
+network_versions
+_id
+R08 · 식별자
+network_public
+version
+network_series
+_id
+R09 · 식별자
+network_read_current
+version
+network_public
+version
+R10 · 뷰
+viewOn
+
+
+--- PAGE 11 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+11
+2. 관계 확대 · ticketguard
+관련 필드만 확대한 참조도다. 전체 필드는 3장, 추가 연결 조건과 근거는 4장에서 확인한다. 데이터 처리·복사 흐름은 참조선으로 추가하지 않았다.
+network_read_current
+version
+network_versions
+_id
+R11 · 뷰
+version = _id
+network_read_series
+version
+network_public
+version
+R12 · 뷰
+viewOn
+network_read_series
+version
+network_series
+_id
+R13 · 뷰
+version = _id
+
+
+--- PAGE 12 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+12
+2. 관계 확대 · ticketguard_flow
+관련 필드만 확대한 참조도다. 전체 필드는 3장, 추가 연결 조건과 근거는 4장에서 확인한다. 데이터 처리·복사 흐름은 참조선으로 추가하지 않았다.
+flow_public
+version
+flow_versions
+_id
+R14 · 복합
+flow_public
+_id
+flow_versions
+scope
+R15 · 복합
+flow_public
+version
+flow_series
+version
+R16 · 복합
+flow_public
+_id
+flow_series
+scope
+R17 · 복합
+flow_read_current
+version
+flow_public
+version
+R18 · 뷰
+viewOn
+
+
+--- PAGE 13 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+13
+2. 관계 확대 · ticketguard_flow
+관련 필드만 확대한 참조도다. 전체 필드는 3장, 추가 연결 조건과 근거는 4장에서 확인한다. 데이터 처리·복사 흐름은 참조선으로 추가하지 않았다.
+flow_read_current
+_id
+flow_public
+_id
+R19 · 뷰
+flow_read_current
+version
+flow_versions
+_id
+R20 · 뷰
+status = verified
+flow_read_current
+_id
+flow_versions
+scope
+R21 · 뷰
+flow_read_series
+version
+flow_public
+version
+R22 · 뷰
+viewOn
+flow_read_series
+_id
+flow_public
+_id
+R23 · 뷰
+
+
+--- PAGE 14 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+14
+2. 관계 확대 · ticketguard_flow
+관련 필드만 확대한 참조도다. 전체 필드는 3장, 추가 연결 조건과 근거는 4장에서 확인한다. 데이터 처리·복사 흐름은 참조선으로 추가하지 않았다.
+flow_read_series
+version
+flow_series
+version
+R24 · 뷰
+status = verified
+flow_read_series
+_id
+flow_series
+scope
+R25 · 뷰
+early_public
+version
+early_versions
+_id
+R26 · 식별자
+early_health
+version
+early_versions
+_id
+R27 · 조건부
+version이 있는 경우
+early_detections
+eventId
+early_observations
+_id
+R28 · 조건부
+관측 판정
+
+
+--- PAGE 15 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+15
+2. 관계 확대 · ticketguard_flow
+관련 필드만 확대한 참조도다. 전체 필드는 3장, 추가 연결 조건과 근거는 4장에서 확인한다. 데이터 처리·복사 흐름은 참조선으로 추가하지 않았다.
+early_detections
+id
+early_observations
+_id
+R29 · 조건부
+서버 판정
+early_detections
+evidence[]
+early_observations
+_id
+R30 · 조건부
+관측 판정
+early_detections
+policy.evidence[]
+early_observations
+_id
+R31 · 조건부
+서버 판정
+early_actions
+eventId
+early_observations
+_id
+R32 · 식별자
+early_actions
+releaseEventId
+early_observations
+_id
+R33 · 조건부
+해제 관측이 있는 경우
+
+
+--- PAGE 16 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+16
+2. 관계 확대 · ticketguard_qa
+관련 필드만 확대한 참조도다. 전체 필드는 3장, 추가 연결 조건과 근거는 4장에서 확인한다. 데이터 처리·복사 흐름은 참조선으로 추가하지 않았다.
+answer_keys
+_id
+runs
+_id
+R34 · 가공 키
+run_id 또는 / run_id/suite_name
+archive_exports
+run_ids[]
+runs
+_id
+R35 · 식별자
+runs
+run_config.bot_version_numbers.<key>
+bot_versions
+actor_type
+R36 · 복합
+key = actor_type / v1: 코드 기본값
+runs
+run_config.bot_version_numbers.<key>
+bot_versions
+version_number
+R37 · 복합
+value = version_number / v1: 코드 기본값
+bot_versions
+actor_type
+bot_types
+actor_type
+R38 · 조건부
+사용자 정의 유형만
+
+
+--- PAGE 17 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+17
+2. 관계 확대 · ticketguard_qa
+관련 필드만 확대한 참조도다. 전체 필드는 3장, 추가 연결 조건과 근거는 4장에서 확인한다. 데이터 처리·복사 흐름은 참조선으로 추가하지 않았다.
+bot_types
+base_actor_type
+bot_types
+actor_type
+R39 · 조건부
+archive_exports
+bot_version_numbers.<key>[]
+bot_versions
+actor_type
+R40 · 복합
+key = actor_type / 공개 버전 기록
+archive_exports
+bot_version_numbers.<key>[]
+bot_versions
+version_number
+R41 · 복합
+item = version_number / 공개 버전 기록
+
+
+--- PAGE 18 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+18
+3. DB별 컬렉션과 필드
+필드 표의 타입은 저장 생성 코드·형식 검사·직렬화에서 확인 가능한 논리 형식이다. Integer는 PyMongo가 값 범위에 따라
+BSON 정수 폭을 선택할 수 있어 Int32/Int64를 임의로 확정하지 않은 표기다. Int64를 명시적으로 만드는 원본
+offset·timestampMs는 따로 표시한다. Number는 정수·실수 또는 계산 결과를 포괄한다. Null과 필드 미존재는 서로 다르
+다.
+숫자로 저장하는 관측·잠금·만료 시각은 UTC epoch 초이며, _ms·Ms 계열은 밀리초다. Kafka ranges의 start/end는 시각이
+아니라 offset 경계다. Date와 ISO 문자열 시각은 타입 열에서 별도로 구분한다.
+“저장 시 기록”은 해당 writer의 문서 생성 형태를 설명한다. 서버 측 필수 스키마 validator가 선언되었다는 의미가 아니다.
+“상위 문서 존재 시”, “변형별”, “가변 키”는 모든 문서에 해당 필드가 존재하지 않을 수 있다는 뜻이다. 실제 자료형·필수 여
+부를 더 좁힐 수 없으면 “코드상 미확정”으로 표시했다.
+코드 재확인 결과 routing.reason은 unclassified_events에만 쓰인다. 기존 구조도 JSON의 다른 원본 컬렉션 8개에서 해당 필드를 제외하여
+본문과 수록 ERD를 보정했다. 기존 파일은 변경하지 않았다.
+outbox.payload는 build_event의 v2 전환에 따라 capture audit 객체를 포함할 수 있다. 기존 스키마에서 빠진 해당 객체와 하위 필드를 현재
+코드 기준으로 추가했다.
+
+
+--- PAGE 19 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+19
+3.1 ticketguard_web_state
+웹 업무 상태. URI의 default DB를 사용. 초기화 계정 DB는 ticketguard_web_state로 고정.
+컬렉션·뷰
+역할
+booking_attempts
+사용자별 현재·마지막 예매 시도
+bookings
+예매번호별 확정 예매
+booking_inventory
+회차별 판매 좌석·잔여 수량
+booking_runtime
+전역 입장 대기열 상태
+booking_opens
+사용자·공연별 오픈 시각
+booking_scenarios
+사용자·공연별 시나리오
+state
+정책 상태 또는 진입 연계 기록
+purchases
+시도별 구매 원장
+adjustments
+취소·환불 수량 조정 원장
+outbox
+영속 이벤트 송신 대기
+transaction_guard
+업무 트랜잭션 직렬화
+browser_guards
+브라우저별 로그인 실패 보호
+web_sessions
+서버 측 로그인 세션
+업무 상태와 원장·outbox를 같은 snapshot/majority 트랜잭션으로 다룬다. bookings·booking_attempts 등의 업무 본문은
+{_id, value} 래퍼에 저장한다. captcha는 검증 해시이며 정답 원문으로 설명하지 않는다. web_sessions.data는 서명 인코딩
+문자열이다.
+
+
+--- PAGE 20 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+20
+3.1 필드 명세 · ticketguard_web_state
+booking_attempts
+사용자별 현재·마지막 예매 시도.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+value
+Document
+저장 시 기록
+업무 상태 본문
+value.id
+String / Null
+상위 문서 존재 시
+관측·조치 식별자
+value.show_id
+String / Null
+상위 문서 존재 시
+공연 식별자
+value.page_id
+String / Null
+상위 문서 존재 시
+진행 페이지 식별자
+value.stage
+String / Null
+상위 문서 존재 시
+관측 단계
+value.entered
+Number
+상위 문서 존재 시
+진입 시각 또는 진입 대상 수
+value.heartbeat
+Number / Null
+상위 문서 존재 시
+최근 생존 확인 시각
+value.rank
+Integer / Null
+상위 문서 존재 시
+대기 순번
+value.wrong
+Integer / Null
+상위 문서 존재 시
+보안문자 실패 수
+value.captcha
+String / Null
+상위 문서 존재 시
+시도 ID에 결합된 보안문자 검증 해시
+value.sequence
+Integer / Null
+상위 문서 존재 시
+요청 순번
+value.booking_id
+String / Null
+상위 문서 존재 시
+확정 예매번호
+value.scenario
+String / Null
+상위 문서 존재 시
+적용 시나리오 식별자
+value.is_simulation
+Boolean / Null
+상위 문서 존재 시
+시뮬레이션 구분
+value.policy_restricted_until
+Number / Null
+시도별 정책 검사 시
+정책 제한 종료 epoch 초
+근거: D01 / D02 / D03 / D04 / D05 / D06 / D07 / D08 / D09 / D10 (파일 경로는 8장 참조).
+
+
+--- PAGE 21 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+21
+bookings
+예매번호별 확정 예매.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+value
+Document
+저장 시 기록
+업무 상태 본문
+value.id
+String / Null
+상위 문서 존재 시
+관측·조치 식별자
+value.user
+String / Null
+상위 문서 존재 시
+사용자 식별자
+value.show_id
+String / Null
+상위 문서 존재 시
+공연 식별자
+value.seats[]
+Array<String>
+상위 문서 존재 시
+좌석 식별자 목록
+value.quantity
+Integer / Null
+상위 문서 존재 시
+티켓 수량
+value.total
+Integer
+상위 문서 존재 시
+총 결제 금액
+value.created_at
+String (ISO 8601)
+상위 문서 존재 시
+생성 시각
+value.page_id
+String / Null
+상위 문서 존재 시
+진행 페이지 식별자
+value.schedule_id
+String / Null
+상위 문서 존재 시
+회차 식별자
+value.is_simulation
+Boolean / Null
+상위 문서 존재 시
+시뮬레이션 구분
+value.booking_attempt_id
+String / Null
+상위 문서 존재 시
+예매 시도 식별자
+value.scenario
+String / Null
+상위 문서 존재 시
+적용 시나리오 식별자
+근거: D01 / D02 / D03 / D04 / D05 / D06 / D07 / D08 / D09 / D10 (파일 경로는 8장 참조).
+
+
+--- PAGE 22 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+22
+booking_inventory
+회차별 판매 좌석·잔여 수량.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+value
+Document
+저장 시 기록
+업무 상태 본문
+value.show_id
+String / Null
+상위 문서 존재 시
+공연 식별자
+value.sold[]
+Array<String>
+상위 문서 존재 시
+판매된 좌석 ID 목록
+value.remaining
+Integer / Null
+상위 문서 존재 시
+남은 자유석 수량
+근거: D01 / D02 / D03 / D04 / D05 / D06 / D07 / D08 / D09 / D10 (파일 경로는 8장 참조).
+booking_runtime
+전역 입장 대기열 상태.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+queue_counter
+Integer / Null
+저장 시 기록
+전역 대기 순번 카운터
+admission_window
+Number / Null
+저장 시 기록
+현재 입장 시간창 시작
+admission_count
+Integer / Null
+저장 시 기록
+해당 시간창의 입장 건수
+근거: D01 / D02 / D03 / D04 / D05 / D06 / D07 / D08 / D09 / D10 (파일 경로는 8장 참조).
+
+
+--- PAGE 23 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+23
+booking_opens
+사용자·공연별 오픈 시각.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+value
+Number
+저장 시 기록
+오픈 시각(epoch 초)
+근거: D01 / D02 / D03 / D04 / D05 / D06 / D07 / D08 / D09 / D10 (파일 경로는 8장 참조).
+booking_scenarios
+사용자·공연별 시나리오.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+value
+String
+저장 시 기록
+시나리오 이름
+근거: D01 / D02 / D03 / D04 / D05 / D06 / D07 / D08 / D09 / D10 (파일 경로는 8장 참조).
+state
+정책 상태 또는 진입 연계 기록.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+value
+Document
+저장 시 기록
+업무 상태 본문
+value.counts
+Document
+상위 문서 존재 시
+규칙별 대상 수
+
+
+--- PAGE 24 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+24
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+value.counts.<key>
+Integer / Array
+가변 키 / 상위 변형별
+상위 사전의 동적 키별 값
+value.locks
+Document
+상위 문서 존재 시
+코드상 미확정
+value.locks.<key>
+Document
+가변 키 / 상위 변형별
+상위 사전의 동적 키별 값
+value.locks.<key>.id
+String / Null
+가변 키 / 상위 변형별
+관측·조치 식별자
+value.locks.<key>.at
+Number / Null
+가변 키 / 상위 변형별
+관측·집계 기준 시각
+value.locks.<key>.until
+코드상 미확정
+가변 키 / 상위 변형별
+코드상 미확정
+value.attempt
+String / Null
+policy / entry 문서 변형
+예매 시도 식별자
+value.status
+String / Null
+policy / entry 문서 변형
+문서 유형별 처리·관측 상태
+근거: D01 / D02 / D03 / D04 / D05 / D06 / D07 / D08 / D09 / D10 (파일 경로는 8장 참조).
+purchases
+시도별 구매 원장.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+scope
+String / Null
+저장 시 기록
+집계 대상 범위 키
+booking
+String / Null
+저장 시 기록
+예매 식별자 또는 예매 집계
+quantity
+Integer / Null
+저장 시 기록
+티켓 수량
+released
+Integer / Null
+저장 시 기록
+구매 원장에서 해제한 수량
+payload
+Document
+저장 시 기록
+저장·발행 대상 본문
+payload.id
+String / Null
+상위 문서 존재 시
+관측·조치 식별자
+payload.user
+String / Null
+상위 문서 존재 시
+사용자 식별자
+
+
+--- PAGE 25 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+25
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+payload.show_id
+String / Null
+상위 문서 존재 시
+공연 식별자
+payload.seats[]
+Array<String>
+상위 문서 존재 시
+좌석 식별자 목록
+payload.quantity
+Integer / Null
+상위 문서 존재 시
+티켓 수량
+payload.total
+Integer
+상위 문서 존재 시
+총 결제 금액
+payload.created_at
+String (ISO 8601)
+상위 문서 존재 시
+생성 시각
+payload.page_id
+String / Null
+상위 문서 존재 시
+진행 페이지 식별자
+payload.schedule_id
+String / Null
+상위 문서 존재 시
+회차 식별자
+payload.is_simulation
+Boolean / Null
+상위 문서 존재 시
+시뮬레이션 구분
+payload.booking_attempt_id
+String / Null
+상위 문서 존재 시
+예매 시도 식별자
+payload.scenario
+String / Null
+상위 문서 존재 시
+적용 시나리오 식별자
+근거: D01 / D02 / D03 / D04 / D05 / D06 / D07 / D08 / D09 / D10 (파일 경로는 8장 참조).
+adjustments
+취소·환불 수량 조정 원장.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+booking
+String / Null
+저장 시 기록
+예매 식별자 또는 예매 집계
+quantity
+Integer / Null
+저장 시 기록
+티켓 수량
+kind
+String / Null
+저장 시 기록
+관측 종류 또는 연결 종류
+근거: D01 / D02 / D03 / D04 / D05 / D06 / D07 / D08 / D09 / D10 (파일 경로는 8장 참조).
+
+
+--- PAGE 26 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+26
+outbox
+영속 이벤트 송신 대기.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+created
+Number / Null
+저장 시 기록
+코드상 미확정
+payload
+Document
+저장 시 기록
+저장·발행 대상 본문
+payload.bookingAttemptId
+String / Null
+상위 문서 존재 시
+예매 시도 식별자
+payload.details
+Document
+상위 문서 존재 시
+시험 묶음별 확장 결과
+payload.errorCode
+String / Null
+상위 문서 존재 시
+업무 오류 코드
+payload.eventId
+String / Null
+상위 문서 존재 시
+이벤트 식별자
+payload.eventType
+String / Null
+상위 문서 존재 시
+이벤트 종류
+payload.isSimulation
+Boolean / Null
+상위 문서 존재 시
+시뮬레이션 구분
+payload.occurredAt
+String (ISO 8601)
+상위 문서 존재 시
+이벤트 발생 시각
+payload.pageInstanceId
+String / Null
+상위 문서 존재 시
+코드상 미확정
+payload.pageViewId
+String / Null
+상위 문서 존재 시
+코드상 미확정
+payload.receivedAt
+String (ISO 8601)
+상위 문서 존재 시
+이벤트 수신 시각
+payload.requestSequence
+Integer / Null
+상위 문서 존재 시
+코드상 미확정
+payload.result
+코드상 미확정
+상위 문서 존재 시
+이벤트 결과 또는 뷰 결합 문서
+payload.scenarioName
+String / Null
+상위 문서 존재 시
+코드상 미확정
+payload.scheduleId
+String / Null
+상위 문서 존재 시
+회차 식별자
+payload.schemaVersion
+Integer / Null
+상위 문서 존재 시
+전달·이벤트 스키마 버전
+payload.showId
+String / Null
+상위 문서 존재 시
+공연 식별자
+
+
+--- PAGE 27 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+27
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+payload.source
+String / Null
+상위 문서 존재 시
+원본 출처 또는 이벤트 발생 주체
+payload.userId
+String / Null
+상위 문서 존재 시
+사용자 식별자
+payload.details.<key>
+코드상 미확정
+가변 키 / 상위 변형별
+상위 사전의 동적 키별 값
+payload.capture
+Document
+v2 전환·해당 항목 존재
+시
+정제·수집 audit 메타데이터
+payload.capture.status
+String
+v2 전환·해당 항목 존재
+시
+정제·수집 상태
+payload.capture.redactions[]
+Array<Document>
+v2 전환·해당 항목 존재
+시
+비밀값 마스킹 기록 목록
+payload.capture.redactions[].path
+String
+v2 전환·해당 항목 존재
+시
+정제·관측 대상 경로
+payload.capture.redactions[].reason
+String
+v2 전환·해당 항목 존재
+시
+정제·관측 사유
+payload.capture.redactions[].count
+Integer
+건수를 기록한 마스킹 사
+유
+해당 마스킹 건수
+payload.capture.transformations[]
+Array<Document>
+v2 전환·해당 항목 존재
+시
+표현 변환 기록 목록
+payload.capture.transformations[].path
+String
+v2 전환·해당 항목 존재
+시
+정제·관측 대상 경로
+payload.capture.transformations[].reason
+String
+v2 전환·해당 항목 존재
+시
+정제·관측 사유
+payload.capture.limitations[]
+Array<Document>
+v2 전환·해당 항목 존재
+시
+수집 제약 기록 목록
+payload.capture.limitations[].path
+String
+v2 전환·해당 항목 존재
+시
+정제·관측 대상 경로
+
+
+--- PAGE 28 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+28
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+payload.capture.limitations[].state
+String
+v2 전환·해당 항목 존재
+시
+관측 제한 상태
+payload.capture.limitations[].reason
+String
+v2 전환·해당 항목 존재
+시
+정제·관측 사유
+payload.capture.failures[]
+Array<Document>
+v2 전환·해당 항목 존재
+시
+관측 실패 기록 목록
+payload.capture.failures[].path
+String
+v2 전환·해당 항목 존재
+시
+정제·관측 대상 경로
+payload.capture.failures[].reason
+String
+v2 전환·해당 항목 존재
+시
+정제·관측 사유
+payload.capture.truncations[]
+Array (빈 목록 초기화)
+v2 전환·해당 항목 존재
+시
+절단 기록 목록(현재 빈 초기값)
+payload.capture.collectorVersion
+String
+v2 전환·해당 항목 존재
+시
+수집기 형식 버전
+payload.capture.policyVersion
+String
+v2 전환·해당 항목 존재
+시
+민감값 정제 정책 버전
+근거: D01 / D02 / D03 / D04 / D05 / D06 / D07 / D08 / D09 / D10 (파일 경로는 8장 참조).
+transaction_guard
+업무 트랜잭션 직렬화.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+revision
+Integer / Null
+저장 시 기록
+직렬화 또는 동시 수정 버전
+근거: D01 / D02 / D03 / D04 / D05 / D06 / D07 / D08 / D09 / D10 (파일 경로는 8장 참조).
+
+
+--- PAGE 29 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+29
+browser_guards
+브라우저별 로그인 실패 보호.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+failures
+Integer / Null
+저장 시 기록
+누적 실패 횟수
+locked_until
+Number / Null
+저장 시 기록
+로그인 잠금 종료 epoch 초
+updated
+Number / Null
+저장 시 기록
+마지막 실패 epoch 초
+expires_at
+Date (UTC)
+저장 시 기록
+만료 시각
+근거: D01 / D02 / D03 / D04 / D05 / D06 / D07 / D08 / D09 / D10 (파일 경로는 8장 참조).
+web_sessions
+서버 측 로그인 세션.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+data
+String (서명 인코딩)
+저장 시 기록
+서명 인코딩한 Django 세션 내용
+expires_at
+Date (UTC)
+저장 시 기록
+만료 시각
+revision
+Integer
+저장 시 기록
+직렬화 또는 동시 수정 버전
+근거: D01 / D02 / D03 / D04 / D05 / D06 / D07 / D08 / D09 / D10 (파일 경로는 8장 참조).
+
+
+--- PAGE 30 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+30
+3.2 ticketguard_pipeline_state
+분석 복구 상태. URI의 default DB를 사용. 초기화 계정 DB는 ticketguard_pipeline_state로 고정.
+컬렉션·뷰
+역할
+events
+분석별 최소 관측 복구
+chunks
+분할 전송 조각
+assembled
+재조립 완료·중복 방지
+chunk_ingestion
+조각의 최신 원본 적재 시각
+batches
+배치 완료·처리 범위
+meta
+처리 범위·관측 이력 등 복구 메타
+guards
+namespace별 트랜잭션 직렬화
+namespace는 체크포인트 경로의 SHA-256이다. flow의 처리·원본 대조와 network의 처리·원본 대조가 같은 컬렉션을
+namespace로 분리해 사용한다. events.payload는 두 투영 형태의 합집합이며 meta.value는 key별 이종 값이다.
+
+
+--- PAGE 31 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+31
+3.2 필드 명세 · ticketguard_pipeline_state
+events
+분석별 최소 관측 복구.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+namespace
+String / Null
+저장 시 기록
+체크포인트 경로의 해시 구분자
+event_id
+String / Null
+저장 시 기록
+원래 이벤트 식별자
+time
+Number / Null
+저장 시 기록
+관측 발생 시각
+payload
+Document
+저장 시 기록
+flow 또는 network 최소 관측 본문
+payload.id
+String / Null
+flow / network 투영별
+관측·조치 식별자
+payload.time
+Number / Null
+flow / network 투영별
+관측 발생 시각
+payload.received
+Number / Null
+flow / network 투영별
+수신 시각
+payload.actor
+String / Null
+flow / network 투영별
+브라우저 단위 활동 식별자
+payload.view
+String / Null
+flow / network 투영별
+화면 조회 식별자
+payload.attempt
+String / Null
+flow / network 투영별
+예매 시도 식별자
+payload.stage
+String / Null
+flow / network 투영별
+관측 단계
+payload.kind
+String / Null
+flow / network 투영별
+관측 종류 또는 연결 종류
+payload.source
+String / Null
+flow / network 투영별
+원본 출처 또는 이벤트 발생 주체
+payload.exit
+Boolean
+flow / network 투영별
+페이지 이탈 여부
+payload.cancel
+Boolean
+flow / network 투영별
+취소 관측 여부
+payload.timeout
+Boolean
+flow / network 투영별
+연결 만료 관측 여부
+
+
+--- PAGE 32 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+32
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+payload.start
+Boolean
+flow / network 투영별
+서버 예매 시작 관측 여부
+payload.success
+Boolean
+flow / network 투영별
+서버 예매 확정 성공 관측 여부
+payload.simulation
+Boolean / Null
+flow / network 투영별
+시뮬레이션 구분
+payload.show
+String / Null
+flow / network 투영별
+공연 식별자
+payload.schedule
+String / Null
+flow / network 투영별
+회차 식별자
+payload.fingerprint
+String / Null
+flow / network 투영별
+동일 관측 내용의 지문
+payload.ingested_at
+Number / Null
+flow / network 투영별
+원본 적재 epoch 초
+payload.request_id
+String / Null
+flow / network 투영별
+요청 상관 식별자
+payload.status
+Integer
+flow / network 투영별
+문서 유형별 처리·관측 상태
+payload.headers_ms
+Number / Null
+flow / network 투영별
+응답 헤더 지연 밀리초
+payload.feature
+String / Null
+flow / network 투영별
+요청 기능 분류
+batch
+Integer / Null
+저장 시 기록
+처리 배치 ID
+근거: D11 / D12 / D13 / D14 / D15 (파일 경로는 8장 참조).
+chunks
+분할 전송 조각.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+namespace
+String / Null
+저장 시 기록
+체크포인트 경로의 해시 구분자
+record
+String / Null
+저장 시 기록
+재조립할 논리 이벤트 ID
+index
+Integer / Null
+저장 시 기록
+분할 조각 순번
+
+
+--- PAGE 33 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+33
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+meta
+Document
+저장 시 기록
+코드상 미확정
+meta.recordId
+String / Null
+상위 문서 존재 시
+원래 논리 이벤트 ID
+meta.count
+Integer / Null
+상위 문서 존재 시
+집계 수
+meta.totalBytes
+Integer / Null
+상위 문서 존재 시
+원문 전체 바이트 수
+meta.sha256
+String / Null
+상위 문서 존재 시
+원문 무결성 지문
+data
+Binary
+저장 시 기록
+분할된 원문 바이트
+seen
+Number / Null
+저장 시 기록
+최초 조각·완료 관측 epoch 초
+근거: D11 / D12 / D13 / D14 / D15 (파일 경로는 8장 참조).
+assembled
+재조립 완료·중복 방지.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+namespace
+String / Null
+저장 시 기록
+체크포인트 경로의 해시 구분자
+meta
+Document
+저장 시 기록
+코드상 미확정
+meta.recordId
+String / Null
+상위 문서 존재 시
+원래 논리 이벤트 ID
+meta.count
+Integer / Null
+상위 문서 존재 시
+집계 수
+meta.totalBytes
+Integer / Null
+상위 문서 존재 시
+원문 전체 바이트 수
+meta.sha256
+String / Null
+상위 문서 존재 시
+원문 무결성 지문
+seen
+Number / Null
+저장 시 기록
+최초 조각·완료 관측 epoch 초
+
+
+--- PAGE 34 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+34
+근거: D11 / D12 / D13 / D14 / D15 (파일 경로는 8장 참조).
+chunk_ingestion
+조각의 최신 원본 적재 시각.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+namespace
+String / Null
+저장 시 기록
+체크포인트 경로의 해시 구분자
+latest
+Number / Null
+저장 시 기록
+최신 원본 적재 epoch 초
+근거: D11 / D12 / D13 / D14 / D15 (파일 경로는 8장 참조).
+batches
+배치 완료·처리 범위.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+namespace
+String / Null
+저장 시 기록
+체크포인트 경로의 해시 구분자
+batch
+Integer / Null
+저장 시 기록
+처리 배치 ID
+complete
+Boolean / Null
+저장 시 기록
+배치 완료 여부
+ranges[]
+Array<Document>
+저장 시 기록
+원본 위치 검증 범위
+ranges[].topic
+String / Null
+상위 문서 존재 시
+원본 토픽 이름
+ranges[].partition
+Integer / Null
+상위 문서 존재 시
+원본 파티션 번호
+
+
+--- PAGE 35 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+35
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+ranges[].start
+Integer
+상위 문서 존재 시
+처리 시작 시각 또는 구간 시작 위치
+ranges[].end
+Integer
+상위 문서 존재 시
+구간 끝 위치(제외)
+근거: D11 / D12 / D13 / D14 / D15 (파일 경로는 8장 참조).
+guards
+namespace별 트랜잭션 직렬화.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+revision
+Integer / Null
+저장 시 기록
+직렬화 또는 동시 수정 버전
+근거: D11 / D12 / D13 / D14 / D15 (파일 경로는 8장 참조).
+meta
+처리 범위·관측 이력 등 복구 메타.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+namespace
+String / Null
+저장 시 기록
+체크포인트 경로의 해시 구분자
+key
+String / Null
+저장 시 기록
+원본 키 또는 항목 키
+value
+코드상 미확정
+메타 key별 변형
+key별 처리 범위·시각·이력 값
+value[].topic
+String / Null
+메타 key별 변형
+원본 토픽 이름
+value[].partition
+Integer / Null
+메타 key별 변형
+원본 파티션 번호
+
+
+--- PAGE 36 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+36
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+value[].start
+Integer
+메타 key별 변형
+처리 시작 시각 또는 구간 시작 위치
+value[].end
+Integer
+메타 key별 변형
+구간 끝 위치(제외)
+value[].epoch
+Integer
+메타 key별 변형
+시계열 기준 epoch 초
+value[].at
+String (ISO 8601)
+메타 key별 변형
+관측·집계 기준 시각
+value[].asOf
+String (ISO 8601)
+메타 key별 변형
+계산 기준 시각
+value[].current
+Integer / Null
+메타 key별 변형
+현재 활동 브라우저 수
+value[].observed
+Boolean
+메타 key별 변형
+관측값 또는 구간 관측 여부
+근거: D11 / D12 / D13 / D14 / D15 (파일 경로는 8장 참조).
+
+
+--- PAGE 37 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+37
+3.3 ticketguard_raw
+Kafka 원본 보관. Compose 기본 ticketguard_raw이며 설정으로 변경 가능.
+컬렉션·뷰
+역할
+behavior_events
+사용자 행동 원본
+booking_events
+예매 업무 원본
+auth_events
+로그인 원본
+http_events
+HTTP 관측 원본
+performance_events
+성능 관측 원본
+browser_errors
+브라우저 오류 원본
+collector_events
+수집 상태 원본
+raw_chunks
+분할 전송 원본
+unclassified_events
+분류 실패 원본
+raw_events [  ]
+초기화용 컬렉션
+원문 value와 key·헤더 값은 Binary 또는 Null이다. Binary 속 JSON은 MongoDB 하위 필드가 아니므로 펼치지 않았다.
+raw_events는 초기화에 존재하지만 현재 분류 writer의 목적지가 아니며 업무 필드를 확정하지 않는다.
+
+
+--- PAGE 38 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+38
+3.3 필드 명세 · ticketguard_raw
+raw_events
+초기화용 컬렉션.
+초기화 createCollection만 확인되며 현재 writer의 저장 필드 정의는 없다. 업무 필드와 타입·필수 여부는 코드상 미확정이다.
+원본 분류 컬렉션 공통 필드
+동일한 저장 구조 적용: behavior_events, booking_events, auth_events, http_events, performance_events, browser_errors, collector_events, raw_chunks
+사용자 행동 원본 등 원본 분류별 보관.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+source
+String / Null
+저장 시 기록
+원본 출처 또는 이벤트 발생 주체
+topic
+String / Null
+저장 시 기록
+원본 토픽 이름
+partition
+Integer / Null
+저장 시 기록
+원본 파티션 번호
+offset
+Int64
+저장 시 기록
+원본 레코드 위치
+key
+Binary / Null
+저장 시 기록
+원본 키 또는 항목 키
+value
+Binary / Null
+저장 시 기록
+원본 바이트 값
+headers[]
+Array<Document>
+저장 시 기록
+원본 헤더 목록
+headers[].key
+String
+상위 문서 존재 시
+원본 키 또는 항목 키
+headers[].value
+Binary / Null
+상위 문서 존재 시
+원본 바이트 값
+timestampMs
+Int64
+저장 시 기록
+원본 타임스탬프(밀리초)
+
+
+--- PAGE 39 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+39
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+timestampType
+Integer / Null
+저장 시 기록
+타임스탬프 종류 코드
+ingestedAt
+Date (UTC) / Null
+저장 시 기록
+원본 적재 시각
+routing
+Document
+저장 시 기록
+원본 분류 메타데이터
+routing.version
+String / Null
+상위 문서 존재 시
+내용 지문 또는 버전 참조
+근거: D16 / D17 / D18 / D19 / D20 (파일 경로는 8장 참조).
+unclassified_events
+분류 실패 원본.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+source
+String / Null
+저장 시 기록
+원본 출처 또는 이벤트 발생 주체
+topic
+String / Null
+저장 시 기록
+원본 토픽 이름
+partition
+Integer / Null
+저장 시 기록
+원본 파티션 번호
+offset
+Int64
+저장 시 기록
+원본 레코드 위치
+key
+Binary / Null
+저장 시 기록
+원본 키 또는 항목 키
+value
+Binary / Null
+저장 시 기록
+원본 바이트 값
+headers[]
+Array<Document>
+저장 시 기록
+원본 헤더 목록
+headers[].key
+String
+상위 문서 존재 시
+원본 키 또는 항목 키
+headers[].value
+Binary / Null
+상위 문서 존재 시
+원본 바이트 값
+timestampMs
+Int64
+저장 시 기록
+원본 타임스탬프(밀리초)
+timestampType
+Integer / Null
+저장 시 기록
+타임스탬프 종류 코드
+
+
+--- PAGE 40 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+40
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+ingestedAt
+Date (UTC) / Null
+저장 시 기록
+원본 적재 시각
+routing
+Document
+저장 시 기록
+원본 분류 메타데이터
+routing.version
+String / Null
+상위 문서 존재 시
+내용 지문 또는 버전 참조
+routing.reason
+String / Null
+미분류 사유 발생 시
+분류·조치 사유
+근거: D16 / D17 / D18 / D19 / D20 (파일 경로는 8장 참조).
+
+
+--- PAGE 41 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+41
+3.4 ticketguard
+정제·이상·네트워크 지표. 기본 ticketguard. network 실행과 network_views.js는 ticketguard를 요구·사용.
+컬렉션·뷰
+역할
+clean_events
+정규화된 이벤트
+quarantine_events
+정규화에서 제외한 전송 레코드
+event_metrics
+이벤트 종류별 및 전체 집계
+anomaly_observations
+이상 판정용 최소 관측
+anomaly_events
+규칙별 이상 판정 근거
+anomaly_public
+범위별 이상 관측 집계
+anomaly_health
+이상 처리 상태
+network_versions
+버전별 요청 관측 집계
+network_series
+버전별 요청 시계열
+network_public
+네트워크 현재 공개 포인터
+raw_events [  ]
+초기화용 컬렉션
+network_read_current [VIEW]
+공개 포인터와 선택 버전의 조회 뷰
+network_read_series [VIEW]
+공개 포인터와 선택 버전의 조회 뷰
+clean_events._id는 eventId이고 quarantine_events._id는 전송 위치 기반 ID다. 이상 관측과 공개 결과, 네트워크 버전과 뷰
+는 서로 다른 저장 계약을 사용한다.
+
+
+--- PAGE 42 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+42
+3.4 필드 명세 · ticketguard
+clean_events
+정규화된 이벤트.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+eventId
+String / Null
+저장 시 기록
+이벤트 식별자
+eventType
+String / Null
+저장 시 기록
+이벤트 종류
+userId
+String / Null
+저장 시 기록
+사용자 식별자
+bookingAttemptId
+String / Null
+저장 시 기록
+예매 시도 식별자
+showId
+String / Null
+저장 시 기록
+공연 식별자
+scheduleId
+String / Null
+저장 시 기록
+회차 식별자
+result
+코드상 미확정
+저장 시 기록
+이벤트 결과 또는 뷰 결합 문서
+errorCode
+String / Null
+저장 시 기록
+업무 오류 코드
+isSimulation
+Boolean / Null
+저장 시 기록
+시뮬레이션 구분
+source
+String / Null
+저장 시 기록
+원본 출처 또는 이벤트 발생 주체
+occurredAt
+Date (UTC)
+저장 시 기록
+이벤트 발생 시각
+receivedAt
+Date (UTC)
+저장 시 기록
+이벤트 수신 시각
+normalizedAt
+Date (UTC) / Null
+저장 시 기록
+정규화 시각
+isAnomaly
+Boolean / Null
+저장 시 기록
+현재 규칙 평가의 이상 여부
+evaluationStatus
+코드상 미확정
+저장 시 기록
+평가 진행·적용 상태
+bookingId
+String / Null
+서버 예매 이벤트 일부
+예매 식별자
+
+
+--- PAGE 43 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+43
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+quantity
+Integer / Null
+서버 예매 이벤트 일부
+티켓 수량
+totalAmount
+Integer / Null
+서버 예매 이벤트 일부
+총 금액
+seatType
+String / Null
+서버 예매 이벤트 일부
+좌석 종류
+seats[]
+Array<String>
+서버 예매 이벤트 일부
+좌석 식별자 목록
+evaluatedRules[]
+Array<String>
+규칙 재평가 시
+실제로 평가한 규칙 목록
+ruleVersion
+String / Null
+규칙 재평가 시
+규칙·정책 버전
+근거: D21 / D22 / D23 / D24 / D25 / D26 / D13 / D27 / D28 (파일 경로는 8장 참조).
+quarantine_events
+정규화에서 제외한 전송 레코드.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+reason
+String / Null
+저장 시 기록
+분류·조치 사유
+근거: D21 / D22 / D23 / D24 / D25 / D26 / D13 / D27 / D28 (파일 경로는 8장 참조).
+
+
+--- PAGE 44 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+44
+event_metrics
+이벤트 종류별 및 전체 집계.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+metricType
+String / Null
+저장 시 기록
+집계 문서 구분
+totalCleanEvents
+Integer / Null
+summary / event_type
+변형
+정제 문서 총수
+totalQuarantineEvents
+Integer / Null
+summary / event_type
+변형
+격리 문서 총수
+refreshedAt
+Date (UTC) / Null
+summary / event_type
+변형
+집계 갱신 시각
+eventType
+String / Null
+summary / event_type
+변형
+이벤트 종류
+total
+Integer
+summary / event_type
+변형
+이벤트 총수
+success
+Integer / Null
+summary / event_type
+변형
+성공 수
+failure
+Integer / Null
+summary / event_type
+변형
+실패 수
+rejected
+Integer / Null
+summary / event_type
+변형
+거부 수
+lastOccurredAt
+Date (UTC) / Null
+summary / event_type
+변형
+마지막 발생 시각
+근거: D21 / D22 / D23 / D24 / D25 / D26 / D13 / D27 / D28 (파일 경로는 8장 참조).
+
+
+--- PAGE 45 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+45
+anomaly_observations
+이상 판정용 최소 관측.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+id
+String / Null
+저장 시 기록
+관측·조치 식별자
+time
+Number / Null
+저장 시 기록
+관측 발생 시각
+received
+Number / Null
+저장 시 기록
+수신 시각
+kind
+String / Null
+저장 시 기록
+관측 종류 또는 연결 종류
+user
+String / Null
+저장 시 기록
+사용자 식별자
+attempt
+String / Null
+저장 시 기록
+예매 시도 식별자
+page
+String / Null
+저장 시 기록
+페이지 인스턴스 식별자
+show
+String / Null
+저장 시 기록
+공연 식별자
+schedule
+String / Null
+저장 시 기록
+회차 식별자
+simulation
+Boolean / Null
+저장 시 기록
+시뮬레이션 구분
+result
+코드상 미확정
+저장 시 기록
+이벤트 결과 또는 뷰 결합 문서
+booking
+String / Null
+저장 시 기록
+예매 식별자 또는 예매 집계
+quantity
+Integer / Null
+저장 시 기록
+티켓 수량
+request
+String / Null
+저장 시 기록
+요청 식별자
+start
+Number / Null
+저장 시 기록
+처리 시작 시각 또는 구간 시작 위치
+duration
+Number / Null
+저장 시 기록
+관측 소요 시간(초)
+status
+코드상 미확정
+저장 시 기록
+원본 HTTP 응답 상태 값
+sequence
+코드상 미확정
+저장 시 기록
+요청 순번
+
+
+--- PAGE 46 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+46
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+error
+String / Null
+저장 시 기록
+업무 오류 코드
+fingerprint
+String / Null
+저장 시 기록
+동일 관측 내용의 지문
+expiresAt
+Date (UTC)
+저장 시 기록
+만료 예정 시각
+근거: D21 / D22 / D23 / D24 / D25 / D26 / D13 / D27 / D28 (파일 경로는 8장 참조).
+anomaly_events
+규칙별 이상 판정 근거.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+eventId
+String / Null
+저장 시 기록
+이벤트 식별자
+isAnomaly
+Boolean / Null
+저장 시 기록
+현재 규칙 평가의 이상 여부
+rule
+String / Null
+저장 시 기록
+탐지 규칙 식별자
+label
+String / Null
+저장 시 기록
+표시용 규칙·단계 이름
+phase
+String / Null
+저장 시 기록
+사전·사후 탐지 구분
+occurredAt
+Number
+저장 시 기록
+이벤트 발생 시각
+user
+String / Null
+저장 시 기록
+사용자 식별자
+attempt
+String / Null
+저장 시 기록
+예매 시도 식별자
+show
+String / Null
+저장 시 기록
+공연 식별자
+schedule
+String / Null
+저장 시 기록
+회차 식별자
+simulation
+Boolean / Null
+저장 시 기록
+시뮬레이션 구분
+ruleVersion
+String / Null
+저장 시 기록
+규칙·정책 버전
+
+
+--- PAGE 47 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+47
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+threshold
+Boolean / Number / Null
+저장 시 기록
+규칙 기준값
+observed
+Number / Null
+저장 시 기록
+관측값 또는 구간 관측 여부
+evidence[]
+Array<Document>
+저장 시 기록
+판정 근거 이벤트 목록
+evidence[].eventId
+String / Null
+상위 문서 존재 시
+이벤트 식별자
+evidence[].at
+Number / Null
+상위 문서 존재 시
+관측·집계 기준 시각
+evidence[].kind
+String / Null
+상위 문서 존재 시
+관측 종류 또는 연결 종류
+evaluationStatus
+코드상 미확정
+저장 시 기록
+평가 진행·적용 상태
+근거: D21 / D22 / D23 / D24 / D25 / D26 / D13 / D27 / D28 (파일 경로는 8장 참조).
+anomaly_public
+범위별 이상 관측 집계.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+contractVersion
+Integer / Null
+저장 시 기록
+문서 계약 버전
+scope
+String / Null
+저장 시 기록
+집계 대상 범위 키
+asOf
+String (ISO 8601) / Null
+저장 시 기록
+계산 기준 시각
+windowStart
+String (ISO 8601) / Null
+저장 시 기록
+집계 시간창 시작
+windowEnd
+String (ISO 8601) / Null
+저장 시 기록
+집계 시간창 끝
+ruleVersion
+String / Null
+저장 시 기록
+규칙·정책 버전
+policy
+Document
+저장 시 기록
+계산에 적용한 정책 구조
+policy.overlap
+Boolean / Null
+상위 문서 존재 시
+응답 전 요청 중첩 규칙
+
+
+--- PAGE 48 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+48
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+policy.retry
+Number / Null
+상위 문서 존재 시
+반복 요청 규칙
+policy.pages
+Number / Null
+상위 문서 존재 시
+다중 페이지 규칙
+policy.fast
+Number / Null
+상위 문서 존재 시
+빠른 완료 규칙
+policy.purchases
+Number / Null
+상위 문서 존재 시
+단시간 복수 구매 규칙
+policy.limit
+Integer / Null
+상위 문서 존재 시
+구매 한도 규칙
+status
+String / Null
+저장 시 기록
+문서 유형별 처리·관측 상태
+counts
+Document
+저장 시 기록
+규칙별 대상 수
+counts.overlap
+Integer / Null
+상위 문서 존재 시
+응답 전 요청 중첩 규칙
+counts.retry
+Integer / Null
+상위 문서 존재 시
+반복 요청 규칙
+counts.pages
+Integer / Null
+상위 문서 존재 시
+다중 페이지 규칙
+counts.fast
+Integer / Null
+상위 문서 존재 시
+빠른 완료 규칙
+counts.purchases
+Integer / Null
+상위 문서 존재 시
+단시간 복수 구매 규칙
+counts.limit
+Integer / Null
+상위 문서 존재 시
+구매 한도 규칙
+attempts
+Integer / Null
+저장 시 기록
+고유 시도 수
+subjects
+Integer / Null
+저장 시 기록
+계정 대상 수
+evaluated
+Integer / Null
+저장 시 기록
+평가 완료 수
+pending
+Integer / Null
+저장 시 기록
+평가 대기 수
+unavailable
+Integer / Null
+저장 시 기록
+평가 불가 수
+detections[]
+Array<Document>
+저장 시 기록
+탐지 결과 목록
+detections[]._id
+String
+상위 문서 존재 시
+문서 식별 키
+detections[].eventId
+String / Null
+상위 문서 존재 시
+이벤트 식별자
+
+
+--- PAGE 49 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+49
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+detections[].isAnomaly
+Boolean / Null
+상위 문서 존재 시
+현재 규칙 평가의 이상 여부
+detections[].rule
+String / Null
+상위 문서 존재 시
+탐지 규칙 식별자
+detections[].label
+String / Null
+상위 문서 존재 시
+표시용 규칙·단계 이름
+detections[].phase
+String / Null
+상위 문서 존재 시
+사전·사후 탐지 구분
+detections[].occurredAt
+Number
+상위 문서 존재 시
+이벤트 발생 시각
+detections[].user
+String / Null
+상위 문서 존재 시
+사용자 식별자
+detections[].attempt
+String / Null
+상위 문서 존재 시
+예매 시도 식별자
+detections[].show
+String / Null
+상위 문서 존재 시
+공연 식별자
+detections[].schedule
+String / Null
+상위 문서 존재 시
+회차 식별자
+detections[].simulation
+Boolean / Null
+상위 문서 존재 시
+시뮬레이션 구분
+detections[].ruleVersion
+String / Null
+상위 문서 존재 시
+규칙·정책 버전
+detections[].threshold
+Boolean / Number / Null
+상위 문서 존재 시
+규칙 기준값
+detections[].observed
+Number / Null
+상위 문서 존재 시
+관측값 또는 구간 관측 여부
+detections[].evidence[]
+Array<Document>
+상위 문서 존재 시
+판정 근거 이벤트 목록
+detections[].evidence[].eventId
+String / Null
+상위 문서 존재 시
+이벤트 식별자
+detections[].evidence[].at
+Number
+상위 문서 존재 시
+관측·집계 기준 시각
+detections[].evidence[].kind
+String / Null
+상위 문서 존재 시
+관측 종류 또는 연결 종류
+timelines
+Document
+저장 시 기록
+이벤트별 관측 이력
+timelines.<key>[]
+Array<Document>
+가변 키 / 상위 변형별
+상위 사전의 동적 키별 값
+timelines.<key>[].at
+Number
+가변 키 / 상위 변형별
+관측·집계 기준 시각
+timelines.<key>[].kind
+String / Null
+가변 키 / 상위 변형별
+관측 종류 또는 연결 종류
+
+
+--- PAGE 50 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+50
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+timelines.<key>[].eventId
+String / Null
+가변 키 / 상위 변형별
+이벤트 식별자
+accounts[]
+Array<Document>
+저장 시 기록
+계정별 구매·탐지 집계
+accounts[].user
+String / Null
+상위 문서 존재 시
+사용자 식별자
+accounts[].count
+Integer / Null
+상위 문서 존재 시
+집계 수
+accounts[].quantity
+Integer / Null
+상위 문서 존재 시
+티켓 수량
+accounts[].signals[]
+Array<String>
+상위 문서 존재 시
+발견된 신호 이름 목록
+accounts[].bookings[]
+Array<Document>
+상위 문서 존재 시
+중복 제거된 구매 목록
+accounts[].bookings[].id
+String / Null
+상위 문서 존재 시
+관측·조치 식별자
+accounts[].bookings[].quantity
+Integer / Null
+상위 문서 존재 시
+티켓 수량
+accounts[].bookings[].show
+String / Null
+상위 문서 존재 시
+공연 식별자
+accounts[].bookings[].schedule
+String / Null
+상위 문서 존재 시
+회차 식별자
+accounts[].bookings[].at
+Number
+상위 문서 존재 시
+관측·집계 기준 시각
+accounts[].evidence[]
+Array<Document>
+상위 문서 존재 시
+판정 근거 이벤트 목록
+accounts[].evidence[].at
+Number
+상위 문서 존재 시
+관측·집계 기준 시각
+accounts[].evidence[].kind
+String / Null
+상위 문서 존재 시
+관측 종류 또는 연결 종류
+accounts[].evidence[].eventId
+String / Null
+상위 문서 존재 시
+이벤트 식별자
+accounts[].durations[]
+Array<Number>
+상위 문서 존재 시
+시간 표본 또는 기간 통계
+series[]
+Array<Document>
+저장 시 기록
+시간 구간별 집계
+series[].at
+String (ISO 8601) / Null
+상위 문서 존재 시
+관측·집계 기준 시각
+series[].overlap
+코드상 미확정
+상위 문서 존재 시
+응답 전 요청 중첩 규칙
+series[].retry
+코드상 미확정
+상위 문서 존재 시
+반복 요청 규칙
+
+
+--- PAGE 51 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+51
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+series[].observed
+Boolean
+상위 문서 존재 시
+관측값 또는 구간 관측 여부
+truncated
+Boolean / Null
+저장 시 기록
+목록 상한에 따른 잘림 여부
+coverage
+String / Null
+저장 시 기록
+수집·집계 적용 범위 설명
+근거: D21 / D22 / D23 / D24 / D25 / D26 / D13 / D27 / D28 (파일 경로는 8장 참조).
+anomaly_health
+이상 처리 상태.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+status
+String / Null
+저장 시 기록
+문서 유형별 처리·관측 상태
+asOf
+Date (UTC)
+해당 상태 갱신 시
+계산 기준 시각
+ruleVersion
+String / Null
+ready 갱신 시
+규칙·정책 버전
+근거: D21 / D22 / D23 / D24 / D25 / D26 / D13 / D27 / D28 (파일 경로는 8장 참조).
+network_versions
+버전별 요청 관측 집계.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+data
+Document
+저장 시 기록
+불변 공개 집계 본문
+data.contractVersion
+Integer / Null
+상위 문서 존재 시
+문서 계약 버전
+
+
+--- PAGE 52 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+52
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+data.windowStart
+String (ISO 8601) / Null
+상위 문서 존재 시
+집계 시간창 시작
+data.windowEnd
+String (ISO 8601) / Null
+상위 문서 존재 시
+집계 시간창 끝
+data.bucketSeconds
+Integer / Null
+상위 문서 존재 시
+버킷 간격(초)
+data.latestRequestIngestedAt
+String (ISO 8601) / Null
+상위 문서 존재 시
+마지막 요청 원본 적재 시각
+data.thresholdMs
+Number / Null
+상위 문서 존재 시
+지연 판정 기준(밀리초)
+data.summary
+Document
+상위 문서 존재 시
+집계 합계
+data.summary.requests
+Integer / Null
+상위 문서 존재 시
+요청 수
+data.summary.http4xx
+Integer / Null
+상위 문서 존재 시
+HTTP 4xx 수
+data.summary.http5xx
+Integer / Null
+상위 문서 존재 시
+HTTP 5xx 수
+data.summary.measured
+Integer / Null
+상위 문서 존재 시
+지연 측정 가능 요청 수
+data.summary.slow
+Integer / Null
+상위 문서 존재 시
+기준을 초과한 요청 수
+data.features[]
+Array<Document>
+상위 문서 존재 시
+기능별 요청 집계
+data.features[].id
+String / Null
+상위 문서 존재 시
+관측·조치 식별자
+data.features[].requests
+Integer / Null
+상위 문서 존재 시
+요청 수
+data.features[].http4xx
+Integer / Null
+상위 문서 존재 시
+HTTP 4xx 수
+data.features[].http5xx
+Integer / Null
+상위 문서 존재 시
+HTTP 5xx 수
+data.features[].measured
+Integer / Null
+상위 문서 존재 시
+지연 측정 가능 요청 수
+data.features[].slow
+Integer / Null
+상위 문서 존재 시
+기준을 초과한 요청 수
+data.sources
+Document
+상위 문서 존재 시
+관측원별 상태
+data.sources.django
+String
+상위 문서 존재 시
+업무 관측원 상태
+data.sources.gateway
+String
+상위 문서 존재 시
+해당 관측원의 미관측 값
+
+
+--- PAGE 53 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+53
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+data.sources.health
+String
+상위 문서 존재 시
+상태 관측원 상태
+ranges[]
+Array<Document>
+저장 시 기록
+원본 위치 검증 범위
+ranges[].topic
+String / Null
+상위 문서 존재 시
+원본 토픽 이름
+ranges[].partition
+Integer / Null
+상위 문서 존재 시
+원본 파티션 번호
+ranges[].start
+Integer
+상위 문서 존재 시
+처리 시작 시각 또는 구간 시작 위치
+ranges[].end
+Integer
+상위 문서 존재 시
+구간 끝 위치(제외)
+publishedAt
+Date (UTC) / Null
+저장 시 기록
+최초 공개 저장 시각
+expiresAt
+Date (UTC)
+교체·정리 예약 시
+만료 예정 시각
+근거: D21 / D22 / D23 / D24 / D25 / D26 / D13 / D27 / D28 (파일 경로는 8장 참조).
+network_series
+버전별 요청 시계열.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+windowStart
+String (ISO 8601) / Null
+저장 시 기록
+집계 시간창 시작
+windowEnd
+String (ISO 8601) / Null
+저장 시 기록
+집계 시간창 끝
+buckets[]
+Array<Document>
+저장 시 기록
+시간 버킷 목록
+buckets[].at
+String (ISO 8601) / Null
+상위 문서 존재 시
+관측·집계 기준 시각
+buckets[].observed
+Boolean
+상위 문서 존재 시
+관측값 또는 구간 관측 여부
+buckets[].gateway
+Null
+상위 문서 존재 시
+해당 관측원의 미관측 값
+buckets[].requests
+Integer / Null
+상위 문서 존재 시
+요청 수
+
+
+--- PAGE 54 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+54
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+buckets[].http4xx
+Integer / Null
+상위 문서 존재 시
+HTTP 4xx 수
+buckets[].http5xx
+Integer / Null
+상위 문서 존재 시
+HTTP 5xx 수
+buckets[].measured
+Integer / Null
+상위 문서 존재 시
+지연 측정 가능 요청 수
+buckets[].slow
+Integer / Null
+상위 문서 존재 시
+기준을 초과한 요청 수
+publishedAt
+Date (UTC) / Null
+저장 시 기록
+최초 공개 저장 시각
+expiresAt
+Date (UTC)
+교체·정리 예약 시
+만료 예정 시각
+근거: D21 / D22 / D23 / D24 / D25 / D26 / D13 / D27 / D28 (파일 경로는 8장 참조).
+network_public
+네트워크 현재 공개 포인터.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+version
+String / Null
+저장 시 기록
+내용 지문 또는 버전 참조
+근거: D21 / D22 / D23 / D24 / D25 / D26 / D13 / D27 / D28 (파일 경로는 8장 참조).
+
+
+--- PAGE 55 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+55
+raw_events
+초기화용 컬렉션.
+초기화 createCollection만 확인되며 현재 writer의 저장 필드 정의는 없다. 업무 필드와 타입·필수 여부는 코드상 미확정이다.
+network_read_current
+공개 포인터와 선택 버전의 조회 뷰.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+version
+String / Null
+저장 시 기록
+내용 지문 또는 버전 참조
+result
+Document
+저장 시 기록
+이벤트 결과 또는 뷰 결합 문서
+result._id
+String
+조인된 원본 문서와 동일
+문서 식별 키
+result.data
+Document
+조인된 원본 문서와 동일
+불변 공개 집계 본문
+result.data.contractVersion
+Integer / Null
+조인된 원본 문서와 동일
+문서 계약 버전
+result.data.windowStart
+String (ISO 8601) / Null
+조인된 원본 문서와 동일
+집계 시간창 시작
+result.data.windowEnd
+String (ISO 8601) / Null
+조인된 원본 문서와 동일
+집계 시간창 끝
+result.data.bucketSeconds
+Integer / Null
+조인된 원본 문서와 동일
+버킷 간격(초)
+result.data.latestRequestIngestedAt
+String (ISO 8601) / Null
+조인된 원본 문서와 동일
+마지막 요청 원본 적재 시각
+result.data.thresholdMs
+Number / Null
+조인된 원본 문서와 동일
+지연 판정 기준(밀리초)
+result.data.summary
+Document
+조인된 원본 문서와 동일
+집계 합계
+result.data.summary.requests
+Integer / Null
+조인된 원본 문서와 동일
+요청 수
+result.data.summary.http4xx
+Integer / Null
+조인된 원본 문서와 동일
+HTTP 4xx 수
+
+
+--- PAGE 56 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+56
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+result.data.summary.http5xx
+Integer / Null
+조인된 원본 문서와 동일
+HTTP 5xx 수
+result.data.summary.measured
+Integer / Null
+조인된 원본 문서와 동일
+지연 측정 가능 요청 수
+result.data.summary.slow
+Integer / Null
+조인된 원본 문서와 동일
+기준을 초과한 요청 수
+result.data.features[]
+Array<Document>
+조인된 원본 문서와 동일
+기능별 요청 집계
+result.data.features[].id
+String / Null
+조인된 원본 문서와 동일
+관측·조치 식별자
+result.data.features[].requests
+Integer / Null
+조인된 원본 문서와 동일
+요청 수
+result.data.features[].http4xx
+Integer / Null
+조인된 원본 문서와 동일
+HTTP 4xx 수
+result.data.features[].http5xx
+Integer / Null
+조인된 원본 문서와 동일
+HTTP 5xx 수
+result.data.features[].measured
+Integer / Null
+조인된 원본 문서와 동일
+지연 측정 가능 요청 수
+result.data.features[].slow
+Integer / Null
+조인된 원본 문서와 동일
+기준을 초과한 요청 수
+result.data.sources
+Document
+조인된 원본 문서와 동일
+관측원별 상태
+result.data.sources.django
+String
+조인된 원본 문서와 동일
+업무 관측원 상태
+result.data.sources.gateway
+String
+조인된 원본 문서와 동일
+해당 관측원의 미관측 값
+result.data.sources.health
+String
+조인된 원본 문서와 동일
+상태 관측원 상태
+result.publishedAt
+Date (UTC) / Null
+조인된 원본 문서와 동일
+최초 공개 저장 시각
+근거: D21 / D22 / D23 / D24 / D25 / D26 / D13 / D27 / D28. 뷰의 result 하위는 조인된 원본 필드와 동일하며 null·조건부 구조도 원본을 따른다.
+
+
+--- PAGE 57 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+57
+network_read_series
+공개 포인터와 선택 버전의 조회 뷰.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+version
+String / Null
+저장 시 기록
+내용 지문 또는 버전 참조
+result
+Document
+저장 시 기록
+이벤트 결과 또는 뷰 결합 문서
+result._id
+String
+조인된 원본 문서와 동일
+문서 식별 키
+result.windowStart
+String (ISO 8601) / Null
+조인된 원본 문서와 동일
+집계 시간창 시작
+result.windowEnd
+String (ISO 8601) / Null
+조인된 원본 문서와 동일
+집계 시간창 끝
+result.buckets[]
+Array<Document>
+조인된 원본 문서와 동일
+시간 버킷 목록
+result.buckets[].at
+String (ISO 8601) / Null
+조인된 원본 문서와 동일
+관측·집계 기준 시각
+result.buckets[].observed
+Boolean
+조인된 원본 문서와 동일
+관측값 또는 구간 관측 여부
+result.buckets[].gateway
+Null
+조인된 원본 문서와 동일
+해당 관측원의 미관측 값
+result.buckets[].requests
+Integer / Null
+조인된 원본 문서와 동일
+요청 수
+result.buckets[].http4xx
+Integer / Null
+조인된 원본 문서와 동일
+HTTP 4xx 수
+result.buckets[].http5xx
+Integer / Null
+조인된 원본 문서와 동일
+HTTP 5xx 수
+result.buckets[].measured
+Integer / Null
+조인된 원본 문서와 동일
+지연 측정 가능 요청 수
+result.buckets[].slow
+Integer / Null
+조인된 원본 문서와 동일
+기준을 초과한 요청 수
+근거: D21 / D22 / D23 / D24 / D25 / D26 / D13 / D27 / D28. 뷰의 result 하위는 조인된 원본 필드와 동일하며 null·조건부 구조도 원본을 따른다.
+
+
+--- PAGE 58 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+58
+3.5 ticketguard_flow
+사용자 흐름·사전 관측. 준비 스크립트 기본 ticketguard_flow. 실제 writer는 URI의 default DB 사용.
+컬렉션·뷰
+역할
+flow_versions
+범위별 검증 흐름 집계
+flow_series
+범위별 접속·예매 시계열
+flow_public
+범위별 현재 공개 포인터
+flow_health
+흐름 검증 상태
+early_observations
+서버 업무·정책 최소 관측
+early_detections
+관측 신호 또는 서버 탐지 판정
+early_actions
+서버 조치와 해제 관측
+early_versions
+검증된 사전 관측 공개 결과
+early_public
+사전 모니터링 공개 포인터
+early_health
+사전 모니터링 처리 상태
+flow_read_current [VIEW]
+공개 포인터와 선택 버전의 조회 뷰
+flow_read_series [VIEW]
+공개 포인터와 선택 버전의 조회 뷰
+flow_versions·flow_series는 불변 버전을 준비한 뒤 scope별 포인터를 교체한다. early_versions는 모든 scope를 한 data 객
+체로 묶는다. early 관측·탐지·조치는 요청을 직접 차단하는 서버 정책 자체가 아니라 저장된 서버 증거와 관찰 결과다.
+
+
+--- PAGE 59 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+59
+3.5 필드 명세 · ticketguard_flow
+flow_versions
+범위별 검증 흐름 집계.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+metrics
+Document
+저장 시 기록
+검증된 계산 결과 또는 시험 지표
+metrics.contractVersion
+Integer / Null
+상위 문서 존재 시
+문서 계약 버전
+metrics.calculationVersion
+Integer / Null
+상위 문서 존재 시
+계산 형식 버전
+metrics.asOf
+String (ISO 8601) / Null
+상위 문서 존재 시
+계산 기준 시각
+metrics.windowStart
+String (ISO 8601) / Null
+상위 문서 존재 시
+집계 시간창 시작
+metrics.countingUnit
+String / Null
+상위 문서 존재 시
+인원 집계 단위
+metrics.presenceTimeoutSeconds
+Integer / Null
+상위 문서 존재 시
+활동 유지 판단 시간(초)
+metrics.current
+Integer / Null
+상위 문서 존재 시
+현재 활동 브라우저 수
+metrics.cancelled
+코드상 미확정
+상위 문서 존재 시
+취소 대상 수
+metrics.interrupted
+코드상 미확정
+상위 문서 존재 시
+중단 대상 수
+metrics.booking
+Document
+상위 문서 존재 시
+예매 식별자 또는 예매 집계
+metrics.booking.numerator
+Integer / Null
+상위 문서 존재 시
+예매 성공 분자
+metrics.booking.denominator
+Integer / Null
+상위 문서 존재 시
+예매 시작 분모
+metrics.booking.ratio
+Number / Null
+상위 문서 존재 시
+분자/분모 비율
+metrics.nodes[]
+Array<Document>
+상위 문서 존재 시
+단계 노드 목록
+metrics.nodes[].id
+String / Null
+상위 문서 존재 시
+관측·조치 식별자
+
+
+--- PAGE 60 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+60
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+metrics.nodes[].label
+String / Null
+상위 문서 존재 시
+표시용 규칙·단계 이름
+metrics.nodes[].order
+Integer / Null
+상위 문서 존재 시
+단계 정렬 순서
+metrics.nodes[].current
+Integer / Null
+상위 문서 존재 시
+현재 활동 브라우저 수
+metrics.nodes[].dwell
+Document
+상위 문서 존재 시
+체류 시간 통계
+metrics.nodes[].dwell.meanSeconds
+Number / Null
+상위 문서 존재 시
+평균 체류 초
+metrics.nodes[].dwell.medianSeconds
+Number / Null
+상위 문서 존재 시
+중앙 체류 초
+metrics.nodes[].dwell.samples
+Integer / Null
+상위 문서 존재 시
+통계 표본 수
+metrics.nodes[].ongoing
+Integer / Null
+상위 문서 존재 시
+진행 중 시도 수
+metrics.nodes[].entered
+Integer
+상위 문서 존재 시
+단계 진입 대상 수
+metrics.edges[]
+Array<Document>
+상위 문서 존재 시
+단계 간 이동 목록
+metrics.edges[].source
+String / Null
+상위 문서 존재 시
+원본 출처 또는 이벤트 발생 주체
+metrics.edges[].target
+String / Null
+상위 문서 존재 시
+이동 도착 단계
+metrics.edges[].kind
+String / Null
+상위 문서 존재 시
+관측 종류 또는 연결 종류
+metrics.edges[].moves
+Integer / Null
+상위 문서 존재 시
+이동 대상 수
+metrics.edges[].numerator
+Integer / Null
+상위 문서 존재 시
+예매 성공 분자
+metrics.edges[].denominator
+Integer / Null
+상위 문서 존재 시
+예매 시작 분모
+metrics.edges[].ratio
+Number / Null
+상위 문서 존재 시
+분자/분모 비율
+metrics.edges[].ongoing
+Integer / Null
+상위 문서 존재 시
+진행 중 시도 수
+metrics.calculatedAt
+String (ISO 8601) / Null
+상위 문서 존재 시
+계산 수행 시각
+metrics.latestReceivedAt
+String (ISO 8601) / Null
+상위 문서 존재 시
+마지막 수신 시각
+metrics.liveCoverageStart
+String (ISO 8601) / Null
+상위 문서 존재 시
+실시간 관측 시작 시각
+
+
+--- PAGE 61 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+61
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+metrics.scope
+String / Null
+상위 문서 존재 시
+집계 대상 범위 키
+metrics.verifiedAt
+String (ISO 8601)
+상위 문서 존재 시
+검증 시각
+ranges[]
+Array<Document>
+저장 시 기록
+원본 위치 검증 범위
+ranges[].topic
+String / Null
+상위 문서 존재 시
+원본 토픽 이름
+ranges[].partition
+Integer / Null
+상위 문서 존재 시
+원본 파티션 번호
+ranges[].start
+Integer
+상위 문서 존재 시
+처리 시작 시각 또는 구간 시작 위치
+ranges[].end
+Integer
+상위 문서 존재 시
+구간 끝 위치(제외)
+scope
+String / Null
+저장 시 기록
+집계 대상 범위 키
+status
+String / Null
+저장 시 기록
+문서 유형별 처리·관측 상태
+verifiedAt
+Date (UTC)
+저장 시 기록
+검증 시각
+publishedAt
+Date (UTC) / Null
+저장 시 기록
+최초 공개 저장 시각
+expiresAt
+Date (UTC)
+교체·정리 예약 시
+만료 예정 시각
+근거: D29 / D30 / D14 / D31 / D32 / D33 / D34 / D35 / D36 (파일 경로는 8장 참조).
+flow_series
+범위별 접속·예매 시계열.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+scope
+String / Null
+저장 시 기록
+집계 대상 범위 키
+version
+String / Null
+저장 시 기록
+내용 지문 또는 버전 참조
+at
+Date (UTC)
+저장 시 기록
+관측·집계 기준 시각
+
+
+--- PAGE 62 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+62
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+publishedAt
+Date (UTC) / Null
+저장 시 기록
+최초 공개 저장 시각
+presence[]
+Array<Document>
+저장 시 기록
+접속 추정 시계열
+presence[].epoch
+Integer
+상위 문서 존재 시
+시계열 기준 epoch 초
+presence[].at
+String (ISO 8601) / Null
+상위 문서 존재 시
+관측·집계 기준 시각
+presence[].asOf
+String (ISO 8601) / Null
+상위 문서 존재 시
+계산 기준 시각
+presence[].current
+Integer / Null
+상위 문서 존재 시
+현재 활동 브라우저 수
+presence[].observed
+Boolean
+상위 문서 존재 시
+관측값 또는 구간 관측 여부
+booking[]
+Array<Document>
+저장 시 기록
+예매 식별자 또는 예매 집계
+booking[].at
+String (ISO 8601) / Null
+상위 문서 존재 시
+관측·집계 기준 시각
+booking[].numerator
+Integer / Null
+상위 문서 존재 시
+예매 성공 분자
+booking[].denominator
+Integer / Null
+상위 문서 존재 시
+예매 시작 분모
+booking[].ratio
+Number / Null
+상위 문서 존재 시
+분자/분모 비율
+booking[].ongoing
+Integer / Null
+상위 문서 존재 시
+진행 중 시도 수
+booking[].observed
+Boolean
+상위 문서 존재 시
+관측값 또는 구간 관측 여부
+expiresAt
+Date (UTC)
+교체·정리 예약 시
+만료 예정 시각
+근거: D29 / D30 / D14 / D31 / D32 / D33 / D34 / D35 / D36 (파일 경로는 8장 참조).
+
+
+--- PAGE 63 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+63
+flow_public
+범위별 현재 공개 포인터.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+version
+String / Null
+저장 시 기록
+내용 지문 또는 버전 참조
+asOf
+코드상 미확정
+저장 시 기록
+계산 기준 시각
+status
+String / Null
+저장 시 기록
+문서 유형별 처리·관측 상태
+seriesCutoff
+Date (UTC)
+저장 시 기록
+시계열 조회 시작 시각
+근거: D29 / D30 / D14 / D31 / D32 / D33 / D34 / D35 / D36 (파일 경로는 8장 참조).
+flow_health
+흐름 검증 상태.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+status
+String / Null
+저장 시 기록
+문서 유형별 처리·관측 상태
+checkedAt
+String (ISO 8601) / Null
+저장 시 기록
+처리 상태 확인 시각
+processingSeconds
+Number / Null
+대기·성공·실패 상태별
+계산·저장 소요 초
+pendingSeconds
+Number / Null
+대기·성공·실패 상태별
+미완성 청크 대기 초
+errorClass
+String / Null
+대기·성공·실패 상태별
+실패 예외 종류
+reason
+String / Null
+대기·성공·실패 상태별
+분류·조치 사유
+근거: D29 / D30 / D14 / D31 / D32 / D33 / D34 / D35 / D36 (파일 경로는 8장 참조).
+
+
+--- PAGE 64 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+64
+early_observations
+서버 업무·정책 최소 관측.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+id
+String / Null
+저장 시 기록
+관측·조치 식별자
+time
+Number / Null
+저장 시 기록
+관측 발생 시각
+kind
+String / Null
+저장 시 기록
+관측 종류 또는 연결 종류
+user
+String / Null
+저장 시 기록
+사용자 식별자
+attempt
+String / Null
+저장 시 기록
+예매 시도 식별자
+show
+String / Null
+저장 시 기록
+공연 식별자
+schedule
+String / Null
+저장 시 기록
+회차 식별자
+simulation
+Boolean / Null
+저장 시 기록
+시뮬레이션 구분
+result
+코드상 미확정
+저장 시 기록
+이벤트 결과 또는 뷰 결합 문서
+error
+String / Null
+저장 시 기록
+업무 오류 코드
+request
+String / Null
+저장 시 기록
+요청 식별자
+action
+String / Null
+저장 시 기록
+업무 동작 종류
+booking
+String / Null
+저장 시 기록
+예매 식별자 또는 예매 집계
+stage
+String / Null
+저장 시 기록
+관측 단계
+sequence
+Integer / Null
+저장 시 기록
+요청 순번
+wrong
+Integer / Null
+저장 시 기록
+보안문자 실패 수
+fingerprint
+String / Null
+저장 시 기록
+동일 관측 내용의 지문
+policy
+Document
+서버 정책 관측 시
+계산에 적용한 정책 구조
+
+
+--- PAGE 65 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+65
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+policy.ruleId
+String / Null
+서버 정책 관측 시
+서버 정책 규칙 ID
+policy.ruleVersion
+String / Null
+서버 정책 관측 시
+규칙·정책 버전
+policy.policyMode
+String / Null
+서버 정책 관측 시
+서버 정책 작동 방식
+policy.restrictionId
+String / Null
+서버 정책 관측 시
+일시 제한 식별자
+policy.restrictionScope
+String / Null
+서버 정책 관측 시
+제한 대상 범위
+policy.observed
+Number / Null
+서버 정책 관측 시
+관측값 또는 구간 관측 여부
+policy.threshold
+Number / Null
+서버 정책 관측 시
+규칙 기준값
+policy.windowSeconds
+코드상 미확정
+서버 정책 관측 시
+정책 판정 시간창(초)
+policy.appliedAt
+Number / Null
+서버 정책 관측 시
+제한 적용 시각
+policy.expiresAt
+Number / Null
+서버 정책 관측 시
+제한 만료 epoch 초
+policy.releasedAt
+Number / Null
+서버 정책 관측 시
+제한 해제 시각
+policy.releaseReason
+String / Null
+서버 정책 관측 시
+제한 해제 사유
+policy.selectionError
+String / Null
+서버 정책 관측 시
+좌석·수량 검증 오류
+policy.entryCause
+String / Null
+서버 정책 관측 시
+진입 계기
+policy.predecessorAttemptId
+String / Null
+서버 정책 관측 시
+이전 예매 시도 ID
+policy.purchasedQuantity
+Integer / Null
+서버 정책 관측 시
+이미 구매한 수량
+policy.requestedQuantity
+Integer / Null
+서버 정책 관측 시
+이번 요청 수량
+policy.excluded
+Boolean / Null
+서버 정책 관측 시
+규칙 평가 제외 여부
+policy.loginSucceeded
+Boolean / Null
+서버 정책 관측 시
+로그인 성공 여부
+policy.openingState
+String / Null
+서버 정책 관측 시
+오픈 상태
+policy.selectionValid
+Boolean / Null
+서버 정책 관측 시
+선택 유효 여부
+
+
+--- PAGE 66 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+66
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+policy.evidence[]
+Array<String>
+서버 정책 관측 시
+판정 근거 이벤트 목록
+origin
+Document
+저장 시 기록
+원본 위치 출처
+origin.source
+String / Null
+상위 문서 존재 시
+원본 출처 또는 이벤트 발생 주체
+origin.topic
+String / Null
+상위 문서 존재 시
+원본 토픽 이름
+origin.partition
+Integer / Null
+상위 문서 존재 시
+원본 파티션 번호
+origin.offset
+Integer / Null
+상위 문서 존재 시
+원본 레코드 위치
+expiresAt
+Date (UTC)
+저장 시 기록
+만료 예정 시각
+근거: D29 / D30 / D14 / D31 / D32 / D33 / D34 / D35 / D36 (파일 경로는 8장 참조).
+early_detections
+관측 신호 또는 서버 탐지 판정.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+id
+String / Null
+저장 시 기록
+관측·조치 식별자
+eventId
+String / Null
+관측 / 서버 판정 변형
+이벤트 식별자
+at
+Number / Null
+관측 / 서버 판정 변형
+관측·집계 기준 시각
+user
+String / Null
+관측 / 서버 판정 변형
+사용자 식별자
+attempt
+String / Null
+관측 / 서버 판정 변형
+예매 시도 식별자
+scope
+String / Null
+관측 / 서버 판정 변형
+집계 대상 범위 키
+observed
+Number / Null
+관측 / 서버 판정 변형
+관측값 또는 구간 관측 여부
+threshold
+Number / Null
+관측 / 서버 판정 변형
+규칙 기준값
+
+
+--- PAGE 67 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+67
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+seconds
+Number / Null
+관측 / 서버 판정 변형
+반복 관측 시간창(초)
+ruleVersion
+String / Null
+관측 / 서버 판정 변형
+규칙·정책 버전
+mode
+String / Null
+관측 / 서버 판정 변형
+관찰 또는 제한 방식
+evidence[]
+Array<String>
+관측 / 서버 판정 변형
+판정 근거 이벤트 목록
+status
+String / Null
+저장 시 기록
+문서 유형별 처리·관측 상태
+time
+Number / Null
+관측 / 서버 판정 변형
+관측 발생 시각
+kind
+String / Null
+관측 / 서버 판정 변형
+관측 종류 또는 연결 종류
+show
+String / Null
+관측 / 서버 판정 변형
+공연 식별자
+schedule
+String / Null
+관측 / 서버 판정 변형
+회차 식별자
+simulation
+Boolean / Null
+관측 / 서버 판정 변형
+시뮬레이션 구분
+result
+코드상 미확정
+관측 / 서버 판정 변형
+이벤트 결과 또는 뷰 결합 문서
+error
+String / Null
+관측 / 서버 판정 변형
+업무 오류 코드
+request
+String / Null
+관측 / 서버 판정 변형
+요청 식별자
+action
+String / Null
+관측 / 서버 판정 변형
+업무 동작 종류
+booking
+String / Null
+관측 / 서버 판정 변형
+예매 식별자 또는 예매 집계
+stage
+String / Null
+관측 / 서버 판정 변형
+관측 단계
+sequence
+Integer / Null
+관측 / 서버 판정 변형
+요청 순번
+wrong
+Integer / Null
+관측 / 서버 판정 변형
+보안문자 실패 수
+fingerprint
+String / Null
+관측 / 서버 판정 변형
+동일 관측 내용의 지문
+policy
+Document
+관측 / 서버 판정 변형
+계산에 적용한 정책 구조
+policy.ruleId
+String / Null
+관측 / 서버 판정 변형
+서버 정책 규칙 ID
+
+
+--- PAGE 68 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+68
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+policy.ruleVersion
+String / Null
+관측 / 서버 판정 변형
+규칙·정책 버전
+policy.policyMode
+String / Null
+관측 / 서버 판정 변형
+서버 정책 작동 방식
+policy.restrictionId
+String / Null
+관측 / 서버 판정 변형
+일시 제한 식별자
+policy.restrictionScope
+String / Null
+관측 / 서버 판정 변형
+제한 대상 범위
+policy.observed
+Number / Null
+관측 / 서버 판정 변형
+관측값 또는 구간 관측 여부
+policy.threshold
+Number / Null
+관측 / 서버 판정 변형
+규칙 기준값
+policy.windowSeconds
+코드상 미확정
+관측 / 서버 판정 변형
+정책 판정 시간창(초)
+policy.appliedAt
+Number / Null
+관측 / 서버 판정 변형
+제한 적용 시각
+policy.expiresAt
+Number / Null
+관측 / 서버 판정 변형
+제한 만료 epoch 초
+policy.releasedAt
+Number / Null
+관측 / 서버 판정 변형
+제한 해제 시각
+policy.releaseReason
+String / Null
+관측 / 서버 판정 변형
+제한 해제 사유
+policy.selectionError
+String / Null
+관측 / 서버 판정 변형
+좌석·수량 검증 오류
+policy.entryCause
+String / Null
+관측 / 서버 판정 변형
+진입 계기
+policy.predecessorAttemptId
+String / Null
+관측 / 서버 판정 변형
+이전 예매 시도 ID
+policy.purchasedQuantity
+Integer / Null
+관측 / 서버 판정 변형
+이미 구매한 수량
+policy.requestedQuantity
+Integer / Null
+관측 / 서버 판정 변형
+이번 요청 수량
+policy.excluded
+Boolean / Null
+관측 / 서버 판정 변형
+규칙 평가 제외 여부
+policy.loginSucceeded
+Boolean / Null
+관측 / 서버 판정 변형
+로그인 성공 여부
+policy.openingState
+String / Null
+관측 / 서버 판정 변형
+오픈 상태
+policy.selectionValid
+Boolean / Null
+관측 / 서버 판정 변형
+선택 유효 여부
+policy.evidence[]
+Array<String>
+관측 / 서버 판정 변형
+판정 근거 이벤트 목록
+
+
+--- PAGE 69 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+69
+근거: D29 / D30 / D14 / D31 / D32 / D33 / D34 / D35 / D36 (파일 경로는 8장 참조).
+early_actions
+서버 조치와 해제 관측.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+id
+String / Null
+저장 시 기록
+관측·조치 식별자
+request
+String / Null
+저장 시 기록
+요청 식별자
+eventId
+String / Null
+저장 시 기록
+이벤트 식별자
+at
+Number / Null
+저장 시 기록
+관측·집계 기준 시각
+user
+String / Null
+저장 시 기록
+사용자 식별자
+attempt
+String / Null
+저장 시 기록
+예매 시도 식별자
+scope
+String / Null
+저장 시 기록
+집계 대상 범위 키
+reason
+String / Null
+저장 시 기록
+분류·조치 사유
+label
+String / Null
+저장 시 기록
+표시용 규칙·단계 이름
+ruleVersion
+String / Null
+저장 시 기록
+규칙·정책 버전
+threshold
+Number / Null
+저장 시 기록
+규칙 기준값
+observed
+Number / Null
+저장 시 기록
+관측값 또는 구간 관측 여부
+expiresAt
+Number / Null
+저장 시 기록
+제한 만료 epoch 초
+releaseStatus
+String / Null
+저장 시 기록
+해제 상태
+status
+String / Null
+저장 시 기록
+문서 유형별 처리·관측 상태
+appliedAt
+Number / Null
+서버 제한·해제 관측 시
+제한 적용 시각
+
+
+--- PAGE 70 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+70
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+restrictionId
+String / Null
+서버 제한·해제 관측 시
+일시 제한 식별자
+releasedAt
+Number / Null
+서버 제한·해제 관측 시
+제한 해제 시각
+releaseEventId
+String / Null
+서버 제한·해제 관측 시
+해제 근거 이벤트 ID
+근거: D29 / D30 / D14 / D31 / D32 / D33 / D34 / D35 / D36 (파일 경로는 8장 참조).
+early_versions
+검증된 사전 관측 공개 결과.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+version
+String / Null
+저장 시 기록
+내용 지문 또는 버전 참조
+data
+Document
+저장 시 기록
+불변 공개 집계 본문
+data.contractVersion
+Integer / Null
+상위 문서 존재 시
+문서 계약 버전
+data.asOf
+Number / Null
+상위 문서 존재 시
+계산 기준 시각
+data.ruleVersion
+String / Null
+상위 문서 존재 시
+규칙·정책 버전
+data.scopes
+Document
+상위 문서 존재 시
+범위별 집계 객체
+data.scopes.<key>
+Document
+가변 키 / 상위 변형별
+상위 사전의 동적 키별 값
+data.scopes.<key>.contractVersion
+Integer / Null
+가변 키 / 상위 변형별
+문서 계약 버전
+data.scopes.<key>.scope
+String / Null
+가변 키 / 상위 변형별
+집계 대상 범위 키
+data.scopes.<key>.asOf
+Number / Null
+가변 키 / 상위 변형별
+계산 기준 시각
+data.scopes.<key>.windowStart
+Number / Null
+가변 키 / 상위 변형별
+집계 시간창 시작
+data.scopes.<key>.windowEnd
+Number / Null
+가변 키 / 상위 변형별
+집계 시간창 끝
+
+
+--- PAGE 71 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+71
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+data.scopes.<key>.evaluationSeconds
+코드상 미확정
+가변 키 / 상위 변형별
+규칙 평가 시간창(초)
+data.scopes.<key>.policy
+Document
+가변 키 / 상위 변형별
+계산에 적용한 정책 구조
+data.scopes.<key>.policy.enabled
+Boolean / Null
+가변 키 / 상위 변형별
+관측 규칙 활성 여부
+data.scopes.<key>.policy.seconds
+Number / Null
+가변 키 / 상위 변형별
+반복 관측 시간창(초)
+data.scopes.<key>.policy.count
+Integer / Null
+가변 키 / 상위 변형별
+집계 수
+data.scopes.<key>.policy.mode
+String / Null
+가변 키 / 상위 변형별
+관찰 또는 제한 방식
+data.scopes.<key>.policy.rule
+String / Null
+가변 키 / 상위 변형별
+탐지 규칙 식별자
+data.scopes.<key>.ruleVersion
+String / Null
+가변 키 / 상위 변형별
+규칙·정책 버전
+data.scopes.<key>.status
+String / Null
+가변 키 / 상위 변형별
+문서 유형별 처리·관측 상태
+data.scopes.<key>.stages[]
+Array<Document>
+가변 키 / 상위 변형별
+단계별 업무 집계
+data.scopes.<key>.stages[].key
+String / Null
+가변 키 / 상위 변형별
+원본 키 또는 항목 키
+data.scopes.<key>.stages[].label
+String / Null
+가변 키 / 상위 변형별
+표시용 규칙·단계 이름
+data.scopes.<key>.stages[].requests
+Integer / Null
+가변 키 / 상위 변형별
+요청 수
+data.scopes.<key>.stages[].events
+코드상 미확정
+가변 키 / 상위 변형별
+업무 이벤트 수
+data.scopes.<key>.stages[].attempts
+Integer / Null
+가변 키 / 상위 변형별
+고유 시도 수
+data.scopes.<key>.stages[].accounts
+코드상 미확정
+가변 키 / 상위 변형별
+계정별 구매·탐지 집계
+data.scopes.<key>.stages[].outcomes
+Document
+가변 키 / 상위 변형별
+단계별 업무 결과 수
+data.scopes.<key>.stageDetections
+Document
+가변 키 / 상위 변형별
+규칙별 탐지·조치 집계
+data.scopes.<key>.stageDetections.<key>
+Document
+가변 키 / 상위 변형별
+상위 사전의 동적 키별 값
+data.scopes.<key>.stageDetections.<key>.count
+Integer / Null
+가변 키 / 상위 변형별
+집계 수
+data.scopes.<key>.stageDetections.<key>.eventCount
+Integer / Null
+가변 키 / 상위 변형별
+탐지 관련 이벤트 수
+
+
+--- PAGE 72 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+72
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+data.scopes.<key>.stageDetections.<key>.actionCount
+Integer / Null
+가변 키 / 상위 변형별
+연결된 조치 수
+data.scopes.<key>.stageDetections.<key>.unknownTargets
+Integer / Null
+가변 키 / 상위 변형별
+대상 미확인 수
+data.scopes.<key>.stageDetections.<key>.truncated
+Boolean / Null
+가변 키 / 상위 변형별
+목록 상한에 따른 잘림 여부
+data.scopes.<key>.stageDetections.<key>.cases[]
+Array<Document>
+가변 키 / 상위 변형별
+탐지 사례 목록
+data.scopes.<key>.stageDetections.<key>.cases[].eventId
+String / Null
+가변 키 / 상위 변형별
+이벤트 식별자
+data.scopes.<key>.stageDetections.<key>.cases[].at
+Number / Null
+가변 키 / 상위 변형별
+관측·집계 기준 시각
+data.scopes.<key>.stageDetections.<key>.cases[].user
+String / Null
+가변 키 / 상위 변형별
+사용자 식별자
+data.scopes.<key>.stageDetections.<key>.cases[].attempt
+String / Null
+가변 키 / 상위 변형별
+예매 시도 식별자
+data.scopes.<key>.stageDetections.<key>.cases[].reason
+String / Null
+가변 키 / 상위 변형별
+분류·조치 사유
+data.scopes.<key>.stageDetections.<key>.cases[].evidence[]
+Array<String>
+가변 키 / 상위 변형별
+판정 근거 이벤트 목록
+data.scopes.<key>.stageDetections.<key>.cases[].scope
+String / Null
+가변 키 / 상위 변형별
+집계 대상 범위 키
+data.scopes.<key>.stageDetections.<key>.cases[].ruleVersion
+String / Null
+가변 키 / 상위 변형별
+규칙·정책 버전
+data.scopes.<key>.stageDetections.<key>.cases[].observed
+Number / Null
+가변 키 / 상위 변형별
+관측값 또는 구간 관측 여부
+data.scopes.<key>.stageDetections.<key>.cases[].threshold
+Number / Null
+가변 키 / 상위 변형별
+규칙 기준값
+data.scopes.<key>.stageDetections.<key>.cases[].windowSeconds
+코드상 미확정
+가변 키 / 상위 변형별
+정책 판정 시간창(초)
+data.scopes.<key>.stageDetections.<key>.cases[].restrictionId
+String / Null
+가변 키 / 상위 변형별
+일시 제한 식별자
+data.scopes.<key>.stageDetections.<key>.cases[].actionStatus
+String / Null
+가변 키 / 상위 변형별
+제한 적용·해제 확인 상태
+data.scopes.<key>.stageDetections.<key>.cases[].appliedAt
+Number / Null
+가변 키 / 상위 변형별
+제한 적용 시각
+data.scopes.<key>.stageDetections.<key>.cases[].expiresAt
+Number / Null
+가변 키 / 상위 변형별
+제한 만료 epoch 초
+data.scopes.<key>.stageDetections.<key>.cases[].releasedAt
+Number / Null
+가변 키 / 상위 변형별
+제한 해제 시각
+data.scopes.<key>.stageDetections.<key>.cases[].releaseReason
+String / Null
+가변 키 / 상위 변형별
+제한 해제 사유
+
+
+--- PAGE 73 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+73
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+data.scopes.<key>.stageDetections.<key>.rejectedCount
+Integer / Null
+가변 키 / 상위 변형별
+제한 중 거절 수
+data.scopes.<key>.stageDetections.<key>.actionSubjects
+Integer / Null
+가변 키 / 상위 변형별
+조치 대상 계정 수
+data.scopes.<key>.stageDetections.<key>.pendingEvidence
+Boolean / Null
+가변 키 / 상위 변형별
+판정·조치 근거 미완성 여부
+data.scopes.<key>.stageDetections.<key>.ruleVersion
+String / Null
+가변 키 / 상위 변형별
+규칙·정책 버전
+data.scopes.<key>.stageDetections.<key>.threshold
+Number / Null
+가변 키 / 상위 변형별
+규칙 기준값
+data.scopes.<key>.stageDetections.<key>.windowSeconds
+코드상 미확정
+가변 키 / 상위 변형별
+정책 판정 시간창(초)
+data.scopes.<key>.stageDetections.<key>.mode
+String / Null
+가변 키 / 상위 변형별
+관찰 또는 제한 방식
+data.scopes.<key>.signalCount
+Integer / Null
+가변 키 / 상위 변형별
+관측 신호 수
+data.scopes.<key>.signalAttempts
+Integer / Null
+가변 키 / 상위 변형별
+관측 신호의 고유 시도 수
+data.scopes.<key>.detections[]
+Array<Document>
+가변 키 / 상위 변형별
+탐지 결과 목록
+data.scopes.<key>.detections[].id
+String / Null
+가변 키 / 상위 변형별
+관측·조치 식별자
+data.scopes.<key>.detections[].eventId
+String / Null
+가변 키 / 상위 변형별
+이벤트 식별자
+data.scopes.<key>.detections[].at
+Number / Null
+가변 키 / 상위 변형별
+관측·집계 기준 시각
+data.scopes.<key>.detections[].user
+String / Null
+가변 키 / 상위 변형별
+사용자 식별자
+data.scopes.<key>.detections[].attempt
+String / Null
+가변 키 / 상위 변형별
+예매 시도 식별자
+data.scopes.<key>.detections[].scope
+String / Null
+가변 키 / 상위 변형별
+집계 대상 범위 키
+data.scopes.<key>.detections[].observed
+Number / Null
+가변 키 / 상위 변형별
+관측값 또는 구간 관측 여부
+data.scopes.<key>.detections[].threshold
+Number / Null
+가변 키 / 상위 변형별
+규칙 기준값
+data.scopes.<key>.detections[].seconds
+Number / Null
+가변 키 / 상위 변형별
+반복 관측 시간창(초)
+data.scopes.<key>.detections[].ruleVersion
+String / Null
+가변 키 / 상위 변형별
+규칙·정책 버전
+data.scopes.<key>.detections[].mode
+String / Null
+가변 키 / 상위 변형별
+관찰 또는 제한 방식
+
+
+--- PAGE 74 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+74
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+data.scopes.<key>.detections[].evidence[]
+Array<String>
+가변 키 / 상위 변형별
+판정 근거 이벤트 목록
+data.scopes.<key>.contexts
+Document
+가변 키 / 상위 변형별
+이벤트별 관련 업무 사건
+data.scopes.<key>.contexts.<key>[]
+Array<Document>
+가변 키 / 상위 변형별
+상위 사전의 동적 키별 값
+data.scopes.<key>.contexts.<key>[].eventId
+String / Null
+가변 키 / 상위 변형별
+이벤트 식별자
+data.scopes.<key>.contexts.<key>[].kind
+String / Null
+가변 키 / 상위 변형별
+관측 종류 또는 연결 종류
+data.scopes.<key>.contexts.<key>[].result
+코드상 미확정
+가변 키 / 상위 변형별
+이벤트 결과 또는 뷰 결합 문서
+data.scopes.<key>.contexts.<key>[].error
+String / Null
+가변 키 / 상위 변형별
+업무 오류 코드
+data.scopes.<key>.actionCount
+Integer / Null
+가변 키 / 상위 변형별
+연결된 조치 수
+data.scopes.<key>.actionAttempts
+Integer / Null
+가변 키 / 상위 변형별
+조치 대상 고유 시도 수
+data.scopes.<key>.actionSubjects
+Integer / Null
+가변 키 / 상위 변형별
+조치 대상 계정 수
+data.scopes.<key>.actionCounts
+Document
+가변 키 / 상위 변형별
+조치 표시명별 수
+data.scopes.<key>.actionCounts.<key>
+코드상 미확정
+가변 키 / 상위 변형별
+상위 사전의 동적 키별 값
+data.scopes.<key>.actions[]
+Array<Document>
+가변 키 / 상위 변형별
+조치 상세 목록
+data.scopes.<key>.actions[].id
+String / Null
+가변 키 / 상위 변형별
+관측·조치 식별자
+data.scopes.<key>.actions[].request
+String / Null
+가변 키 / 상위 변형별
+요청 식별자
+data.scopes.<key>.actions[].eventId
+String / Null
+가변 키 / 상위 변형별
+이벤트 식별자
+data.scopes.<key>.actions[].at
+Number / Null
+가변 키 / 상위 변형별
+관측·집계 기준 시각
+data.scopes.<key>.actions[].user
+String / Null
+가변 키 / 상위 변형별
+사용자 식별자
+data.scopes.<key>.actions[].attempt
+String / Null
+가변 키 / 상위 변형별
+예매 시도 식별자
+data.scopes.<key>.actions[].scope
+String / Null
+가변 키 / 상위 변형별
+집계 대상 범위 키
+data.scopes.<key>.actions[].reason
+String / Null
+가변 키 / 상위 변형별
+분류·조치 사유
+
+
+--- PAGE 75 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+75
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+data.scopes.<key>.actions[].label
+String / Null
+가변 키 / 상위 변형별
+표시용 규칙·단계 이름
+data.scopes.<key>.actions[].ruleVersion
+String / Null
+가변 키 / 상위 변형별
+규칙·정책 버전
+data.scopes.<key>.actions[].threshold
+Number / Null
+가변 키 / 상위 변형별
+규칙 기준값
+data.scopes.<key>.actions[].observed
+Number / Null
+가변 키 / 상위 변형별
+관측값 또는 구간 관측 여부
+data.scopes.<key>.actions[].expiresAt
+Number / Null
+가변 키 / 상위 변형별
+제한 만료 epoch 초
+data.scopes.<key>.actions[].releaseStatus
+String / Null
+가변 키 / 상위 변형별
+해제 상태
+data.scopes.<key>.actions[].status
+String / Null
+가변 키 / 상위 변형별
+문서 유형별 처리·관측 상태
+data.scopes.<key>.actions[].appliedAt
+Number / Null
+가변 키 / 상위 변형별
+제한 적용 시각
+data.scopes.<key>.actions[].restrictionId
+String / Null
+가변 키 / 상위 변형별
+일시 제한 식별자
+data.scopes.<key>.actions[].releasedAt
+Number / Null
+가변 키 / 상위 변형별
+제한 해제 시각
+data.scopes.<key>.actions[].releaseEventId
+String / Null
+가변 키 / 상위 변형별
+해제 근거 이벤트 ID
+data.scopes.<key>.durations[]
+Array<Document>
+가변 키 / 상위 변형별
+시간 표본 또는 기간 통계
+data.scopes.<key>.durations[].key
+String / Null
+가변 키 / 상위 변형별
+원본 키 또는 항목 키
+data.scopes.<key>.durations[].label
+String / Null
+가변 키 / 상위 변형별
+표시용 규칙·단계 이름
+data.scopes.<key>.durations[].samples
+Integer / Null
+가변 키 / 상위 변형별
+통계 표본 수
+data.scopes.<key>.durations[].unavailable
+Integer / Null
+가변 키 / 상위 변형별
+평가 불가 수
+data.scopes.<key>.durations[].mean
+Number / Null
+가변 키 / 상위 변형별
+평균 초
+data.scopes.<key>.durations[].median
+Number / Null
+가변 키 / 상위 변형별
+중앙 초
+data.scopes.<key>.durations[].p95
+Number / Null
+가변 키 / 상위 변형별
+95백분위 초
+data.scopes.<key>.series[]
+Array<Document>
+가변 키 / 상위 변형별
+시간 구간별 집계
+data.scopes.<key>.series[].at
+Number / Null
+가변 키 / 상위 변형별
+관측·집계 기준 시각
+
+
+--- PAGE 76 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+76
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+data.scopes.<key>.series[].observed
+Boolean
+가변 키 / 상위 변형별
+관측값 또는 구간 관측 여부
+data.scopes.<key>.series[].detections
+코드상 미확정
+가변 키 / 상위 변형별
+탐지 결과 목록
+data.scopes.<key>.series[].actions
+코드상 미확정
+가변 키 / 상위 변형별
+조치 상세 목록
+data.scopes.<key>.truncated
+Boolean / Null
+가변 키 / 상위 변형별
+목록 상한에 따른 잘림 여부
+data.scopes.<key>.unlinkedActions
+Integer / Null
+가변 키 / 상위 변형별
+요청과 연결할 수 없는 조치 수
+data.scopes.<key>.unknownContext
+Integer / Null
+가변 키 / 상위 변형별
+계정·시도·범위가 불명확한 관측 수
+data.scopes.<key>.unknownQueueStage
+Integer / Null
+가변 키 / 상위 변형별
+대기열 단계 미확인 수
+data.scopes.<key>.coverage
+String / Null
+가변 키 / 상위 변형별
+수집·집계 적용 범위 설명
+data.scopes.<key>.fastPolicy
+String / Null
+가변 키 / 상위 변형별
+빠른 진행 정책 추가 여부
+data.inputCount
+Integer / Null
+상위 문서 존재 시
+검증된 입력 관측 수
+data.ranges[]
+Array (요소 미확정)
+상위 문서 존재 시
+원본 위치 검증 범위
+publishedAt
+Date (UTC) / Null
+저장 시 기록
+최초 공개 저장 시각
+expiresAt
+Date (UTC)
+교체·정리 예약 시
+만료 예정 시각
+data.scopes.<key>.stages[].outcomes.<key>
+코드상 미확정
+가변 키 / 상위 변형별
+상위 사전의 동적 키별 값
+근거: D29 / D30 / D14 / D31 / D32 / D33 / D34 / D35 / D36 (파일 경로는 8장 참조).
+
+
+--- PAGE 77 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+77
+early_public
+사전 모니터링 공개 포인터.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+version
+String / Null
+저장 시 기록
+내용 지문 또는 버전 참조
+asOf
+Number / Null
+저장 시 기록
+계산 기준 시각
+근거: D29 / D30 / D14 / D31 / D32 / D33 / D34 / D35 / D36 (파일 경로는 8장 참조).
+early_health
+사전 모니터링 처리 상태.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+status
+String / Null
+저장 시 기록
+문서 유형별 처리·관측 상태
+version
+String / Null
+게시 상태 갱신 시
+내용 지문 또는 버전 참조
+asOf
+Number / Null
+게시 상태 갱신 시
+계산 기준 시각
+근거: D29 / D30 / D14 / D31 / D32 / D33 / D34 / D35 / D36 (파일 경로는 8장 참조).
+
+
+--- PAGE 78 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+78
+flow_read_current
+공개 포인터와 선택 버전의 조회 뷰.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+version
+String / Null
+저장 시 기록
+내용 지문 또는 버전 참조
+asOf
+String (ISO 8601) / Null
+저장 시 기록
+계산 기준 시각
+status
+String / Null
+저장 시 기록
+문서 유형별 처리·관측 상태
+seriesCutoff
+Date (UTC)
+저장 시 기록
+시계열 조회 시작 시각
+result
+Document
+저장 시 기록
+이벤트 결과 또는 뷰 결합 문서
+result._id
+String
+조인된 원본 문서와 동일
+문서 식별 키
+result.metrics
+Document
+조인된 원본 문서와 동일
+검증된 계산 결과 또는 시험 지표
+result.metrics.contractVersion
+Integer / Null
+조인된 원본 문서와 동일
+문서 계약 버전
+result.metrics.calculationVersion
+Integer / Null
+조인된 원본 문서와 동일
+계산 형식 버전
+result.metrics.asOf
+String (ISO 8601) / Null
+조인된 원본 문서와 동일
+계산 기준 시각
+result.metrics.windowStart
+String (ISO 8601) / Null
+조인된 원본 문서와 동일
+집계 시간창 시작
+result.metrics.countingUnit
+String / Null
+조인된 원본 문서와 동일
+인원 집계 단위
+result.metrics.presenceTimeoutSeconds
+Integer / Null
+조인된 원본 문서와 동일
+활동 유지 판단 시간(초)
+result.metrics.current
+Integer / Null
+조인된 원본 문서와 동일
+현재 활동 브라우저 수
+result.metrics.cancelled
+코드상 미확정
+조인된 원본 문서와 동일
+취소 대상 수
+result.metrics.interrupted
+코드상 미확정
+조인된 원본 문서와 동일
+중단 대상 수
+result.metrics.booking
+Document
+조인된 원본 문서와 동일
+예매 식별자 또는 예매 집계
+result.metrics.booking.numerator
+Integer / Null
+조인된 원본 문서와 동일
+예매 성공 분자
+
+
+--- PAGE 79 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+79
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+result.metrics.booking.denominator
+Integer / Null
+조인된 원본 문서와 동일
+예매 시작 분모
+result.metrics.booking.ratio
+Number / Null
+조인된 원본 문서와 동일
+분자/분모 비율
+result.metrics.nodes[]
+Array<Document>
+조인된 원본 문서와 동일
+단계 노드 목록
+result.metrics.nodes[].id
+String / Null
+조인된 원본 문서와 동일
+관측·조치 식별자
+result.metrics.nodes[].label
+String / Null
+조인된 원본 문서와 동일
+표시용 규칙·단계 이름
+result.metrics.nodes[].order
+Integer / Null
+조인된 원본 문서와 동일
+단계 정렬 순서
+result.metrics.nodes[].current
+Integer / Null
+조인된 원본 문서와 동일
+현재 활동 브라우저 수
+result.metrics.nodes[].dwell
+Document
+조인된 원본 문서와 동일
+체류 시간 통계
+result.metrics.nodes[].dwell.meanSeconds
+Number / Null
+조인된 원본 문서와 동일
+평균 체류 초
+result.metrics.nodes[].dwell.medianSeconds
+Number / Null
+조인된 원본 문서와 동일
+중앙 체류 초
+result.metrics.nodes[].dwell.samples
+Integer / Null
+조인된 원본 문서와 동일
+통계 표본 수
+result.metrics.nodes[].ongoing
+Integer / Null
+조인된 원본 문서와 동일
+진행 중 시도 수
+result.metrics.nodes[].entered
+Integer
+조인된 원본 문서와 동일
+단계 진입 대상 수
+result.metrics.edges[]
+Array<Document>
+조인된 원본 문서와 동일
+단계 간 이동 목록
+result.metrics.edges[].source
+String / Null
+조인된 원본 문서와 동일
+원본 출처 또는 이벤트 발생 주체
+result.metrics.edges[].target
+String / Null
+조인된 원본 문서와 동일
+이동 도착 단계
+result.metrics.edges[].kind
+String / Null
+조인된 원본 문서와 동일
+관측 종류 또는 연결 종류
+result.metrics.edges[].moves
+Integer / Null
+조인된 원본 문서와 동일
+이동 대상 수
+result.metrics.edges[].numerator
+Integer / Null
+조인된 원본 문서와 동일
+예매 성공 분자
+result.metrics.edges[].denominator
+Integer / Null
+조인된 원본 문서와 동일
+예매 시작 분모
+result.metrics.edges[].ratio
+Number / Null
+조인된 원본 문서와 동일
+분자/분모 비율
+
+
+--- PAGE 80 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+80
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+result.metrics.edges[].ongoing
+Integer / Null
+조인된 원본 문서와 동일
+진행 중 시도 수
+result.metrics.calculatedAt
+String (ISO 8601) / Null
+조인된 원본 문서와 동일
+계산 수행 시각
+result.metrics.latestReceivedAt
+String (ISO 8601) / Null
+조인된 원본 문서와 동일
+마지막 수신 시각
+result.metrics.liveCoverageStart
+String (ISO 8601) / Null
+조인된 원본 문서와 동일
+실시간 관측 시작 시각
+result.metrics.scope
+String / Null
+조인된 원본 문서와 동일
+집계 대상 범위 키
+result.metrics.verifiedAt
+String (ISO 8601)
+조인된 원본 문서와 동일
+검증 시각
+result.ranges[]
+Array<Document>
+조인된 원본 문서와 동일
+원본 위치 검증 범위
+result.ranges[].topic
+String / Null
+조인된 원본 문서와 동일
+원본 토픽 이름
+result.ranges[].partition
+Integer / Null
+조인된 원본 문서와 동일
+원본 파티션 번호
+result.ranges[].start
+Integer
+조인된 원본 문서와 동일
+처리 시작 시각 또는 구간 시작 위치
+result.ranges[].end
+Integer
+조인된 원본 문서와 동일
+구간 끝 위치(제외)
+result.scope
+String / Null
+조인된 원본 문서와 동일
+집계 대상 범위 키
+result.status
+String / Null
+조인된 원본 문서와 동일
+문서 유형별 처리·관측 상태
+result.verifiedAt
+Date (UTC)
+조인된 원본 문서와 동일
+검증 시각
+result.publishedAt
+Date (UTC) / Null
+조인된 원본 문서와 동일
+최초 공개 저장 시각
+result.expiresAt
+Date (UTC)
+조인된 원본 문서와 동일
+만료 예정 시각
+근거: D29 / D30 / D14 / D31 / D32 / D33 / D34 / D35 / D36. 뷰의 result 하위는 조인된 원본 필드와 동일하며 null·조건부 구조도 원본을 따른다.
+
+
+--- PAGE 81 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+81
+flow_read_series
+공개 포인터와 선택 버전의 조회 뷰.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+version
+String / Null
+저장 시 기록
+내용 지문 또는 버전 참조
+asOf
+String (ISO 8601) / Null
+저장 시 기록
+계산 기준 시각
+status
+String / Null
+저장 시 기록
+문서 유형별 처리·관측 상태
+seriesCutoff
+Date (UTC)
+저장 시 기록
+시계열 조회 시작 시각
+result
+Document
+저장 시 기록
+이벤트 결과 또는 뷰 결합 문서
+result._id
+String
+조인된 원본 문서와 동일
+문서 식별 키
+result.scope
+String / Null
+조인된 원본 문서와 동일
+집계 대상 범위 키
+result.version
+String / Null
+조인된 원본 문서와 동일
+내용 지문 또는 버전 참조
+result.at
+Date (UTC)
+조인된 원본 문서와 동일
+관측·집계 기준 시각
+result.publishedAt
+Date (UTC) / Null
+조인된 원본 문서와 동일
+최초 공개 저장 시각
+result.presence[]
+Array<Document>
+조인된 원본 문서와 동일
+접속 추정 시계열
+result.presence[].epoch
+Integer
+조인된 원본 문서와 동일
+시계열 기준 epoch 초
+result.presence[].at
+String (ISO 8601) / Null
+조인된 원본 문서와 동일
+관측·집계 기준 시각
+result.presence[].asOf
+String (ISO 8601) / Null
+조인된 원본 문서와 동일
+계산 기준 시각
+result.presence[].current
+Integer / Null
+조인된 원본 문서와 동일
+현재 활동 브라우저 수
+result.presence[].observed
+Boolean
+조인된 원본 문서와 동일
+관측값 또는 구간 관측 여부
+result.booking[]
+Array<Document>
+조인된 원본 문서와 동일
+예매 식별자 또는 예매 집계
+result.booking[].at
+String (ISO 8601) / Null
+조인된 원본 문서와 동일
+관측·집계 기준 시각
+
+
+--- PAGE 82 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+82
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+result.booking[].numerator
+Integer / Null
+조인된 원본 문서와 동일
+예매 성공 분자
+result.booking[].denominator
+Integer / Null
+조인된 원본 문서와 동일
+예매 시작 분모
+result.booking[].ratio
+Number / Null
+조인된 원본 문서와 동일
+분자/분모 비율
+result.booking[].ongoing
+Integer / Null
+조인된 원본 문서와 동일
+진행 중 시도 수
+result.booking[].observed
+Boolean
+조인된 원본 문서와 동일
+관측값 또는 구간 관측 여부
+result.expiresAt
+Date (UTC)
+조인된 원본 문서와 동일
+만료 예정 시각
+근거: D29 / D30 / D14 / D31 / D32 / D33 / D34 / D35 / D36. 뷰의 result 하위는 조인된 원본 필드와 동일하며 null·조건부 구조도 원본을 따른다.
+
+
+--- PAGE 83 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+83
+3.6 ticketguard_qa
+QA 전용 저장. Compose 기본 ticketguard_qa. DB 이름은 설정 가능하며 계정·네트워크 분리.
+컬렉션·뷰
+역할
+runs
+시험 실행과 내장 결과
+answer_keys
+실행 또는 Suite별 정답표 구조
+bot_versions
+종류별 행동 설정 버전 구조
+bot_types
+사용자 정의 유형 구조
+archive_exports
+승인된 내보내기 이력 구조
+실제 정답표·봇 설정값·시드는 수록하지 않는다. 표는 저장 필드의 구조만 설명한다. 사용자 정의 유형과 코드 기본 유형을
+구분하며 기본 v1이 반드시 bot_versions 문서에 존재하는 것은 아니다.
+
+
+--- PAGE 84 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+84
+3.6 필드 명세 · ticketguard_qa
+runs
+시험 실행과 내장 결과.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+target_kind
+String / Null
+저장 시 기록
+시험 대상 종류
+status
+String / Null
+저장 시 기록
+문서 유형별 처리·관측 상태
+run_config
+Document
+저장 시 기록
+실행 설정 구조
+run_config.target_kind
+String / Null
+상위 문서 존재 시
+시험 대상 종류
+run_config.suite_names[]
+Array<String>
+상위 문서 존재 시
+실행할 시험 묶음 목록
+run_config.virtual_user_count
+Integer / Null
+상위 문서 존재 시
+가상 사용자 수
+run_config.duration_sec
+Number / Null
+상위 문서 존재 시
+최대 실행 시간 또는 실제 소요 초
+run_config.traffic_mix
+Document
+상위 문서 존재 시
+트래픽 구성 구조
+run_config.traffic_mix.percent_by_type
+Document
+상위 문서 존재 시
+유형별 비율(퍼센트)
+run_config.traffic_mix.percent_by_type.<key>
+Number
+가변 키 / 상위 변형별
+상위 사전의 동적 키별 값
+run_config.random_seed
+Integer / Null
+상위 문서 존재 시
+재현용 시드(값 비공개)
+run_config.is_open_burst
+Boolean / Null
+상위 문서 존재 시
+동시 진입 구분
+run_config.alert_policy
+String / Null
+상위 문서 존재 시
+알림 정책
+run_config.bot_version_numbers
+Document
+상위 문서 존재 시
+유형별 참조·공개 버전
+run_config.bot_version_numbers.<key>
+Integer
+가변 키 / 상위 변형별
+상위 사전의 동적 키별 값
+run_config.wave_size
+Integer / Null
+상위 문서 존재 시
+회차별 진입 수
+
+
+--- PAGE 85 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+85
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+suite_results[]
+Array<Document>
+저장 시 기록
+시험 묶음 결과 목록
+suite_results[].suite_name
+String / Null
+상위 문서 존재 시
+시험 묶음 이름
+suite_results[].outcome
+String / Null
+상위 문서 존재 시
+시험 묶음 판정
+suite_results[].metrics
+Document
+상위 문서 존재 시
+검증된 계산 결과 또는 시험 지표
+suite_results[].metrics.<key>
+Number
+가변 키 / 상위 변형별
+상위 사전의 동적 키별 값
+suite_results[].message
+String / Null
+상위 문서 존재 시
+결과 메시지
+suite_results[].details
+Document
+상위 문서 존재 시
+시험 묶음별 확장 결과
+suite_results[].details.<key>
+코드상 미확정
+가변 키 / 상위 변형별
+상위 사전의 동적 키별 값
+suite_results[].duration_sec
+Number / Null
+상위 문서 존재 시
+최대 실행 시간 또는 실제 소요 초
+criterion_results[]
+Array<Document>
+저장 시 기록
+합격 기준 결과 목록
+criterion_results[].criterion_id
+String / Null
+상위 문서 존재 시
+합격 기준 ID
+criterion_results[].measured_value
+Number / Null
+상위 문서 존재 시
+측정값
+criterion_results[].is_passed
+Boolean / Null
+상위 문서 존재 시
+합격 여부
+started_at
+Date (UTC) / Null
+저장 시 기록
+실행 시작 시각
+finished_at
+Date (UTC) / Null
+저장 시 기록
+실행 종료 시각
+근거: D37 / D38 / D39 / D40 / D41 / D42 / D43 (파일 경로는 8장 참조).
+
+
+--- PAGE 86 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+86
+answer_keys
+실행 또는 Suite별 정답표 구조.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+entries[]
+Array<Document>
+저장 시 기록
+세션 정답 항목 목록
+entries[].session_key
+String / Null
+상위 문서 존재 시
+시험 세션 식별자
+entries[].actor_type
+String / Null
+상위 문서 존재 시
+행동 유형 ID
+근거: D37 / D38 / D39 / D40 / D41 / D42 / D43 (파일 경로는 8장 참조).
+bot_versions
+종류별 행동 설정 버전 구조.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+actor_type
+String / Null
+저장 시 기록
+행동 유형 ID
+version_number
+Integer / Null
+저장 시 기록
+유형별 버전 번호
+profile
+Document
+저장 시 기록
+버전별 프로필 구조
+profile.behavior
+Document
+상위 문서 존재 시
+행동 설정 구조(값 비공개)
+profile.behavior.entry_delay_after_open_ms
+Integer
+상위 문서 존재 시
+오픈 이후 진입 지연 평균(ms)
+profile.behavior.entry_delay_deviation_ms
+Integer
+상위 문서 존재 시
+진입 지연 편차(ms)
+profile.behavior.click_interval_mean_ms
+Integer
+상위 문서 존재 시
+클릭 간격 평균(ms)
+profile.behavior.click_interval_deviation_ms
+Integer
+상위 문서 존재 시
+클릭 간격 편차(ms)
+
+
+--- PAGE 87 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+87
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+profile.behavior.browse_page_count
+Integer
+상위 문서 존재 시
+예매 전 조회 페이지 수
+profile.behavior.page_dwell_mean_ms
+Integer
+상위 문서 존재 시
+화면 체류 평균(ms)
+profile.behavior.page_dwell_deviation_ms
+Integer
+상위 문서 존재 시
+화면 체류 편차(ms)
+profile.behavior.sessions_per_device
+Integer
+상위 문서 존재 시
+기기당 동시 세션 수
+profile.behavior.sold_out_retry_count
+Integer
+상위 문서 존재 시
+매진 후 재시도 수
+profile.behavior.sold_out_retry_delay_ms
+Integer
+상위 문서 존재 시
+매진 후 재시도 간격(ms)
+profile.behavior.browser_trace_level
+Integer
+상위 문서 존재 시
+브라우저 관측 수준
+profile.behavior.booking_sequence
+Integer
+상위 문서 존재 시
+예매 순서 코드
+profile.behavior.browser_identity
+Integer
+상위 문서 존재 시
+브라우저 식별 방식 코드
+profile.change_note
+String / Null
+상위 문서 존재 시
+변경 메모
+saved_at
+Date (UTC) / Null
+저장 시 기록
+버전 저장 시각
+근거: D37 / D38 / D39 / D40 / D41 / D42 / D43 (파일 경로는 8장 참조).
+bot_types
+사용자 정의 유형 구조.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+actor_type
+String / Null
+저장 시 기록
+행동 유형 ID
+short_name
+String / Null
+저장 시 기록
+사용자 정의 유형 약호
+display_name
+String / Null
+저장 시 기록
+유형 표시 이름
+purpose
+String / Null
+저장 시 기록
+유형 목적
+
+
+--- PAGE 88 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+88
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+category_id
+String / Null
+저장 시 기록
+행동 분류 ID
+color_hex
+String / Null
+저장 시 기록
+유형 색상 코드
+detection_signals[]
+Array<String>
+저장 시 기록
+표시용 탐지 흔적
+detection_target_id
+String / Null
+저장 시 기록
+연결된 평가 목표 ID
+status
+String / Null
+저장 시 기록
+문서 유형별 처리·관측 상태
+base_actor_type
+String / Null
+저장 시 기록
+초기 복사한 행동 유형
+traffic_channel
+String / Null
+저장 시 기록
+시험 접근 방식
+initial_behavior
+Document
+저장 시 기록
+초기 행동 설정 구조(값 비공개)
+initial_behavior.entry_delay_after_open_ms
+코드상 미확정
+상위 문서 존재 시
+오픈 이후 진입 지연 평균(ms)
+initial_behavior.entry_delay_deviation_ms
+코드상 미확정
+상위 문서 존재 시
+진입 지연 편차(ms)
+initial_behavior.click_interval_mean_ms
+코드상 미확정
+상위 문서 존재 시
+클릭 간격 평균(ms)
+initial_behavior.click_interval_deviation_ms
+코드상 미확정
+상위 문서 존재 시
+클릭 간격 편차(ms)
+initial_behavior.browse_page_count
+코드상 미확정
+상위 문서 존재 시
+예매 전 조회 페이지 수
+initial_behavior.page_dwell_mean_ms
+코드상 미확정
+상위 문서 존재 시
+화면 체류 평균(ms)
+initial_behavior.page_dwell_deviation_ms
+코드상 미확정
+상위 문서 존재 시
+화면 체류 편차(ms)
+initial_behavior.sessions_per_device
+코드상 미확정
+상위 문서 존재 시
+기기당 동시 세션 수
+initial_behavior.sold_out_retry_count
+코드상 미확정
+상위 문서 존재 시
+매진 후 재시도 수
+initial_behavior.sold_out_retry_delay_ms
+코드상 미확정
+상위 문서 존재 시
+매진 후 재시도 간격(ms)
+initial_behavior.browser_trace_level
+코드상 미확정
+상위 문서 존재 시
+브라우저 관측 수준
+initial_behavior.booking_sequence
+코드상 미확정
+상위 문서 존재 시
+예매 순서 코드
+initial_behavior.browser_identity
+코드상 미확정
+상위 문서 존재 시
+브라우저 식별 방식 코드
+
+
+--- PAGE 89 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+89
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+created_at
+Date (UTC)
+저장 시 기록
+생성 시각
+updated_at
+Date (UTC) / Null
+저장 시 기록
+수정 시각
+근거: D37 / D38 / D39 / D40 / D41 / D42 / D43 (파일 경로는 8장 참조).
+archive_exports
+승인된 내보내기 이력 구조.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+저장 시 기록
+문서 식별 키
+exported_at
+Date (UTC) / Null
+저장 시 기록
+내보내기 기록 시각
+recipient
+String / Null
+저장 시 기록
+내보내기 수신 대상
+reason
+String / Null
+저장 시 기록
+분류·조치 사유
+run_ids[]
+Array<String>
+저장 시 기록
+내보낸 실행 ID 목록
+collection_names[]
+Array<String>
+저장 시 기록
+내보낸 묶음 이름 목록
+bot_version_numbers
+Document
+저장 시 기록
+유형별 참조·공개 버전
+bot_version_numbers.<key>[]
+Array<Integer>
+가변 키 / 상위 변형별
+상위 사전의 동적 키별 값
+근거: D37 / D38 / D39 / D40 / D41 / D42 / D43 (파일 경로는 8장 참조).
+
+
+--- PAGE 90 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+90
+3.7 ticketguard_qa_archive
+선택적 전달 저장. ticketguard_qa_archive는 내보내기 명령 안내용 이름. 자동 DB 생성·실행 연결 아님.
+컬렉션·뷰
+역할
+QA_ARCHIVE_RUNS [  ]
+승인된 종료 Run 결과 전달
+QA_ARCHIVE_FINDINGS [  ]
+종료 Run 적발 항목 전달
+QA_ARCHIVE_ANSWER_KEYS [  ]
+승인된 정답표 전달 구조
+QA_ARCHIVE_BOT_VERSIONS [  ]
+승인된 사용 버전 전달 구조
+내보낸 JSON의 선택적 import 대상 구조다. 이번 작업에서 내보내기·import는 실행하지 않았다. 날짜는 MongoDB 확장
+JSON을 통해 Date로 가져온다. 민감 묶음을 선택하지 않으면 randomSeed·botVersionNumbers는 RUNS 전달 문서에 추가
+되지 않는다.
+
+
+--- PAGE 91 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+91
+3.7 필드 명세 · ticketguard_qa_archive
+QA_ARCHIVE_RUNS
+승인된 종료 Run 결과 전달.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+선택된 내보내기 묶음
+문서 식별 키
+schemaVersion
+Integer / Null
+선택된 내보내기 묶음
+전달·이벤트 스키마 버전
+archiveId
+String / Null
+선택된 내보내기 묶음
+전달 묶음 식별자
+runId
+String / Null
+선택된 내보내기 묶음
+실행 식별자
+targetKind
+String / Null
+선택된 내보내기 묶음
+시험 대상 종류
+status
+String / Null
+선택된 내보내기 묶음
+문서 유형별 처리·관측 상태
+startedAt
+Date / Null (확장 JSON)
+선택된 내보내기 묶음
+실행 시작 시각
+finishedAt
+Date / Null (확장 JSON)
+선택된 내보내기 묶음
+실행 종료 시각
+virtualUserCount
+Integer / Null
+선택된 내보내기 묶음
+가상 사용자 수
+trafficMix
+Document
+선택된 내보내기 묶음
+실행 트래픽 구성 구조
+metrics
+Document
+선택된 내보내기 묶음
+검증된 계산 결과 또는 시험 지표
+criterionResults
+Array<Document>
+선택된 내보내기 묶음
+합격 기준 결과 목록
+passedCriteriaCount
+Integer / Null
+선택된 내보내기 묶음
+합격 기준 충족 수
+missedBotCount
+Integer / Null
+선택된 내보내기 묶음
+미탐 수
+falsePositiveCount
+Integer / Null
+선택된 내보내기 묶음
+오탐 수
+ruleHitCountByRuleId
+Document
+선택된 내보내기 묶음
+규칙별 적발 수
+randomSeed
+Integer / Null
+민감 묶음 동반 시
+재현용 시드 필드(값 미수록)
+
+
+--- PAGE 92 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+92
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+botVersionNumbers
+Document
+민감 묶음 동반 시
+실행에 사용한 유형별 버전
+trafficMix.percent_by_type.<key>
+Number
+선택된 내보내기 묶음
+상위 사전의 동적 키별 값
+metrics.<key>
+Number
+선택된 내보내기 묶음
+상위 사전의 동적 키별 값
+criterionResults[]
+Array<Document>
+선택된 내보내기 묶음
+합격 기준 결과 목록
+criterionResults[].criterion_id
+String / Null
+선택된 내보내기 묶음
+합격 기준 ID
+criterionResults[].measured_value
+Number / Null
+선택된 내보내기 묶음
+측정값
+criterionResults[].is_passed
+Boolean / Null
+선택된 내보내기 묶음
+합격 여부
+ruleHitCountByRuleId.<key>
+Number
+선택된 내보내기 묶음
+상위 사전의 동적 키별 값
+botVersionNumbers.<key>
+Number
+민감 묶음 동반 시
+상위 사전의 동적 키별 값
+근거: D43 (파일 경로는 8장 참조).
+QA_ARCHIVE_FINDINGS
+종료 Run 적발 항목 전달.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+선택된 내보내기 묶음
+문서 식별 키
+schemaVersion
+Integer / Null
+선택된 내보내기 묶음
+전달·이벤트 스키마 버전
+archiveId
+String / Null
+선택된 내보내기 묶음
+전달 묶음 식별자
+runId
+String / Null
+선택된 내보내기 묶음
+실행 식별자
+bookingAttemptId
+String / Null
+선택된 내보내기 묶음
+예매 시도 식별자
+findingType
+String / Null
+선택된 내보내기 묶음
+적발 항목 종류
+actualActorType
+String / Null
+선택된 내보내기 묶음
+실제 행동 유형 식별자
+
+
+--- PAGE 93 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+93
+근거: D43 (파일 경로는 8장 참조).
+QA_ARCHIVE_ANSWER_KEYS
+승인된 정답표 전달 구조.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+선택된 내보내기 묶음
+문서 식별 키
+schemaVersion
+Integer / Null
+선택된 내보내기 묶음
+전달·이벤트 스키마 버전
+archiveId
+String / Null
+선택된 내보내기 묶음
+전달 묶음 식별자
+runId
+String / Null
+선택된 내보내기 묶음
+실행 식별자
+bookingAttemptId
+String / Null
+선택된 내보내기 묶음
+예매 시도 식별자
+actualActorType
+String / Null
+선택된 내보내기 묶음
+실제 행동 유형 식별자
+근거: D43 (파일 경로는 8장 참조).
+QA_ARCHIVE_BOT_VERSIONS
+승인된 사용 버전 전달 구조.
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+_id
+String
+선택된 내보내기 묶음
+문서 식별 키
+schemaVersion
+Integer / Null
+선택된 내보내기 묶음
+전달·이벤트 스키마 버전
+archiveId
+String / Null
+선택된 내보내기 묶음
+전달 묶음 식별자
+actorType
+String / Null
+선택된 내보내기 묶음
+행동 유형 식별자
+versionNumber
+Integer / Null
+선택된 내보내기 묶음
+유형별 버전 번호
+
+
+--- PAGE 94 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+94
+필드 경로
+확인 가능한 타입
+기록·존재 조건
+의미
+behavior
+Document
+선택된 내보내기 묶음
+행동 설정 구조(값 비공개)
+changeNote
+String / Null
+선택된 내보내기 묶음
+버전 변경 메모
+behavior.entry_delay_after_open_ms
+Integer
+선택된 내보내기 묶음
+오픈 이후 진입 지연 평균(ms)
+behavior.entry_delay_deviation_ms
+Integer
+선택된 내보내기 묶음
+진입 지연 편차(ms)
+behavior.click_interval_mean_ms
+Integer
+선택된 내보내기 묶음
+클릭 간격 평균(ms)
+behavior.click_interval_deviation_ms
+Integer
+선택된 내보내기 묶음
+클릭 간격 편차(ms)
+behavior.browse_page_count
+Integer
+선택된 내보내기 묶음
+예매 전 조회 페이지 수
+behavior.page_dwell_mean_ms
+Integer
+선택된 내보내기 묶음
+화면 체류 평균(ms)
+behavior.page_dwell_deviation_ms
+Integer
+선택된 내보내기 묶음
+화면 체류 편차(ms)
+behavior.sessions_per_device
+Integer
+선택된 내보내기 묶음
+기기당 동시 세션 수
+behavior.sold_out_retry_count
+Integer
+선택된 내보내기 묶음
+매진 후 재시도 수
+behavior.sold_out_retry_delay_ms
+Integer
+선택된 내보내기 묶음
+매진 후 재시도 간격(ms)
+behavior.browser_trace_level
+Integer
+선택된 내보내기 묶음
+브라우저 관측 수준
+behavior.booking_sequence
+Integer
+선택된 내보내기 묶음
+예매 순서 코드
+behavior.browser_identity
+Integer
+선택된 내보내기 묶음
+브라우저 식별 방식 코드
+근거: D43 (파일 경로는 8장 참조).
+
+
+--- PAGE 95 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+95
+4. 컬렉션 간 관계
+관계는 writer와 reader가 사용하는 식별자·배열·복합 조건을 확인한 논리적 연결이다. 참조 대상의 존재를 MongoDB FK로
+ 강제하지 않는다. 삭제·보존·문서 변형·코드 기본값 때문에 대상이 없을 수 있어 카디널리티를 임의로 표시하지 않았다.
+조건
+해석
+웹의 과거 시도
+booking_attempts는 사용자별 최신 기록이므로 과거 purchases._id에 대응하는 시도가 남지 않을 수
+있음.
+flow 공개
+version과 scope를 함께 확인. flow_public._id는 scope, 대상 flow_versions._id 또는
+flow_series.version은 버전.
+QA 정답 키
+Run ID 또는 run_id/suite_name의 가공 키. 문자열 전체가 항상 runs._id와 같은 것은 아님.
+QA 버전
+사전 key는 actor_type, value 또는 항목은 version_number. 기본 v1은 코드에 있을 수 있음.
+사용자 정의 유형
+bot_versions.actor_type와 bot_types.base_actor_type의 bot_types 연결은 사용자 정의 유형인 경우.
+사전 탐지
+eventId는 관측 판정, id는 서버 판정의 원본 이벤트. evidence 배열의 형태도 변형에 따라 다름.
+복구 키
+_id = namespace + 콜론 + record. record 단독과 _id의 단순 동등 비교가 아님.
+
+
+--- PAGE 96 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+96
+ticketguard_web_state
+ 참조 필드
+대상 필드
+종류
+연결 조건
+근거
+R01
+booking_attempts.value.booking_id
+bookings._id
+식별자
+필드 식별자 참조
+D02, D01, D03
+R02
+purchases.booking
+bookings._id
+식별자
+필드 식별자 참조
+D02, D01, D03
+R03
+adjustments.booking
+purchases.booking
+식별자
+필드 식별자 참조
+D02, D01, D03
+R04
+purchases._id
+booking_attempts.value.id
+조건부
+시도 기록이 남아 있는 경우
+D02, D01, D03
+R05
+state.value.attempt
+booking_attempts.value.id
+조건부
+entry:<scope>
+D02, D04
+ticketguard_pipeline_state
+ 참조 필드
+대상 필드
+종류
+연결 조건
+근거
+R42
+chunks.record
+assembled._id
+가공 키
+_id = namespace + ':' + record
+D11
+R43
+chunks.record
+chunk_ingestion._id
+가공 키
+_id = namespace + ':' + record
+D11
+R44
+chunk_ingestion._id
+assembled._id
+조건부
+동일 namespace·record
+D11
+
+
+--- PAGE 97 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+97
+ticketguard
+ 참조 필드
+대상 필드
+종류
+연결 조건
+근거
+R06
+anomaly_events.eventId
+clean_events._id
+식별자
+필드 식별자 참조
+D25, D24, D21
+R07
+anomaly_events.evidence[].eventId
+anomaly_observations._id
+식별자
+필드 식별자 참조
+D25, D24, D21
+R08
+network_public.version
+network_versions._id
+식별자
+필드 식별자 참조
+D26, D27
+R09
+network_public.version
+network_series._id
+식별자
+필드 식별자 참조
+D26, D27
+R10
+network_read_current.version
+network_public.version
+뷰 조인
+viewOn
+D26, D27
+R11
+network_read_current.version
+network_versions._id
+뷰 조인
+version = _id
+D26, D27
+R12
+network_read_series.version
+network_public.version
+뷰 조인
+viewOn
+D26, D27
+R13
+network_read_series.version
+network_series._id
+뷰 조인
+version = _id
+D26, D27
+
+
+--- PAGE 98 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+98
+ticketguard_flow
+참조 필드
+대상 필드
+종류
+연결 조건
+근거
+R14
+flow_public.version
+flow_versions._id
+복합
+version + scope의 두 성분을 모두 만족
+D29, D36
+R15
+flow_public._id
+flow_versions.scope
+복합
+version + scope의 두 성분을 모두 만족
+D29, D36
+R16
+flow_public.version
+flow_series.version
+복합
+version + scope의 두 성분을 모두 만족
+D29, D36
+R17
+flow_public._id
+flow_series.scope
+복합
+version + scope의 두 성분을 모두 만족
+D29, D36
+R18
+flow_read_current.version
+flow_public.version
+뷰 조인
+viewOn
+D29, D36
+R19
+flow_read_current._id
+flow_public._id
+뷰 조인
+필드 식별자 참조
+D29, D36
+R20
+flow_read_current.version
+flow_versions._id
+뷰 조인
+status = verified
+D29, D36
+R21
+flow_read_current._id
+flow_versions.scope
+뷰 조인
+필드 식별자 참조
+D29, D36
+R22
+flow_read_series.version
+flow_public.version
+뷰 조인
+viewOn
+D29, D36
+R23
+flow_read_series._id
+flow_public._id
+뷰 조인
+필드 식별자 참조
+D29, D36
+R24
+flow_read_series.version
+flow_series.version
+뷰 조인
+status = verified
+D29, D36
+
+
+--- PAGE 99 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+99
+참조 필드
+대상 필드
+종류
+연결 조건
+근거
+R25
+flow_read_series._id
+flow_series.scope
+뷰 조인
+필드 식별자 참조
+D29, D36
+R26
+early_public.version
+early_versions._id
+식별자
+필드 식별자 참조
+D31, D33, D32
+R27
+early_health.version
+early_versions._id
+조건부
+version이 있는 경우
+D31, D33, D32
+R28
+early_detections.eventId
+early_observations._id
+조건부
+관측 판정
+D31, D33, D32
+R29
+early_detections.id
+early_observations._id
+조건부
+서버 판정
+D31, D33, D32
+R30
+early_detections.evidence[]
+early_observations._id
+조건부
+관측 판정
+D31, D33, D32
+R31
+early_detections.policy.evidence[]
+early_observations._id
+조건부
+서버 판정
+D31, D33, D32
+R32
+early_actions.eventId
+early_observations._id
+식별자
+필드 식별자 참조
+D31, D33, D32
+R33
+early_actions.releaseEventId
+early_observations._id
+조건부
+해제 관측이 있는 경우
+D31, D33, D32
+
+
+--- PAGE 100 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+100
+ticketguard_qa
+ 참조 필드
+대상 필드
+종류
+연결 조건
+근거
+R34
+answer_keys._id
+runs._id
+가공 키
+run_id 또는 / run_id/suite_name
+D39, D41, D43,
+D37
+R35
+archive_exports.run_ids[]
+runs._id
+식별자
+필드 식별자 참조
+D39, D41, D43,
+D37
+R36
+runs.run_config.bot_version_numbers.<key>
+bot_versions.actor_type
+복합
+key = actor_type / v1: 코드 기본값
+D39, D41, D43,
+D37
+R37
+runs.run_config.bot_version_numbers.<key>
+bot_versions.version_number
+복합
+value = version_number / v1: 코드 기본값
+D39, D41, D43,
+D37
+R38
+bot_versions.actor_type
+bot_types.actor_type
+조건부
+사용자 정의 유형만
+D39, D41, D43,
+D37
+R39
+bot_types.base_actor_type
+bot_types.actor_type
+조건부
+사용자 정의 기반 유형만 연결; 기본 유형은
+ 코드
+D42
+R40
+archive_exports.bot_version_numbers.<key>[]
+bot_versions.actor_type
+복합
+key = actor_type / 공개 버전 기록
+D39, D41, D43,
+D37
+R41
+archive_exports.bot_version_numbers.<key>[]
+bot_versions.version_number
+복합
+item = version_number / 공개 버전 기록
+D39, D41, D43,
+D37
+
+
+--- PAGE 101 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+101
+5. 인덱스와 조회 뷰
+기본 _id 인덱스와 아래 추가 인덱스를 구분한다. 일반 저장 컬렉션이 생성되면 MongoDB 기본 _id 고유 인덱스가 적용된다. 뷰에는 독립 저장 인덱스를 만드는 구조가 아니다. 아래
+표는 생성 코드의 선언만 확인했으며 현재 서버의 index_information 결과가 아니다.
+
+
+--- PAGE 102 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+102
+5.1 추가 인덱스 선언
+DB / 컬렉션
+필드 순서와 방향
+unique
+TTL
+근거
+ticketguard_web_state
+purchases
+booking: 1
+예
+없음
+D03
+ticketguard_web_state
+purchases
+scope: 1
+아니오
+없음
+D03
+ticketguard_web_state
+outbox
+created: 1
+아니오
+없음
+D03
+ticketguard_web_state
+browser_guards
+expires_at: 1
+아니오
+expireAfterSeconds=0
+D03
+ticketguard_web_state
+booking_attempts
+value.id: 1
+예
+없음
+D03
+ticketguard_web_state
+booking_attempts
+value.stage: 1 → value.rank: 1
+아니오
+없음
+D03
+ticketguard_web_state
+bookings
+value.user: 1 → value.created_at: -1
+아니오
+없음
+D03
+ticketguard_web_state
+web_sessions
+expires_at: 1
+아니오
+expireAfterSeconds=0
+D06
+ticketguard_pipeline_state
+events
+namespace: 1 → time: 1 → event_id: 1
+아니오
+없음
+D11
+ticketguard_pipeline_state
+chunks
+namespace: 1 → record: 1 → index: 1
+예
+없음
+D11
+ticketguard_pipeline_state
+batches
+namespace: 1 → complete: 1 → batch: 1
+아니오
+없음
+D11
+
+
+--- PAGE 103 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+103
+DB / 컬렉션
+필드 순서와 방향
+unique
+TTL
+근거
+ticketguard_pipeline_state
+assembled
+namespace: 1 → seen: 1
+아니오
+없음
+D11
+ticketguard_raw
+behavior_events
+source: 1 → topic: 1 → partition: 1 → offset: 1
+아니오
+없음
+D19
+ticketguard_raw
+booking_events
+source: 1 → topic: 1 → partition: 1 → offset: 1
+아니오
+없음
+D19
+ticketguard_raw
+auth_events
+source: 1 → topic: 1 → partition: 1 → offset: 1
+아니오
+없음
+D19
+ticketguard_raw
+http_events
+source: 1 → topic: 1 → partition: 1 → offset: 1
+아니오
+없음
+D19
+ticketguard_raw
+performance_events
+source: 1 → topic: 1 → partition: 1 → offset: 1
+아니오
+없음
+D19
+ticketguard_raw
+browser_errors
+source: 1 → topic: 1 → partition: 1 → offset: 1
+아니오
+없음
+D19
+ticketguard_raw
+collector_events
+source: 1 → topic: 1 → partition: 1 → offset: 1
+아니오
+없음
+D19
+ticketguard_raw
+raw_chunks
+source: 1 → topic: 1 → partition: 1 → offset: 1
+아니오
+없음
+D19
+ticketguard_raw
+unclassified_events
+source: 1 → topic: 1 → partition: 1 → offset: 1
+아니오
+없음
+D19
+ticketguard
+anomaly_observations
+time: 1 → _id: 1
+아니오
+없음
+D25
+ticketguard
+anomaly_observations
+expiresAt: 1
+아니오
+expireAfterSeconds=0
+D25
+
+
+--- PAGE 104 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+104
+DB / 컬렉션
+필드 순서와 방향
+unique
+TTL
+근거
+ticketguard
+anomaly_events
+occurredAt: 1 → ruleVersion: 1
+아니오
+없음
+D25
+ticketguard
+network_versions
+expiresAt: 1
+아니오
+expireAfterSeconds=0
+D26
+ticketguard
+network_versions
+publishedAt: 1
+아니오
+없음
+D26
+ticketguard
+network_series
+expiresAt: 1
+아니오
+expireAfterSeconds=0
+D26
+ticketguard
+network_series
+publishedAt: 1
+아니오
+없음
+D26
+ticketguard_flow
+flow_versions
+expiresAt: 1
+아니오
+expireAfterSeconds=0
+D29
+ticketguard_flow
+flow_series
+expiresAt: 1
+아니오
+expireAfterSeconds=0
+D29
+ticketguard_flow
+flow_series
+scope: 1 → at: 1 → publishedAt: 1
+아니오
+없음
+D29
+ticketguard_flow
+flow_versions
+scope: 1 → publishedAt: -1
+아니오
+없음
+D29
+ticketguard_flow
+early_observations
+time: 1 → _id: 1
+아니오
+없음
+D31
+ticketguard_flow
+early_observations
+expiresAt: 1
+아니오
+expireAfterSeconds=0
+D31
+ticketguard_flow
+early_versions
+expiresAt: 1
+아니오
+expireAfterSeconds=0
+D31
+
+
+--- PAGE 105 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+105
+DB / 컬렉션
+필드 순서와 방향
+unique
+TTL
+근거
+ticketguard_qa
+runs
+started_at: -1
+아니오
+없음
+D37
+ticketguard_qa
+runs
+suite_results.suite_name: 1
+아니오
+없음
+D37
+ticketguard_qa
+bot_versions
+actor_type: 1 → version_number: 1
+예
+없음
+D37
+ticketguard_qa
+bot_types
+short_name: 1
+예
+없음
+D37
+
+
+--- PAGE 106 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+106
+5.2 공개 뷰 명세
+network_read_current
+ 항목
+내용
+viewOn
+network_public
+조인 대상
+network_versions
+조건
+local.version = foreign._id. lookup 뒤 unwind. 별도 match 없음.
+노출 필드
+_id, version, result._id, result.data, result.publishedAt
+결합 누락
+unwind의 보존 옵션이 없어 조인 문서가 없으면 결과 행이 반환되지 않음.
+근거
+D27 · pipeline/database/network_views.js
+network_read_series
+ 항목
+내용
+viewOn
+network_public
+조인 대상
+network_series
+조건
+local.version = foreign._id. lookup 뒤 unwind.
+노출 필드
+_id, version, result._id, result.windowStart, result.windowEnd, result.buckets[]
+결합 누락
+unwind의 보존 옵션이 없어 조인 문서가 없으면 결과 행이 반환되지 않음.
+근거
+D27 · pipeline/database/network_views.js
+flow_read_current
+항목
+내용
+viewOn
+flow_public
+조인 대상
+flow_versions
+조건
+status=verified인 포인터만. version = 대상 _id AND 포인터 _id = 대상 scope.
+노출 필드
+flow_public 전체 필드 + result에 flow_versions 전체 문서
+결합 누락
+unwind의 보존 옵션이 없어 조인 문서가 없으면 결과 행이 반환되지 않음.
+근거
+D36 · pipeline/database/flow_permissions.js
+
+
+--- PAGE 107 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+107
+flow_read_series
+ 항목
+내용
+viewOn
+flow_public
+조인 대상
+flow_series
+조건
+status=verified인 포인터만. version = 대상 version AND 포인터 _id = 대상 scope.
+노출 필드
+flow_public 전체 필드 + result에 flow_series 전체 문서
+결합 누락
+unwind의 보존 옵션이 없어 조인 문서가 없으면 결과 행이 반환되지 않음.
+근거
+D36 · pipeline/database/flow_permissions.js
+TTL은 삭제가 실행되는 정확한 시각을 보장하지 않는다. Date 필드가 없는 문서나 만료 예약을 제거한 현재 공개 버전은 해당 TTL의 삭제 대
+상이 아니다. 숫자 epoch 필드를 Date TTL 필드와 혼동하지 않는다.
+
+
+--- PAGE 108 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+108
+6. 저장·공개·복구 및 보존
+6.1 웹 업무 트랜잭션과 outbox
+Store.transaction()은 snapshot read concern과 majority write concern을 사용하고 transaction_guard의 ledger revision을
+먼저 갱신하여 프로세스 사이의 업무 변경을 직렬화한다. 예매·재고·구매·정책·일부 이벤트 enqueue가 같은 트랜잭션에 참
+여한다. 업무 거절은 실패 카운터·잠금·증거를 확정할 수 있지만 저장 오류는 취소한다. 콜백 밖의 업무 로직 전체를 자동
+재실행하지 않으며, 불확실한 commit 결과는 commit만 재시도한다.
+outbox는 eventId를 _id로 사용하고 created 순으로 drain한다. publish 결과가 delivered인 ID만 삭제한다. 모든 이벤트가
+outbox를 통과하는 것은 아니며 브라우저 큐·receipt의 메모리 상태와 별개다. drain 진입점은 있으나 주기 스케줄러의 실
+제 배포를 확인하지 않았다.
+근거: D03 · web/prevention_store.py / D01 · web/booking_store.py / D07 · web/events.py
+6.2 원본 보관·정규화
+원본 _id는 source·topic·partition·offset을 직렬화한 값의 SHA-256이다. 원문 key/value/headers를 Binary로 보존하고 분류
+별 $setOnInsert upsert로 재전달 중복을 막는다. 저장 확인 이후 호출자가 offset을 commit한다. 분류 위치 인덱스 자체는
+unique가 아니다.
+정규화는 clean_events._id=eventId, 격리는 전송 위치 기반 ID와 reason만 저장한다. ingest는 raw DB를 읽어 정제하는 경
+로가 아니라 Kafka 메시지를 직접 받는다. 반면 flow와 network는 source·topic·partition·offset의 원본 레코드와 바이트를
+대조한다.
+근거: D16 · raw_consumer/records.py / D18 · raw_consumer/mongo_writer.py / D21 · pipeline/ingestion/normalization.py / D14 ·
+pipeline/user_flow/runtime.py
+6.3 공개 단위와 이전 버전 정리
+ 계열
+저장·공개·정리
+flow
+버전·시계열을 먼저 저장하고 scope별 flow_public 교체. 현재 버전 expiresAt은 제거. 교체된 이전 버
+전은 기본 30초 유예 후 만료 예약. 미공개 잔여물도 정리 함수가 예약.
+network
+버전·시계열을 준비한 후 network_public 교체. 현재 버전 expiresAt 제거. 게시 후 5분 이상 지난 비
+현재 버전에 현재 시각+5분 만료 예약.
+early
+모든 scope를 하나의 early_versions.data에 구성한 뒤 단일 포인터 교체. 현재 버전의 expiresAt 제거.
+ 다른 버전은 현재 시각+300초로 예약.
+anomaly
+anomaly_events의 판정·철회를 기록하고 범위별 anomaly_public을 replace. 불변 버전 포인터 방식
+과 다르며 여러 scope 전체의 동시 전환은 보장하지 않음.
+근거: D29 · pipeline/user_flow/store.py / D26 · pipeline/network_metrics/store.py / D31 · pipeline/early_monitor/store.py / D25 ·
+pipeline/anomaly/store.py
+
+
+--- PAGE 109 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+109
+6.4 조회 창과 실제 보존
+영역
+코드상 경계
+웹 세션·브라우저 보호
+expires_at Date TTL. 요청·로드 시에도 실제 만료를 검사. 업무 예매·원장은 TTL 선언 없음.
+원본·clean·격리·원장
+일반적인 TTL·일괄 삭제 정책은 해당 저장 코드에서 확인되지 않음. 영구 보관이 확정된 정책이라는
+뜻도 아님.
+anomaly_observations
+expiresAt = 사건 time + 3600 + 300 + 86400초. 화면 1시간, 재평가 2시간(+유예)와 다름.
+early_observations
+expiresAt = 사건 time + 7200 + 300 + 86400초. 표출 1시간과 보존을 구분.
+파이프라인 events
+prune가 now-retention-grace 이전 이벤트 중 최근 활동 actor와 연관되지 않은 항목을 삭제. 모든
+이벤트가 동일 시각에 삭제되는 TTL 아님.
+batches·assembled
+완료 배치 중 최신 batch-10000 이전 항목과 경계 이전 assembled를 명시 삭제. guards·meta의 일반
+ TTL은 없음.
+chunks·chunk_ingestion
+완성 시 조각과 적재 시각 기록 삭제. 미완성 조각에 일반 TTL 선언 없음. 용량·미완성 상태를 확인.
+QA
+runs·정답표 등에 일반 TTL 선언 없음. Run 삭제·승인된 내보내기는 별도 명령·서비스 경로.
+근거: D06 · web/mongo_sessions.py / D05 · web/login_guard.py / D11 · pipeline/user_flow/state.py / D25 · pipeline/anomaly/store.py / D31 ·
+pipeline/early_monitor/store.py
+6.5 복구 저장소와 Spark 체크포인트
+복구 문서는 namespace별로 분리한다. 조각의 내용·메타데이터·무결성, 중복 이벤트 지문, 배치 완료와 원본 범위를 확인
+한다. Spark 자체 체크포인트 파일은 별도로 유지하며 MongoDB 문서가 이를 완전히 대체하지 않는다. 현재 flow/network
+는 로컬 Spark 실행 조건을 검사하므로 분산 클러스터 복구로 일반화할 수 없다.
+근거: D11 · pipeline/user_flow/state.py / D14 · pipeline/user_flow/runtime.py / D15 · pipeline/network_metrics/runtime.py
+
+
+--- PAGE 110 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+110
+7. 데이터·권한 경계
+ 주체·영역
+코드상 권한·분리
+웹 상태 계정
+ticketguard_web_state에 readWrite. pipeline 상태 계정은 ticketguard_pipeline_state에 readWrite.
+초기화에서 서로 다른 DB 권한 확인.
+시스템·원본 writer
+각 대상 DB readWrite로 준비. 운영 조회 계정과 역할을 구분.
+시스템·원본 reader
+선택적 별도 계정은 해당 DB의 read 역할로 준비. URI를 writer 계정으로 주입하면 애플리케이션의
+읽기 코드만으로 권한을 제한할 수 없음.
+flow 공개 reader
+flow_read_current·flow_read_series·flow_health의 find만 허용하는 역할을 준비. writer와 reader 계정
+ 분리.
+관리자
+게이트웨이 관리자 인증을 유지하고 관리자 전용 reader로 공개 결과 조회. 단일 URI의 실제 권한은
+별도 확인 대상.
+QA
+qa-mongo 인스턴스·qa-backend 네트워크·별도 계정. 시스템·원본 DB에 대한 검증은 읽기 전용 연결
+로 수행.
+전달 자료
+요청·승인된 종료 Run만 선택적 JSON 내보내기. 시스템 DB 대신 별도 전달 DB로 import. 판정 코드
+의 읽기 대상 아님.
+근거: D51 · mongo/state-init.js / D52 · mongo/setup-reader.js / D53 · raw_consumer/mongo/setup-reader.js / D36 ·
+pipeline/database/flow_permissions.js / D54 · qa/compose.qa-db.yml / D59 · qa/AGENTS.md
+7.1 QA 전달 경계
+export-archive 경로는 PASSED·FAILED 종료 Run만 허용한다. 기본 전달은 Run 결과와 적발 목록이며 정답표·봇 버전은 명
+시 선택한다. 민감 묶음을 함께 내보낼 때만 Run 문서에 재현용 시드·버전 참조를 추가하고 공개 버전 이력을 남긴다. 코드
+의 조건 검사와 팀의 승인 절차는 서로 다르다. 이번 작성에서는 내보내기 명령을 실행하지 않았다.
+근거: D43 · qa/src/ticket_guard_qa/qa_database/archive_export.py
+7.2 문서에 포함하지 않은 정보
+실제 계정 비밀번호·세션/쿠키/토큰 원문·DB URI 자격 증명·보안문자 정답·QA 실제 정답표·봇 설정값·진행 중 시험 계획은
+제외했다. 회원·공연·회차 마스터 컬렉션은 현재 코드에 없는 구조를 가정하여 추가하지 않았다. 데모 인증과 코드 카탈로
+그를 회원·공연 DB 구현으로 해석하지 않는다.
+근거: D10 · config/settings.py / D02 · web/services.py
+
+
+--- PAGE 111 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+111
+8. 기준·확인 범위와 소스
+ 항목
+확인 범위
+작성일·시간대
+2026-11-24 · Asia/Seoul
+브랜치 / 커밋
+db / 9258c6d7cf0f2a77a9b3e481e077c239587484ca
+작업 트리
+미추적 문서·도식·설정 예시가 있는 현재 작업 트리 기준. 기준 소스의 SHA-256을 evidence.json에 기
+록.
+실제 DB
+접속·데이터 조회·인덱스 목록·계정 검사 미실행. 실제 컬렉션 생성·적용 여부는 미확인.
+코드 테스트
+애플리케이션·QA 테스트 미실행. 실행 코드를 바꾸지 않았으며 문서·산출물 검사만 수행.
+원본 자료
+단일 ERD의 schema·relations를 시작 자료로 사용하고 현재 writer·reader·초기화와 대조.
+테마
+ticketguard-pipeline-design.pdf와 build_pipeline_design.py의 실제 페이지·스타일 확인.
+8.1 발견한 차이와 미확정 사항
+분류 사유 필드 보정
+이전 공통 원본 스키마의 routing.reason을 분류 성공 컬렉션 8개에서 제외했다. 현재 router는 unclassified_events에만
+reason을 추가한다. 본문과 수록 SVG에 반영했으며 기존 결과물은 보존했다.
+Outbox v2 형태 보완
+build_event는 정제 audit·미지원 종류·큰 이벤트 등의 조건에서 v2 capture 객체를 추가한다. outbox의 payload에도 이 형
+태가 저장될 수 있어 audit 하위 구조를 추가했다.
+타입·문서 변형
+동일 필드명도 저장 문맥에 따라 다르다. 웹 bookings.value.created_at과 outbox의 사건 시각은 ISO 문자열, QA 생성 시각
+·정규화 사건 시각은 Date다. epoch·Date·ISO 문자열을 통일된 타입으로 임의 변환하지 않았다.
+관리자 대상 DB
+단일 관리자 URI를 여러 reader가 사용한다. flow 기본 분리 DB와 network의 ticketguard 조건을 실제 배포에서 어떻게 연
+결했는지는 미확인이다.
+QA 위치 조회 계약
+QA read_stored_outcomes는 전송 위치 식별자·메타데이터를 기대하지만 현재 clean의 _id는 eventId이며 격리 문서는 위
+치 ID와 reason 중심이다. 해당 검증 경로의 호환성은 실제 계약 확인이 필요하다.
+초기화·보존 정책
+raw_events는 초기화 항목이며 현재 쓰기 스키마가 확인되지 않는다. TTL이 없는 컬렉션의 장기 보존·삭제 정책도 임의로
+확정하지 않았다.
+
+
+--- PAGE 112 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+112
+자동 연결·운영 상태
+설정 파일과 초기화 스크립트의 존재는 실제 배포·계정·뷰·인덱스 적용을 입증하지 않는다. 서비스 기동·운영 데이터 변경
+을 수행하지 않았다.
+근거: D17 · raw_consumer/router.py / D57 · admin_dashboard/src/ticket_guard_admin/user_flow/pages.py / D58 ·
+qa/src/ticket_guard_qa/system_targets/live_mongo_reader.py
+8.2 소스 근거 목록
+D 식별자는 본문·필드·관계·인덱스 표에서 사용한다. 경로와 전체 파일 라인 수는 현재 파일 기준이며, 파일 해시는 함께 제
+공하는 evidence.json에 보관한다.
+D01 · web/booking_store.py
+정적 검토 범위: L1-209 / SHA-256은 evidence.json 참조.
+D02 · web/services.py
+정적 검토 범위: L1-423 / SHA-256은 evidence.json 참조.
+D03 · web/prevention_store.py
+정적 검토 범위: L1-140 / SHA-256은 evidence.json 참조.
+D04 · web/prevention.py
+정적 검토 범위: L1-228 / SHA-256은 evidence.json 참조.
+D05 · web/login_guard.py
+정적 검토 범위: L1-85 / SHA-256은 evidence.json 참조.
+D06 · web/mongo_sessions.py
+정적 검토 범위: L1-65 / SHA-256은 evidence.json 참조.
+D07 · web/events.py
+정적 검토 범위: L1-344 / SHA-256은 evidence.json 참조.
+D08 · web/event_schema.py
+정적 검토 범위: L1-145 / SHA-256은 evidence.json 참조.
+D09 · web/telemetry.py
+정적 검토 범위: L1-178 / SHA-256은 evidence.json 참조.
+
+
+--- PAGE 113 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+113
+D10 · config/settings.py
+정적 검토 범위: L1-71 / SHA-256은 evidence.json 참조.
+D11 · pipeline/user_flow/state.py
+정적 검토 범위: L1-163 / SHA-256은 evidence.json 참조.
+D12 · pipeline/user_flow/events.py
+정적 검토 범위: L1-96 / SHA-256은 evidence.json 참조.
+D13 · pipeline/network_metrics/metrics.py
+정적 검토 범위: L1-93 / SHA-256은 evidence.json 참조.
+D14 · pipeline/user_flow/runtime.py
+정적 검토 범위: L1-242 / SHA-256은 evidence.json 참조.
+D15 · pipeline/network_metrics/runtime.py
+정적 검토 범위: L1-158 / SHA-256은 evidence.json 참조.
+D16 · raw_consumer/records.py
+정적 검토 범위: L1-32 / SHA-256은 evidence.json 참조.
+D17 · raw_consumer/router.py
+정적 검토 범위: L1-66 / SHA-256은 evidence.json 참조.
+D18 · raw_consumer/mongo_writer.py
+정적 검토 범위: L1-54 / SHA-256은 evidence.json 참조.
+D19 · raw_consumer/mongo/setup.js
+정적 검토 범위: L1-25 / SHA-256은 evidence.json 참조.
+D20 · raw_consumer/mongo/init.js
+정적 검토 범위: L1-21 / SHA-256은 evidence.json 참조.
+D21 · pipeline/ingestion/normalization.py
+정적 검토 범위: L1-46 / SHA-256은 evidence.json 참조.
+
+
+--- PAGE 114 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+114
+D22 · pipeline/ingestion/mongo_writer.py
+정적 검토 범위: L1-195 / SHA-256은 evidence.json 참조.
+D23 · pipeline/ingestion/records.py
+정적 검토 범위: L1-23 / SHA-256은 evidence.json 참조.
+D24 · pipeline/anomaly/rules.py
+정적 검토 범위: L1-200 / SHA-256은 evidence.json 참조.
+D25 · pipeline/anomaly/store.py
+정적 검토 범위: L1-129 / SHA-256은 evidence.json 참조.
+D26 · pipeline/network_metrics/store.py
+정적 검토 범위: L1-40 / SHA-256은 evidence.json 참조.
+D27 · pipeline/database/network_views.js
+정적 검토 범위: L1-18 / SHA-256은 evidence.json 참조.
+D28 · mongo/init.js
+정적 검토 범위: L1-23 / SHA-256은 evidence.json 참조.
+D29 · pipeline/user_flow/store.py
+정적 검토 범위: L1-73 / SHA-256은 evidence.json 참조.
+D30 · pipeline/user_flow/metrics.py
+정적 검토 범위: L1-108 / SHA-256은 evidence.json 참조.
+D31 · pipeline/early_monitor/store.py
+정적 검토 범위: L1-128 / SHA-256은 evidence.json 참조.
+D32 · pipeline/early_monitor/events.py
+정적 검토 범위: L1-58 / SHA-256은 evidence.json 참조.
+D33 · pipeline/early_monitor/metrics.py
+정적 검토 범위: L1-262 / SHA-256은 evidence.json 참조.
+
+
+--- PAGE 115 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+115
+D34 · pipeline/early_monitor/stage_detections.py
+정적 검토 범위: L1-49 / SHA-256은 evidence.json 참조.
+D35 · pipeline/early_monitor/server_policies.py
+정적 검토 범위: L1-142 / SHA-256은 evidence.json 참조.
+D36 · pipeline/database/flow_permissions.js
+정적 검토 범위: L1-83 / SHA-256은 evidence.json 참조.
+D37 · qa/src/ticket_guard_qa/qa_database/database.py
+정적 검토 범위: L1-58 / SHA-256은 evidence.json 참조.
+D38 · qa/src/ticket_guard_qa/test_runs/run_repository.py
+정적 검토 범위: L1-122 / SHA-256은 evidence.json 참조.
+D39 · qa/src/ticket_guard_qa/answer_key/answer_key_repository.py
+정적 검토 범위: L1-33 / SHA-256은 evidence.json 참조.
+D40 · qa/src/ticket_guard_qa/domain/models.py
+정적 검토 범위: L1-345 / SHA-256은 evidence.json 참조.
+D41 · qa/src/ticket_guard_qa/macro_bots/bot_profile_store.py
+정적 검토 범위: L1-93 / SHA-256은 evidence.json 참조.
+D42 · qa/src/ticket_guard_qa/macro_bots/bot_type_store.py
+정적 검토 범위: L1-159 / SHA-256은 evidence.json 참조.
+D43 · qa/src/ticket_guard_qa/qa_database/archive_export.py
+정적 검토 범위: L1-324 / SHA-256은 evidence.json 참조.
+D44 · compose.yml
+정적 검토 범위: L1-180 / SHA-256은 evidence.json 참조.
+D45 · compose.state.yml
+정적 검토 범위: L1-46 / SHA-256은 evidence.json 참조.
+
+
+--- PAGE 116 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+116
+D46 · compose.raw.yml
+정적 검토 범위: L1-66 / SHA-256은 evidence.json 참조.
+D47 · compose.flow.yml
+정적 검토 범위: L1-47 / SHA-256은 evidence.json 참조.
+D48 · compose.flow.setup.yml
+정적 검토 범위: L1-25 / SHA-256은 evidence.json 참조.
+D49 · compose.network.yml
+정적 검토 범위: L1-34 / SHA-256은 evidence.json 참조.
+D50 · compose.gateway.yml
+정적 검토 범위: L1-67 / SHA-256은 evidence.json 참조.
+D51 · mongo/state-init.js
+정적 검토 범위: L1-27 / SHA-256은 evidence.json 참조.
+D52 · mongo/setup-reader.js
+정적 검토 범위: L1-53 / SHA-256은 evidence.json 참조.
+D53 · raw_consumer/mongo/setup-reader.js
+정적 검토 범위: L1-54 / SHA-256은 evidence.json 참조.
+D54 · qa/compose.qa-db.yml
+정적 검토 범위: L1-43 / SHA-256은 evidence.json 참조.
+D55 · qa/compose.qa-db.init.js
+정적 검토 범위: L1-12 / SHA-256은 evidence.json 참조.
+D56 · admin_dashboard/src/ticket_guard_admin/settings.py
+정적 검토 범위: L1-8 / SHA-256은 evidence.json 참조.
+D57 · admin_dashboard/src/ticket_guard_admin/user_flow/pages.py
+정적 검토 범위: L1-60 / SHA-256은 evidence.json 참조.
+
+
+--- PAGE 117 ---
+TicketGuard · DB 구조 설계서
+저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약
+db / 9258c6d · 코드 기준 · 실제 DB 미접속
+117
+D58 · qa/src/ticket_guard_qa/system_targets/live_mongo_reader.py
+정적 검토 범위: L1-90 / SHA-256은 evidence.json 참조.
+D59 · qa/AGENTS.md
+정적 검토 범위: L1-262 / SHA-256은 evidence.json 참조.

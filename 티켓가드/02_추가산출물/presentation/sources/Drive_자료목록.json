@@ -1,0 +1,230 @@
+{
+  "folder": "https://drive.google.com/drive/folders/15PfaztYcQNX4KocI-ywiSMTcSEYdIkwA",
+  "reviewed_at": "2026-11-29",
+  "files": [
+    {
+      "name": "SessionManagerPluginSetup.exe",
+      "url": "https://drive.google.com/file/d/1Rw7SLSp6yWYW7ObKQOP4jOnmCJ31jtxJ/view?usp=drivesdk",
+      "size": "8871560",
+      "type": "application/x-msdownload",
+      "local_copy": null,
+      "status": "설치 파일: 발표 근거에서 제외, 실행·설치 안 함"
+    },
+    {
+      "name": "AWSCLIV2.msi",
+      "url": "https://drive.google.com/file/d/1lSW7vUgFawXFrOUfoXZ3RPiaO84Qvfc0/view?usp=drivesdk",
+      "size": "51675136",
+      "type": "application/x-msi",
+      "local_copy": null,
+      "status": "설치 파일: 발표 근거에서 제외, 실행·설치 안 함"
+    },
+    {
+      "name": "티켓가드_기획서.pdf",
+      "url": "https://drive.google.com/file/d/1oRxdA6qV7-j9mvYKRL5rQoBy2Ew-QqtK/view?usp=drivesdk",
+      "size": "3917075",
+      "type": "application/pdf",
+      "local_copy": "Drive_티켓가드_기획서.pdf",
+      "status": "자료 내려받음"
+    },
+    {
+      "name": "TicketGuard_QA 및 매크로 봇.pdf",
+      "url": "https://drive.google.com/file/d/1HzsvUcsfdH8AKoRETCHhlqRt9Tqg8jrs/view?usp=drivesdk",
+      "size": "1571292",
+      "type": "application/pdf",
+      "local_copy": "Drive_TicketGuard_QA 및 매크로 봇.pdf",
+      "status": "자료 내려받음"
+    },
+    {
+      "name": "TicketGuard_QA구현.pdf",
+      "url": "https://drive.google.com/file/d/1GWr1wXHi6Jv8vY6mfX1-2mGT9mOYBwiu/view?usp=drivesdk",
+      "size": "345248",
+      "type": "application/pdf",
+      "local_copy": "Drive_TicketGuard_QA구현.pdf",
+      "status": "자료 내려받음"
+    },
+    {
+      "name": "DB 전체구조 ERD.png",
+      "url": "https://drive.google.com/file/d/1fC1VGerzIfpehrwU0Yvqw6rpnoyRZd73/view?usp=drivesdk",
+      "size": "1687826",
+      "type": "image/png",
+      "local_copy": "Drive_DB 전체구조 ERD.png",
+      "status": "자료 내려받음"
+    },
+    {
+      "name": "TicketGuard_QA인프라해설서.pdf",
+      "url": "https://drive.google.com/file/d/1YnO-VAedVh2PC-gxENAmcIqha2FKvAXN/view?usp=drivesdk",
+      "size": "400372",
+      "type": "application/pdf",
+      "local_copy": "Drive_TicketGuard_QA인프라해설서.pdf",
+      "status": "자료 내려받음"
+    },
+    {
+      "name": "이상현상 정의와 탐지로직.pdf",
+      "url": "https://drive.google.com/file/d/1GdnCMODC7OYbCdVQ84ZPSJlvsQrP2hbP/view?usp=drivesdk",
+      "size": "472638",
+      "type": "application/pdf",
+      "local_copy": "Drive_이상현상 정의와 탐지로직.pdf",
+      "status": "자료 내려받음"
+    },
+    {
+      "name": "수집데이터 세부명세서.pdf",
+      "url": "https://drive.google.com/file/d/1XjzV_A1J-XGSGViM1umHNjBK3PUu4SEB/view?usp=drivesdk",
+      "size": "248236",
+      "type": "application/pdf",
+      "local_copy": "Drive_수집데이터 세부명세서.pdf",
+      "status": "자료 내려받음"
+    },
+    {
+      "name": "예매 단계에 따른 수집 데이터 목록 및 예외처리 구조.png",
+      "url": "https://drive.google.com/file/d/1zDSblFuqirJ7Ff_jtyVjHPYgRTmNArPt/view?usp=drivesdk",
+      "size": "1901567",
+      "type": "image/png",
+      "local_copy": "Drive_예매 단계에 따른 수집 데이터 목록 및 예외처리 구조.png",
+      "status": "자료 내려받음"
+    },
+    {
+      "name": "DB 전체 구조.pdf",
+      "url": "https://drive.google.com/file/d/1iu0iHx_QedG3btPu0yOWtO-povfPO7OA/view?usp=drivesdk",
+      "size": "1881084",
+      "type": "application/pdf",
+      "local_copy": "Drive_DB 전체 구조.pdf",
+      "status": "자료 내려받음"
+    },
+    {
+      "name": "kakfa-spark 파이프라인.pdf",
+      "url": "https://drive.google.com/file/d/1EAa_Rweujfna1WL8Eo-6OT35gF-iVsSF/view?usp=drivesdk",
+      "size": "2552299",
+      "type": "application/pdf",
+      "local_copy": "Drive_kakfa-spark 파이프라인.pdf",
+      "status": "자료 내려받음"
+    },
+    {
+      "name": "kafka-spark 파이프라인.png",
+      "url": "https://drive.google.com/file/d/1dTTobKyZDa7fOzoQ6ToNny83O7uQ835g/view?usp=drivesdk",
+      "size": "3223222",
+      "type": "image/png",
+      "local_copy": "Drive_kafka-spark 파이프라인.png",
+      "status": "자료 내려받음"
+    },
+    {
+      "name": "대시보드시안3.png",
+      "url": "https://drive.google.com/file/d/1MA0k7KbqlwVYfvDFu3OxdyywOyhnvex7/view?usp=drivesdk",
+      "size": "1385581",
+      "type": "image/png",
+      "local_copy": "Drive_대시보드시안3.png",
+      "status": "자료 내려받음"
+    },
+    {
+      "name": "대시보드시안2.png",
+      "url": "https://drive.google.com/file/d/1HRRpDbExdGT7Z2Z-tOXdlgq_YqFfhbHj/view?usp=drivesdk",
+      "size": "1436426",
+      "type": "image/png",
+      "local_copy": "Drive_대시보드시안2.png",
+      "status": "자료 내려받음"
+    },
+    {
+      "name": "대시보드 시안1.png",
+      "url": "https://drive.google.com/file/d/1QYdNM3cFK_tmcZSmB4wDZzoFs2Nyf_xj/view?usp=drivesdk",
+      "size": "1334003",
+      "type": "image/png",
+      "local_copy": "Drive_대시보드 시안1.png",
+      "status": "자료 내려받음"
+    },
+    {
+      "name": "원본데이터 적재 컬렉션.pdf",
+      "url": "https://drive.google.com/file/d/12GT8aLjFECLCQqjqMohl9mq9XRdImYWt/view?usp=drivesdk",
+      "size": "150805",
+      "type": "application/pdf",
+      "local_copy": "Drive_원본데이터 적재 컬렉션.pdf",
+      "status": "자료 내려받음"
+    },
+    {
+      "name": "QA 대시보드 작업 프로세스_20261106.png",
+      "url": "https://drive.google.com/file/d/1sj-ruRWA-p1bf3W0L50PvYlL-__UhXGv/view?usp=drivesdk",
+      "size": "176028",
+      "type": "image/png",
+      "local_copy": "Drive_QA 대시보드 작업 프로세스_20261106.png",
+      "status": "자료 내려받음"
+    },
+    {
+      "name": "db구성 분기 로직.png",
+      "url": "https://drive.google.com/file/d/1aPzn3yk39AhZ9IB-TbL0FsgtfDXITiJ6/view?usp=drivesdk",
+      "size": "154754",
+      "type": "image/png",
+      "local_copy": "Drive_db구성 분기 로직.png",
+      "status": "자료 내려받음"
+    },
+    {
+      "name": "실제 수집 데이터 목록.pdf",
+      "url": "https://drive.google.com/file/d/1IXpoO6Pi36nw02KbInkJsOPmKdut5wc1/view?usp=drivesdk",
+      "size": "130270",
+      "type": "application/pdf",
+      "local_copy": "Drive_실제 수집 데이터 목록.pdf",
+      "status": "자료 내려받음"
+    },
+    {
+      "name": "입력-kafka 데이터 형태.pdf",
+      "url": "https://drive.google.com/file/d/1ZZnqg4fGe0_NRrxXH8mkiGD0_BBptFt4/view?usp=drivesdk",
+      "size": "223501",
+      "type": "application/pdf",
+      "local_copy": "Drive_입력-kafka 데이터 형태.pdf",
+      "status": "자료 내려받음"
+    },
+    {
+      "name": "AWS_DEPLOYMENT_MANUAL (1).pdf",
+      "url": "https://drive.google.com/file/d/1Gmdi4b_qT-2JO-7t2r5VNAxjOm4TzKbl/view?usp=drivesdk",
+      "size": "279836",
+      "type": "application/pdf",
+      "local_copy": "Drive_AWS_DEPLOYMENT_MANUAL (1).pdf",
+      "status": "자료 내려받음"
+    },
+    {
+      "name": "identifiers.json",
+      "url": "https://drive.google.com/file/d/1vZXfGKgDptF6Yooe5zQRIwY6fY5kEmdx/view?usp=drivesdk",
+      "size": "154629",
+      "type": "application/json",
+      "local_copy": "Drive_identifiers.json",
+      "status": "자료 내려받음"
+    },
+    {
+      "name": "extraction-status.json",
+      "url": "https://drive.google.com/file/d/1XwBx8pP2D4heBc-nIh8m2LEw709_wUo1/view?usp=drivesdk",
+      "size": "232",
+      "type": "application/json",
+      "local_copy": "Drive_extraction-status.json",
+      "status": "자료 내려받음"
+    },
+    {
+      "name": "users.csv",
+      "url": "https://drive.google.com/file/d/1jg-qOVv_JXocuMuZ3xUBVoJLMAq-wwfn/view?usp=drivesdk",
+      "size": "944",
+      "type": "text/csv",
+      "local_copy": "Drive_users.csv",
+      "status": "자료 내려받음"
+    },
+    {
+      "name": "booking-flow.csv",
+      "url": "https://drive.google.com/file/d/1HQTapBGmj4Dlewv7v6POBv3HHbnfuVnx/view?usp=drivesdk",
+      "size": "13694363",
+      "type": "text/csv",
+      "local_copy": "Drive_booking-flow.csv",
+      "status": "자료 내려받음"
+    },
+    {
+      "name": "unattributed.csv",
+      "url": "https://drive.google.com/file/d/1SHiiprAGRN7hcGXwsGCO-2dskZmzndnX/view?usp=drivesdk",
+      "size": "5613471",
+      "type": "text/csv",
+      "local_copy": "Drive_unattributed.csv",
+      "status": "자료 내려받음"
+    },
+    {
+      "name": "extraction-errors.csv",
+      "url": "https://drive.google.com/file/d/1cz8c7Lk1gU0dSeGaWt0huTb5ZQWkuRLm/view?usp=drivesdk",
+      "size": "38",
+      "type": "text/csv",
+      "local_copy": "Drive_extraction-errors.csv",
+      "status": "자료 내려받음"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "source_sha256": "35c56fe6104d5645e5e62a2220d1471a0b728ecc664ddfdaa3da7c78b356ef7e",
+  "changed_slides": [
+    6,
+    9,
+    10,
+    11,
+    12,
+    14,
+    15,
+    16,
+    18,
+    19
+  ],
+  "all_media_preserved": true,
+  "all_masters_preserved": true,
+  "team_slide_preserved": true,
+  "historical_result_slide_preserved": true,
+  "unchanged_parts": 78,
+  "seconds": 825,
+  "slide_count": 19
+}

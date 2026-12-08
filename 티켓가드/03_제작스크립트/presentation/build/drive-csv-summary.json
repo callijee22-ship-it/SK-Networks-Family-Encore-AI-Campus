@@ -1,0 +1,77 @@
+{
+  "Drive_booking-flow.csv": {
+    "rows": 1863,
+    "events": {
+      "login_success": 44,
+      "page_enter": 112,
+      "page_exit": 82,
+      "seat_select": 158,
+      "queue_enter": 56,
+      "queue_register": 56,
+      "queue_admitted": 56,
+      "queue_cancel": 14,
+      "captcha_success": 44,
+      "booking_confirm_request": 79,
+      "booking_confirm_success": 42,
+      "booking_confirm_fail": 37,
+      "captcha_wrong": 12,
+      "captcha_refresh": 12,
+      "server_request": 417,
+      "capture_chunk": 104,
+      "prevention_evaluated": 277,
+      "ticketing_action_received": 261
+    },
+    "collections": {
+      "auth_events": 44,
+      "behavior_events": 352,
+      "booking_events": 408,
+      "http_events": 417,
+      "raw_chunks": 104,
+      "unclassified_events": 538
+    },
+    "results": {
+      "success": 1765,
+      "failure": 98
+    }
+  },
+  "Drive_unattributed.csv": {
+    "rows": 453,
+    "events": {
+      "page_lifecycle": 8,
+      "page_exit": 2,
+      "page_enter": 2,
+      "ui_interaction": 10,
+      "server_request": 338,
+      "browser_request_body": 2,
+      "browser_response_headers": 2,
+      "browser_request": 2,
+      "browser_request_start": 1,
+      "performance_entry": 22,
+      "resource_timing": 14,
+      "navigation_timing": 4,
+      "ticketing_action_received": 46
+    },
+    "collections": {
+      "behavior_events": 22,
+      "http_events": 345,
+      "performance_events": 40,
+      "unclassified_events": 46
+    },
+    "results": {
+      "success": 226,
+      "failure": 227
+    }
+  },
+  "Drive_users.csv": {
+    "rows": 44,
+    "events": {
+      "": 44
+    },
+    "collections": {
+      "": 44
+    },
+    "results": {
+      "": 44
+    }
+  }
+}

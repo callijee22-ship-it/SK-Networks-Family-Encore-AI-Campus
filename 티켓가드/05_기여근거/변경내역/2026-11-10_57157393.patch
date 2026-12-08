@@ -1,0 +1,1119 @@
+commit 5715739362b8daf16bf867f000739df673d66425
+Author:     류지예 <callijee22@gmail.com>
+AuthorDate: Tue Nov 10 12:25:22 2026 +0900
+Commit:     류지예 <callijee22@gmail.com>
+CommitDate: Tue Nov 10 12:25:22 2026 +0900
+
+    [류지예] 사용자 UI 통일 및 게시판 페이지·예매 입장 제한 추가
+
+diff --git a/.dockerignore b/.dockerignore
+index 1afa24c..590cdd2 100644
+--- a/.dockerignore
++++ b/.dockerignore
+@@ -9,5 +9,6 @@ __pycache__
+ !.env.example
+ docs
+ .pytest_cache
++**/.pytest_cache
+ .coverage
+-htmlcov
+\ No newline at end of file
++htmlcov
+diff --git a/.env.example b/.env.example
+index bf2c9b7..d42b3aa 100644
+--- a/.env.example
++++ b/.env.example
+@@ -5,6 +5,9 @@ DEMO_PASSWORD=ticketguard-demo
+ SHOW_SCENARIOS=1
+ # QA 테스트 훅 · DJANGO_DEBUG=1일 때만 · 비어 있으면 꺼짐 (Issue #6)
+ QUEUE_WAIT_SECONDS=12
++# Global booking admission: up to 40 entries per 5-second window.
++BOOKING_ADMISSION_BATCH_SIZE=40
++BOOKING_ADMISSION_INTERVAL_SECONDS=5
+ QA_TEST_ACCOUNT_COUNT=0
+ QA_TEST_ACCOUNT_PASSWORD=
+ QA_CAPTCHA_FIXED_ANSWER=
+diff --git a/compose.yml b/compose.yml
+index 58183ba..e31d523 100644
+--- a/compose.yml
++++ b/compose.yml
+@@ -21,6 +21,8 @@ services:
+       SHOW_SCENARIOS: ${SHOW_SCENARIOS:-1}
+       # QA 테스트 훅 · 기본값은 꺼짐 (Issue #6)
+       QUEUE_WAIT_SECONDS: ${QUEUE_WAIT_SECONDS:-12}
++      BOOKING_ADMISSION_BATCH_SIZE: ${BOOKING_ADMISSION_BATCH_SIZE:-40}
++      BOOKING_ADMISSION_INTERVAL_SECONDS: ${BOOKING_ADMISSION_INTERVAL_SECONDS:-5}
+       QA_TEST_ACCOUNT_COUNT: ${QA_TEST_ACCOUNT_COUNT:-0}
+       QA_TEST_ACCOUNT_PASSWORD: ${QA_TEST_ACCOUNT_PASSWORD:-}
+       QA_CAPTCHA_FIXED_ANSWER: ${QA_CAPTCHA_FIXED_ANSWER:-}
+diff --git a/config/settings.py b/config/settings.py
+index 85efdc9..02a3c44 100644
+--- a/config/settings.py
++++ b/config/settings.py
+@@ -30,6 +30,8 @@ DEMO_ADMIN_PASSWORD = os.environ.get('DEMO_ADMIN_PASSWORD', '')  # 비어 있으
+ SHOW_SCENARIOS = DEBUG and os.environ.get('SHOW_SCENARIOS', '1') == '1'
+ # QA 테스트 훅 · DJANGO_DEBUG=1일 때만 · 비어 있으면 꺼짐 (Issue #6)
+ QUEUE_WAIT_SECONDS = max(int(os.environ.get('QUEUE_WAIT_SECONDS') or 12), 0) if DEBUG else 12
++BOOKING_ADMISSION_BATCH_SIZE = max(1, int(os.environ.get('BOOKING_ADMISSION_BATCH_SIZE') or 40))
++BOOKING_ADMISSION_INTERVAL_SECONDS = max(1, int(os.environ.get('BOOKING_ADMISSION_INTERVAL_SECONDS') or 5))
+ QA_TEST_ACCOUNT_COUNT = min(max(int(os.environ.get('QA_TEST_ACCOUNT_COUNT') or 0), 0), 9999) if DEBUG else 0
+ QA_TEST_ACCOUNT_PASSWORD = os.environ.get('QA_TEST_ACCOUNT_PASSWORD', '') if DEBUG else ''
+ QA_CAPTCHA_FIXED_ANSWER = os.environ.get('QA_CAPTCHA_FIXED_ANSWER', '').strip().upper() if DEBUG else ''
+diff --git a/config/urls.py b/config/urls.py
+index c75788e..f551447 100644
+--- a/config/urls.py
++++ b/config/urls.py
+@@ -1,6 +1,7 @@
+ from django.urls import path
+ from web import views
+ from web.capture_views import capture
++from web.board_views import board_page
+ 
+ urlpatterns = [
+     path('health/', views.health),
+@@ -11,6 +12,8 @@ urlpatterns = [
+     path('auth/check-admin/', views.check_admin),  # 아래 catch-all보다 먼저
+     path('api/qa/reset/', views.qa_reset),  # QA 테스트 훅 (Issue #6)
+     path('', views.page, {'screen': 'shows'}, name='home'),
++    path('notices/', board_page, {'board': 'notices'}, name='notices'),
++    path('free-board/', board_page, {'board': 'free_board'}, name='free_board'),
+     path('<str:screen>/', views.page, name='page'),
+     path('<str:screen>/<str:identifier>/', views.page, name='detail'),
+ ]
+diff --git a/docs/booking-admission.md b/docs/booking-admission.md
+new file mode 100644
+index 0000000..a2a82ad
+--- /dev/null
++++ b/docs/booking-admission.md
+@@ -0,0 +1,31 @@
++# 예매 입장 제한
++
++현재 예매 웹은 사이트 전체를 기준으로 5초 구간마다 최대 40명의 예매 시도를 입장시킨다.
++총 수용 인원과 대기열 길이에는 200명 제한을 두지 않는다.
++
++- `BOOKING_ADMISSION_BATCH_SIZE=40`: 한 구간의 최대 입장 수.
++- `BOOKING_ADMISSION_INTERVAL_SECONDS=5`: 입장 한도를 갱신하는 간격(초).
++- 한도가 남아 있고 앞선 대기자가 없으면 대기 화면 없이 보안문자로 이동한다.
++- 한도 소진 시 접수 순서대로 대기하고, 다음 구간에 먼저 등록한 시도부터 입장한다.
++- 구간의 첫 입장에서 시간을 계산한다. 비어 있던 구간의 입장 한도는 누적하지 않는다.
++- 상태 조회 또는 새 예매 요청 때 대기열을 처리한다. 대기 화면은 1초마다 상태를 조회한다.
++- 새로고침이나 동일 요청 재시도는 추가 입장 한도를 소비하지 않는다.
++- 취소·만료된 대기자는 제외한다. 입장 후 취소해도 해당 구간에 소비한 한도는 반환하지 않는다.
++
++`.env`에서 값을 변경한 뒤 `docker compose up -d --no-deps web`으로 반영한다.
++기존 `QUEUE_WAIT_SECONDS`는 호환용 설정으로 남아 있지만 일반 예매 입장 시간에는 사용하지 않는다.
++개발용 `admit` 시나리오는 테스트 목적으로 입장 제한을 우회한다.
++
++## 현재 실행 범위
++
++이 구현은 기존 `MockRepository`와 동일하게 단일 프로세스 메모리와 잠금을 사용한다.
++서버 재시작 시 예매 상태, 대기열 및 입장 카운터가 초기화된다.
++여러 웹 프로세스 또는 서버를 운영하려면 대기열과 입장 카운터를 공유 저장소로 옮겨야 한다.
++Kafka 파티션 설정과는 별개로 예매 시작 단계에서 입장을 제어한다.
++
++## 검사
++
++`docker compose exec -T -e EVENT_PUBLISHER=mock web python manage.py test web`
++
++`web/test_admission.py`에서 동시 요청의 40명 제한, 5초 경계, FIFO 순서,
++200명 초과 누적 입장, 중복 요청, 만료된 대기자 제외를 검사한다.
+diff --git a/static/app.css b/static/app.css
+index 371bde2..09c9ab8 100644
+--- a/static/app.css
++++ b/static/app.css
+@@ -1,12 +1,12 @@
+-:root{--blue:#2563eb;--ink:#16243d;--muted:#69778c;--bg:#f6f8fc;--line:#e1e7f0;--teal:#0d9488;--orange:#c65d13;--radius:18px}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans KR',Arial,sans-serif;letter-spacing:-.035em;font-size:15px;line-height:1.6}a{color:inherit;text-decoration:none}button,input,select{font:inherit}button,a,input,select,summary{-webkit-tap-highlight-color:transparent}button,a,summary{touch-action:manipulation}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.45}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid #83aaff;outline-offset:4px}button[hidden],[hidden]{display:none!important}h1,h2,h3,p{margin-top:0}h1{font-size:32px;line-height:1.4;font-weight:800;letter-spacing:-.055em}h2{font-size:25px;line-height:1.45;letter-spacing:-.05em}h3{font-size:21px;line-height:1.5}small{font-size:12px}input,select{width:100%;min-height:50px;padding:12px 15px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:var(--ink)}input::placeholder{color:#8290a4}label{display:block;font-weight:600;font-size:14px;margin:20px 0 9px}input:focus,select:focus{border-color:var(--blue)}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}.skip{position:fixed;top:-100px;left:20px;z-index:100;padding:12px;background:#fff}.skip:focus{top:10px}.site-header{background:#fff;border-bottom:1px solid var(--line)}.header-inner{max-width:1320px;margin:auto;height:92px;display:flex;align-items:center;gap:60px;padding:0 36px}.brand{display:flex;align-items:center;gap:12px;flex-shrink:0;font-size:25px;font-weight:900;line-height:1.1;letter-spacing:-.07em}.brand small{display:block;font-size:9px;letter-spacing:.25em;margin-top:7px;font-weight:700}.brand-mark{position:relative;display:grid;place-items:center;background:var(--blue);color:#fff;font-size:25px;border-radius:9px;width:43px;height:40px;transform:rotate(-12deg);box-shadow:5px 5px 0 #dce8ff}.brand-mark span{position:absolute;font-size:12px;right:-7px;bottom:-3px;border:2px solid white;border-radius:6px;background:#174bc4;width:20px;height:22px;display:grid;place-items:center}.site-header nav{display:flex;align-self:stretch;gap:35px;font-weight:700}.site-header nav a{position:relative;display:grid;align-items:center;padding:0 3px}.site-header nav a[aria-current]{color:var(--blue)}.site-header nav a[aria-current]:after{position:absolute;bottom:0;content:'';height:3px;background:var(--blue);left:0;right:0;border-radius:3px}.account{margin-left:auto;display:flex;gap:16px;align-items:center;color:var(--muted);font-size:12px}.text-button{border:0;background:none;color:var(--blue);padding:8px 0;font-size:13px;font-weight:600;display:inline-block;min-height:36px}.container{max-width:1320px;margin:0 auto;padding:36px 36px 64px;min-height:65vh}.eyebrow{font-size:10px;font-weight:800;letter-spacing:.2em;color:var(--blue);display:block;margin-bottom:10px}.eyebrow.light{color:#c0d4ff}.muted{color:var(--muted)}.fine-print{font-size:12px;line-height:1.7;color:var(--muted);margin:15px 0 0}.button{display:inline-flex;align-items:center;justify-content:center;gap:16px;border:1px solid var(--blue);background:var(--blue);color:#fff;border-radius:9px;min-height:49px;padding:13px 24px;font-weight:700;font-size:14px;transition:background .2s,transform .2s}.button:hover:not(:disabled){background:#174fc9;border-color:#174fc9;transform:translateY(-1px)}.button.outline{background:#fff;color:var(--ink);border-color:#c8d3e3}.button.outline:hover{background:#eff5ff;color:var(--blue)}.button.full{width:100%}.button.small{min-height:36px;padding:7px 15px;font-size:12px}.card{border:1px solid var(--line);border-radius:var(--radius);background:#fff;box-shadow:0 4px 18px #152c5010}.category,.tag{display:inline-flex;align-items:center;font-size:11px;font-weight:700;padding:4px 10px;border-radius:5px;background:#edf3ff;color:#2453ad}.tag{border-radius:20px;color:var(--muted);background:#f1f4f8}.poster{width:100%;height:auto;display:block;object-fit:cover;aspect-ratio:2/3;background:#dfe8f6;border-radius:11px}.notification{position:fixed;z-index:90;left:50%;top:105px;transform:translateX(-50%);width:min(650px,calc(100% - 32px));background:#fff6ee;border:1px solid #edb88e;border-radius:12px;box-shadow:0 12px 40px #17243b26;padding:18px 50px 18px 22px;color:#9a4006;font-size:14px;display:flex;align-items:center;gap:15px}.notification .dismiss{position:absolute;right:12px;top:12px;background:none;border:0;font-size:24px;color:#9a4006}.site-footer{border-top:1px solid var(--line);padding:30px 36px;text-align:center;color:var(--muted);font-size:12px;background:#fff}.site-footer strong{font-size:16px;color:var(--ink);margin-right:15px}.site-footer p{margin:12px 0 5px}.site-footer small{font-size:10px;letter-spacing:.05em}
++:root{--primary:#765caf;--ink:#16243d;--muted:#69778c;--bg:#faf8ff;--line:#e7e0ef;--teal:#0d9488;--orange:#c65d13;--radius:18px}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans KR',Arial,sans-serif;letter-spacing:-.035em;font-size:15px;line-height:1.6}a{color:inherit;text-decoration:none}button,input,select{font:inherit}button,a,input,select,summary{-webkit-tap-highlight-color:transparent}button,a,summary{touch-action:manipulation}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.45}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid #b7a5e5;outline-offset:4px}button[hidden],[hidden]{display:none!important}h1,h2,h3,p{margin-top:0}h1{font-size:32px;line-height:1.4;font-weight:800;letter-spacing:-.055em}h2{font-size:25px;line-height:1.45;letter-spacing:-.05em}h3{font-size:21px;line-height:1.5}small{font-size:12px}input,select{width:100%;min-height:50px;padding:12px 15px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:var(--ink)}input::placeholder{color:#8290a4}label{display:block;font-weight:600;font-size:14px;margin:20px 0 9px}input:focus,select:focus{border-color:var(--primary)}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}.skip{position:fixed;top:-100px;left:20px;z-index:100;padding:12px;background:#fff}.skip:focus{top:10px}.site-header{background:#fff;border-bottom:1px solid var(--line)}.header-inner{max-width:1320px;margin:auto;height:92px;display:flex;align-items:center;gap:60px;padding:0 36px}.brand{display:flex;align-items:center;gap:12px;flex-shrink:0;font-size:25px;font-weight:900;line-height:1.1;letter-spacing:-.07em}.brand small{display:block;font-size:9px;letter-spacing:.25em;margin-top:7px;font-weight:700}.brand-mark{position:relative;display:grid;place-items:center;background:var(--primary);color:#fff;font-size:25px;border-radius:9px;width:43px;height:40px;transform:rotate(-12deg);box-shadow:5px 5px 0 #e3dcf5}.brand-mark span{position:absolute;font-size:12px;right:-7px;bottom:-3px;border:2px solid white;border-radius:6px;background:#8873c4;width:20px;height:22px;display:grid;place-items:center}.site-header nav{display:flex;align-self:stretch;gap:35px;font-weight:700}.site-header nav a{position:relative;display:grid;align-items:center;padding:0 3px}.site-header nav a[aria-current]{color:var(--primary)}.site-header nav a[aria-current]:after{position:absolute;bottom:0;content:'';height:3px;background:var(--primary);left:0;right:0;border-radius:3px}.account{margin-left:auto;display:flex;gap:16px;align-items:center;color:var(--muted);font-size:12px}.text-button{border:0;background:none;color:var(--primary);padding:8px 0;font-size:13px;font-weight:600;display:inline-block;min-height:36px}.container{max-width:1320px;margin:0 auto;padding:36px 36px 64px;min-height:65vh}.eyebrow{font-size:10px;font-weight:800;letter-spacing:.2em;color:var(--primary);display:block;margin-bottom:10px}.eyebrow.light{color:#e3dcf5}.muted{color:var(--muted)}.fine-print{font-size:12px;line-height:1.7;color:var(--muted);margin:15px 0 0}.button{display:inline-flex;align-items:center;justify-content:center;gap:16px;border:1px solid var(--primary);background:var(--primary);color:#fff;border-radius:9px;min-height:49px;padding:13px 24px;font-weight:700;font-size:14px;transition:background .2s,transform .2s}.button:hover:not(:disabled){background:#5d4f8f;border-color:#5d4f8f;transform:translateY(-1px)}.button.outline{background:#fff;color:var(--ink);border-color:#c8d3e3}.button.outline:hover{background:#f4f0fc;color:var(--primary)}.button.full{width:100%}.button.small{min-height:36px;padding:7px 15px;font-size:12px}.card{border:1px solid var(--line);border-radius:var(--radius);background:#fff;box-shadow:0 4px 18px #152c5010}.category,.tag{display:inline-flex;align-items:center;font-size:11px;font-weight:700;padding:4px 10px;border-radius:5px;background:#f0eafb;color:#765caf}.tag{border-radius:20px;color:var(--muted);background:#f1f4f8}.poster{width:100%;height:auto;display:block;object-fit:cover;aspect-ratio:2/3;background:#dfe8f6;border-radius:11px}.notification{position:fixed;z-index:90;left:50%;top:105px;transform:translateX(-50%);width:min(650px,calc(100% - 32px));background:#fff6ee;border:1px solid #edb88e;border-radius:12px;box-shadow:0 12px 40px #17243b26;padding:18px 50px 18px 22px;color:#9a4006;font-size:14px;display:flex;align-items:center;gap:15px}.notification .dismiss{position:absolute;right:12px;top:12px;background:none;border:0;font-size:24px;color:#9a4006}.site-footer{border-top:1px solid var(--line);padding:30px 36px;text-align:center;color:var(--muted);font-size:12px;background:#fff}.site-footer strong{font-size:16px;color:var(--ink);margin-right:15px}.site-footer p{margin:12px 0 5px}.site-footer small{font-size:10px;letter-spacing:.05em}
+ /* Discovery */
+-.hero{position:relative;overflow:hidden;border-radius:20px;min-height:355px;background:#102448 url('/static/images/hero.png') center/cover no-repeat;color:#fff;display:flex;align-items:center}.hero:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#08162dd9 0%,#10234466 54%,transparent 100%)}.hero-content{position:relative;width:65%;padding:40px 50px}.hero h1{font-size:40px;line-height:1.3;margin:10px 0 15px}.hero-dot{color:#78a9ff}.hero p{font-size:13px;color:#c3d1e9}.search-form{display:flex;border:1px solid #ffffff60;background:white;padding:6px;border-radius:10px;align-items:center;max-width:540px;margin-top:25px;box-shadow:0 6px 20px #0002}.search-form>span{font-size:28px;color:#69809d;margin-left:12px}.search-form input{border:0;min-width:0;background:transparent;min-height:40px;font-size:13px;padding:8px 12px}.search-form button{border:0;min-width:46px;height:42px;border-radius:7px;background:var(--blue);color:#fff;font-size:23px}.hero-counter{position:absolute;right:35px;bottom:25px;display:flex;gap:12px;align-items:center;font-size:11px;letter-spacing:.1em;color:#c2d1e7}.hero-counter i{height:1px;width:40px;background:#a2b7dc}.genre-list{display:flex;gap:10px;flex-wrap:wrap;margin:27px 0 38px}.chip{background:#fff;border:1px solid #dce3ed;padding:10px 23px;border-radius:30px;font-size:13px;font-weight:600;transition:.2s}.chip:hover{border-color:var(--blue);color:var(--blue)}.chip.selected{background:var(--blue);border-color:var(--blue);color:#fff}.section-heading{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:25px}.section-heading h1,.section-heading h2{margin:0}.section-heading .muted{margin:10px 0 0;font-size:13px}.count{font-size:12px;color:var(--muted);white-space:nowrap}.concert-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px}.concert-card{display:grid;grid-template-columns:44% 1fr;background:#fff;border:1px solid var(--line);border-radius:15px;overflow:hidden;transition:box-shadow .2s,transform .2s}.concert-card:hover{transform:translateY(-3px);box-shadow:0 12px 30px #253c6012}.poster-link{position:relative;overflow:hidden;min-height:290px}.poster-link .poster{height:100%;border-radius:0;transition:transform .4s}.poster-link:hover .poster{transform:scale(1.035)}.poster-tag{position:absolute;top:14px;left:14px;background:#ffffffef;padding:4px 9px;border-radius:5px;font-size:10px;font-weight:700;color:#264671}.poster-cta{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,#08152fb3);padding:32px 18px 14px;color:#fff;font-size:10px;letter-spacing:.05em}.concert-info{padding:26px 23px;display:flex;flex-direction:column;align-items:flex-start}.concert-info h3{font-size:21px;margin:16px 0 14px;word-break:keep-all}.concert-info p{font-size:12px;color:#536178;margin:0 0 7px}.concert-info .venue{color:#8290a5}.card-bottom{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:auto;padding-top:25px}.card-bottom strong{font-size:20px}.card-bottom small{font-size:12px;font-weight:500;margin-left:2px}.round-arrow{border:1px solid #d9e4f6;background:#f4f8ff;color:var(--blue);border-radius:50%;width:36px;height:36px;display:grid;place-items:center;font-size:20px}.discovery-note{margin-top:35px;border:1px solid var(--line);border-radius:12px;padding:22px 26px;background:linear-gradient(100deg,#edf3ff,#fff);display:flex;align-items:center;gap:18px}.note-icon{color:var(--blue);font-size:30px}.discovery-note strong{font-size:14px}.discovery-note p{font-size:12px;color:var(--muted);margin:4px 0 0}.discovery-note>.tag{margin-left:auto;font-size:9px;letter-spacing:.1em}.empty-state{grid-column:1/-1;text-align:center;padding:65px 20px;width:100%}.empty-state h2{font-size:23px;margin:15px 0 8px}.empty-state p{color:var(--muted);font-size:14px;margin-bottom:25px}.empty-icon{font-size:40px;color:#739ae9;background:#f0f5ff;width:80px;height:80px;display:grid;place-items:center;border-radius:50%;margin:auto}
++.hero{position:relative;overflow:hidden;border-radius:20px;min-height:355px;background:#302145;color:#fff;display:flex;align-items:center}.hero:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#08162dd9 0%,#10234466 54%,transparent 100%)}.hero-content{position:relative;width:65%;padding:40px 50px}.hero h1{font-size:40px;line-height:1.3;margin:10px 0 15px}.hero-dot{color:#cfc2ef}.hero p{font-size:13px;color:#e3dcf5}.search-form{display:flex;border:1px solid #ffffff60;background:white;padding:6px;border-radius:10px;align-items:center;max-width:540px;margin-top:25px;box-shadow:0 6px 20px #0002}.search-form>span{font-size:28px;color:#69809d;margin-left:12px}.search-form input{border:0;min-width:0;background:transparent;min-height:40px;font-size:13px;padding:8px 12px}.search-form button{border:0;min-width:46px;height:42px;border-radius:7px;background:var(--primary);color:#fff;font-size:23px}.hero-counter{position:absolute;right:35px;bottom:25px;display:flex;gap:12px;align-items:center;font-size:11px;letter-spacing:.1em;color:#e3dcf5}.hero-counter i{height:1px;width:40px;background:#c6b9e3}.genre-list{display:flex;gap:10px;flex-wrap:wrap;margin:27px 0 38px}.chip{background:#fff;border:1px solid #dce3ed;padding:10px 23px;border-radius:30px;font-size:13px;font-weight:600;transition:.2s}.chip:hover{border-color:var(--primary);color:var(--primary)}.chip.selected{background:var(--primary);border-color:var(--primary);color:#fff}.section-heading{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:25px}.section-heading h1,.section-heading h2{margin:0}.section-heading .muted{margin:10px 0 0;font-size:13px}.count{font-size:12px;color:var(--muted);white-space:nowrap}.concert-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px}.concert-card{display:grid;grid-template-columns:44% 1fr;background:#fff;border:1px solid var(--line);border-radius:15px;overflow:hidden;transition:box-shadow .2s,transform .2s}.concert-card:hover{transform:translateY(-3px);box-shadow:0 12px 30px #253c6012}.poster-link{position:relative;overflow:hidden;min-height:290px}.poster-link .poster{height:100%;border-radius:0;transition:transform .4s}.poster-link:hover .poster{transform:scale(1.035)}.concert-labels{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.seating-tag{display:inline-flex;align-items:center;background:#ffffffef;padding:4px 9px;border-radius:5px;font-size:10px;font-weight:700;color:#5d4f8f}.poster-cta{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,#08152fb3);padding:32px 18px 14px;color:#fff;font-size:10px;letter-spacing:.05em}.concert-info{padding:26px 23px;display:flex;flex-direction:column;align-items:flex-start}.concert-info h3{font-size:21px;margin:16px 0 14px;word-break:keep-all}.concert-info p{font-size:12px;color:#536178;margin:0 0 7px}.concert-info .venue{color:#8290a5}.card-bottom{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:auto;padding-top:25px}.card-bottom strong{font-size:20px}.card-bottom small{font-size:12px;font-weight:500;margin-left:2px}.round-arrow{border:1px solid #e3dcf5;background:#f4f0fc;color:var(--primary);border-radius:50%;width:36px;height:36px;display:grid;place-items:center;font-size:20px}.discovery-note{margin-top:35px;border:1px solid var(--line);border-radius:12px;padding:22px 26px;background:linear-gradient(100deg,#f0eafb,#fff);display:flex;align-items:center;gap:18px}.note-icon{color:var(--primary);font-size:30px}.discovery-note strong{font-size:14px}.discovery-note p{font-size:12px;color:var(--muted);margin:4px 0 0}.discovery-note>.tag{margin-left:auto;font-size:9px;letter-spacing:.1em}.empty-state{grid-column:1/-1;text-align:center;padding:65px 20px;width:100%}.empty-state h2{font-size:23px;margin:15px 0 8px}.empty-state p{color:var(--muted);font-size:14px;margin-bottom:25px}.empty-icon{font-size:40px;color:#9d8bd2;background:#f4f0fc;width:80px;height:80px;display:grid;place-items:center;border-radius:50%;margin:auto}
+ /* Login and detail */
+-.login-layout{display:grid;grid-template-columns:1.1fr 1fr;background:white;border:1px solid var(--line);border-radius:20px;overflow:hidden;min-height:590px;margin:25px auto;max-width:1100px}.login-visual{background:linear-gradient(180deg,#0b1b3180,#10234590),url('/static/images/hero.png') 70% center/cover;color:#fff;padding:65px 45px;position:relative}.login-visual h1{font-size:38px;margin:28px 0}.accent-line{display:block;width:70px;height:5px;border-radius:5px;background:#72b5ff;margin-top:20px}.login-visual p{font-size:14px;line-height:1.9;color:#cfdef4}.visual-foot{position:absolute;bottom:45px;letter-spacing:.18em;font-size:10px;color:#d0dcf4}.login-form-wrap{padding:55px 50px}.login-form-wrap h2{font-size:27px;margin-bottom:12px}.login-form-wrap>.muted{font-size:13px}.password-wrap{position:relative}.password-wrap input{padding-right:60px}.password-wrap button{position:absolute;right:10px;top:8px;padding:7px;background:none;border:0;color:#687991;font-size:12px}.login-form-wrap .button{margin-top:26px}.demo-note{background:#f5f8fd;border-radius:9px;padding:15px;font-size:11px;line-height:1.9;color:#748097;margin-top:24px}.demo-note>span{color:var(--blue);margin-right:5px}.breadcrumb{display:flex;gap:12px;font-size:12px;color:var(--muted);margin:0 0 28px}.breadcrumb a{color:var(--ink)}.detail-layout{display:grid;grid-template-columns:28% 1fr 28%;gap:30px;align-items:start}.detail-poster .poster{box-shadow:0 10px 25px #18335d20}.poster-caption{text-align:center;font-size:9px;letter-spacing:.2em;color:#8a96a7;margin:14px}.detail-main h1{font-size:30px;margin:16px 0 8px}.english-title{color:#8190a6;font-size:10px;letter-spacing:.22em}.info-list{margin:24px 0;padding:0}.info-list>div{display:flex;justify-content:space-between;gap:14px;margin:14px 0;font-size:12px}.info-list dt{color:var(--muted);flex-shrink:0}.info-list dd{margin:0;text-align:right;font-weight:500;overflow-wrap:anywhere}.detail-main .info-list>div{justify-content:flex-start}.detail-main .info-list dt{width:70px}.detail-main .info-list dd{text-align:left}.intro{border-top:1px solid var(--line);padding-top:25px;margin-top:28px}.intro h2{font-size:20px;line-height:1.6;word-break:keep-all;color:#294e91}.intro p{font-size:13px;line-height:1.9;color:var(--muted)}.notice-box{background:#f4f7fc;border:1px solid #e6ecf5;padding:17px;border-radius:10px;font-size:12px;color:#5d6d84;margin-top:26px;line-height:1.9}.notice-box strong{color:#344a69}.notice-box p{margin:7px 0 0}.booking-panel{padding:25px;position:sticky;top:24px}.booking-panel h2{font-size:19px;margin-bottom:23px}.booking-panel label{font-size:12px;margin-top:22px}.selection-meta{display:flex;justify-content:space-between;font-size:12px;margin:22px 0;padding-bottom:18px;border-bottom:1px solid var(--line)}.schedule-summary{background:#f1f6ff;border-radius:8px;padding:15px;margin-bottom:20px}.schedule-summary small{display:block;font-size:10px;color:var(--muted);margin-bottom:8px}.schedule-summary strong{font-size:12px;line-height:1.9}.booking-panel .fine-print{text-align:center;font-size:10px}.warning,.field-error{color:#a3430a;background:#fff5eb;border:1px solid #f4d4b9;border-radius:8px;padding:12px;font-size:12px;line-height:1.7}.field-error{margin:15px 0}.warning{margin-bottom:15px}
++.login-layout{display:grid;grid-template-columns:1.1fr 1fr;background:white;border:1px solid var(--line);border-radius:20px;overflow:hidden;min-height:590px;margin:25px auto;max-width:1100px}.login-visual{background:linear-gradient(180deg,#30214580,#44305f90),url('/static/images/november.png') 70% center/cover;color:#fff;padding:65px 45px;position:relative}.login-visual h1{font-size:38px;margin:28px 0}.accent-line{display:block;width:70px;height:5px;border-radius:5px;background:#b7a5e5;margin-top:20px}.login-visual p{font-size:14px;line-height:1.9;color:#e3dcf5}.visual-foot{position:absolute;bottom:45px;letter-spacing:.18em;font-size:10px;color:#e3dcf5}.login-form-wrap{padding:55px 50px}.login-form-wrap h2{font-size:27px;margin-bottom:12px}.login-form-wrap>.muted{font-size:13px}.password-wrap{position:relative}.password-wrap input{padding-right:60px}.password-wrap button{position:absolute;right:10px;top:8px;padding:7px;background:none;border:0;color:#687991;font-size:12px}.login-form-wrap .button{margin-top:26px}.demo-note{background:#f5f8fd;border-radius:9px;padding:15px;font-size:11px;line-height:1.9;color:#748097;margin-top:24px}.demo-note>span{color:var(--primary);margin-right:5px}.breadcrumb{display:flex;gap:12px;font-size:12px;color:var(--muted);margin:0 0 28px}.breadcrumb a{color:var(--ink)}.detail-layout{display:grid;grid-template-columns:28% 1fr 28%;gap:30px;align-items:start}.detail-poster .poster{box-shadow:0 10px 25px #18335d20}.poster-caption{text-align:center;font-size:9px;letter-spacing:.2em;color:#8a96a7;margin:14px}.detail-main h1{font-size:30px;margin:16px 0 8px}.english-title{color:#8190a6;font-size:10px;letter-spacing:.22em}.info-list{margin:24px 0;padding:0}.info-list>div{display:flex;justify-content:space-between;gap:14px;margin:14px 0;font-size:12px}.info-list dt{color:var(--muted);flex-shrink:0}.info-list dd{margin:0;text-align:right;font-weight:500;overflow-wrap:anywhere}.detail-main .info-list>div{justify-content:flex-start}.detail-main .info-list dt{width:70px}.detail-main .info-list dd{text-align:left}.intro{border-top:1px solid var(--line);padding-top:25px;margin-top:28px}.intro h2{font-size:20px;line-height:1.6;word-break:keep-all;color:#765caf}.intro p{font-size:13px;line-height:1.9;color:var(--muted)}.notice-box{background:#f4f7fc;border:1px solid #e6ecf5;padding:17px;border-radius:10px;font-size:12px;color:#5d6d84;margin-top:26px;line-height:1.9}.notice-box strong{color:#344a69}.notice-box p{margin:7px 0 0}.booking-panel{padding:25px;position:sticky;top:24px}.booking-panel h2{font-size:19px;margin-bottom:23px}.booking-panel label{font-size:12px;margin-top:22px}.selection-meta{display:flex;justify-content:space-between;font-size:12px;margin:22px 0;padding-bottom:18px;border-bottom:1px solid var(--line)}.schedule-summary{background:#f4f0fc;border-radius:8px;padding:15px;margin-bottom:20px}.schedule-summary small{display:block;font-size:10px;color:var(--muted);margin-bottom:8px}.schedule-summary strong{font-size:12px;line-height:1.9}.booking-panel .fine-print{text-align:center;font-size:10px}.warning,.field-error{color:#a3430a;background:#fff5eb;border:1px solid #f4d4b9;border-radius:8px;padding:12px;font-size:12px;line-height:1.7}.field-error{margin:15px 0}.warning{margin-bottom:15px}
+ /* Booking steps */
+-.progress{display:flex;list-style:none;padding:0;max-width:1000px;margin:5px auto 42px;gap:0;justify-content:space-between}.progress li{position:relative;display:flex;gap:9px;align-items:center;flex:1;font-size:12px;color:#7c889a}.progress li:after{content:'';height:1px;background:#dce4ee;flex:1;margin:0 16px}.progress li:last-child{flex:0 0 auto}.progress li:last-child:after{display:none}.progress span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1px solid #d5dfea;background:#fff;font-size:11px;flex-shrink:0}.progress b{white-space:nowrap;font-weight:500}.progress .active{color:var(--blue)}.progress .done{color:#425774}.progress .active span,.progress .done span{background:var(--blue);border-color:var(--blue);color:#fff}.progress .active span{box-shadow:0 0 0 5px #e8efff}.progress .done:after{background:#88aefb}.queue-layout{display:grid;grid-template-columns:1.25fr 1fr;padding:45px;gap:45px;align-items:center}.queue-main{text-align:center;padding:20px}.queue-main h1{margin:14px 0;font-size:31px}.queue-main>.muted{font-size:13px}.queue-stats{display:grid;grid-template-columns:1fr 1fr;background:#f1f6ff;padding:25px 10px;border-radius:15px;margin:32px 0 24px}.queue-stats>div{display:flex;flex-direction:column;justify-content:center;align-items:center}.queue-stats>div+div{border-left:1px solid #dbe5f8}.queue-stats span{font-size:12px;color:#5c7194}.queue-stats strong{color:var(--blue);font-size:65px;line-height:1.25;margin-top:10px;letter-spacing:-.07em}.queue-stats b{font-size:23px;color:var(--blue);margin:15px 0 5px}.queue-stats small{color:#8b99ac;font-size:10px}.queue-track{height:8px;background:#e7edf7;border-radius:10px;overflow:hidden}.queue-track>div{height:100%;width:5%;background:var(--blue);border-radius:10px;transition:width 1s}.connection{font-size:11px;color:var(--teal);margin:20px 0 28px}.connection span{color:var(--muted);margin-left:10px}.queue-show{border-left:1px solid var(--line);padding-left:35px;display:grid;grid-template-columns:44% 1fr;align-items:center;gap:22px}.queue-show h2{font-size:21px;margin:16px 0}.queue-show p{font-size:11px;color:var(--muted);margin:8px 0}.queue-show strong{font-size:16px;display:block;margin-top:17px}.under-note{font-size:11px;text-align:center;color:var(--muted);margin:25px auto;max-width:700px}.verify-card{max-width:580px;margin:auto;text-align:center;padding:40px 55px}.security-icon,.success-icon{width:65px;height:65px;border-radius:50%;background:#edf3ff;color:var(--blue);display:grid;place-items:center;font-size:33px;margin:0 auto 24px}.verify-card h1{font-size:27px}.verify-card>.muted{font-size:13px;line-height:1.9}.verify-card form{text-align:left;margin-top:28px}.captcha-image-wrap{background:#f2f6fc;border-radius:10px;padding:10px;text-align:center;border:1px solid #dee7f5}.captcha-image-wrap img{display:block;width:100%;max-width:300px;margin:auto;object-fit:contain}.captcha-image-wrap .text-button{font-size:11px}.verify-card .button{margin-top:24px}.cancel-link{margin-top:18px;color:var(--muted)}.selection-layout{display:grid;grid-template-columns:1fr 325px;gap:26px;align-items:start}.selection-main{padding:30px}.map-title{display:flex;align-items:center;justify-content:space-between}.map-title h2{font-size:20px;margin:0}.stage{max-width:480px;background:linear-gradient(100deg,#eaf0fc,#d9e6fb,#eaf0fc);border:1px solid #d3e1f7;border-radius:50% 50% 10px 10px/70% 70% 10px 10px;padding:18px;text-align:center;letter-spacing:.35em;font-size:15px;font-weight:700;color:#355d9c;margin:35px auto 20px}.stage small{display:block;letter-spacing:.1em;font-size:9px;font-weight:500;margin-top:3px}.seat-hint{text-align:center;color:var(--muted);font-size:10px;margin-bottom:22px}.seat-scroll{overflow-x:auto;padding:5px 8px 15px}.seat-map{min-width:365px;max-width:560px;margin:auto}.seat-row{display:grid;grid-template-columns:22px repeat(5,minmax(0,1fr)) 12px repeat(5,minmax(0,1fr));gap:8px;margin-bottom:9px;align-items:center;text-align:center}.seat-row b,.headings span{font-size:11px;font-weight:500;color:#637791}.seat-row .aisle{grid-column:8}.headings{margin-bottom:15px}.seat{width:100%;aspect-ratio:1.2;min-height:26px;border:1.5px solid #7c9cd2;border-radius:6px;background:#fff;color:white;display:grid;place-items:center;font-size:13px;transition:.15s}.seat:hover:not(:disabled){background:#eaf2ff;border-color:var(--blue);transform:translateY(-2px)}.seat[aria-pressed=true]{background:var(--blue);border-color:var(--blue)}.seat.sold{background:#e5eaf1;color:#7d8898;border:1px solid #dbe2eb;opacity:1}.seat-legend{display:flex;justify-content:center;gap:22px;border-top:1px solid var(--line);margin-top:22px;padding-top:22px;font-size:11px;color:#61738e}.seat-legend span{display:flex;gap:7px;align-items:center}.seat-legend i{display:inline-grid;place-items:center;width:17px;height:17px;border:1px solid #7c9cd2;border-radius:4px;font-style:normal;font-size:11px}.seat-legend .chosen{background:var(--blue);border-color:var(--blue);color:#fff}.seat-legend .sold{background:#e5eaf1;border-color:#dbe2eb;color:#7d8898}.inline-note{margin-top:24px;font-size:11px}.summary-show{display:grid;grid-template-columns:72px 1fr;gap:15px;align-items:center;padding-bottom:22px;border-bottom:1px solid var(--line)}.summary-show h3{font-size:15px;margin-bottom:8px}.summary-show p{font-size:10px;line-height:1.8;color:var(--muted);margin-bottom:5px}.total{display:flex;justify-content:space-between;gap:15px;align-items:center;padding-top:20px;border-top:1px solid var(--line);margin:20px 0}.total>span{font-size:13px;font-weight:600}.total strong{font-size:26px;color:var(--blue);letter-spacing:-.05em}.total small{font-size:14px;font-weight:500;margin-left:3px}.general-selection{display:grid;grid-template-columns:37% 1fr;gap:32px;align-items:center;min-height:390px}.general-selection h2{font-size:23px;margin:17px 0 10px}.general-selection .muted{font-size:12px}.stock{font-size:13px;color:var(--teal);margin:26px 0}.stock strong{font-size:20px;margin-left:10px}.quantity-label{font-size:11px;color:var(--muted)}.quantity-control{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f5f8ff;border:1px solid #dce5f5;border-radius:12px;padding:12px;max-width:275px}.quantity-control button{border:0;border-radius:8px;width:42px;height:42px;background:var(--blue);color:#fff;font-size:25px}.quantity-control output{font-size:35px;font-weight:700;margin-left:auto}.quantity-control span{margin-right:auto;font-size:18px}
++.progress{display:flex;list-style:none;padding:0;max-width:1000px;margin:5px auto 42px;gap:0;justify-content:space-between}.progress li{position:relative;display:flex;gap:9px;align-items:center;flex:1;font-size:12px;color:#7c889a}.progress li:after{content:'';height:1px;background:#dce4ee;flex:1;margin:0 16px}.progress li:last-child{flex:0 0 auto}.progress li:last-child:after{display:none}.progress span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1px solid #d5dfea;background:#fff;font-size:11px;flex-shrink:0}.progress b{white-space:nowrap;font-weight:500}.progress .active{color:var(--primary)}.progress .done{color:#5d4f8f}.progress .active span,.progress .done span{background:var(--primary);border-color:var(--primary);color:#fff}.progress .active span{box-shadow:0 0 0 5px #e9e1f8}.progress .done:after{background:#b7a5e5}.queue-layout{display:grid;grid-template-columns:1.25fr 1fr;padding:45px;gap:45px;align-items:center}.queue-main{text-align:center;padding:20px}.queue-main h1{margin:14px 0;font-size:31px}.queue-main>.muted{font-size:13px}.queue-stats{display:grid;grid-template-columns:1fr 1fr;background:#f4f0fc;padding:25px 10px;border-radius:15px;margin:32px 0 24px}.queue-stats>div{display:flex;flex-direction:column;justify-content:center;align-items:center}.queue-stats>div+div{border-left:1px solid #e3dcf5}.queue-stats span{font-size:12px;color:#756b88}.queue-stats strong{color:var(--primary);font-size:65px;line-height:1.25;margin-top:10px;letter-spacing:-.07em}.queue-stats b{font-size:23px;color:var(--primary);margin:15px 0 5px}.queue-stats small{color:#8b99ac;font-size:10px}.queue-track{height:8px;background:#e9e1f8;border-radius:10px;overflow:hidden}.queue-track>div{height:100%;width:5%;background:var(--primary);border-radius:10px;transition:width 1s}.connection{font-size:11px;color:var(--teal);margin:20px 0 28px}.connection span{color:var(--muted);margin-left:10px}.queue-show{border-left:1px solid var(--line);padding-left:35px;display:grid;grid-template-columns:44% 1fr;align-items:center;gap:22px}.queue-show h2{font-size:21px;margin:16px 0}.queue-show p{font-size:11px;color:var(--muted);margin:8px 0}.queue-show strong{font-size:16px;display:block;margin-top:17px}.under-note{font-size:11px;text-align:center;color:var(--muted);margin:25px auto;max-width:700px}.verify-card{max-width:580px;margin:auto;text-align:center;padding:40px 55px}.security-icon,.success-icon{width:65px;height:65px;border-radius:50%;background:#f0eafb;color:var(--primary);display:grid;place-items:center;font-size:33px;margin:0 auto 24px}.verify-card h1{font-size:27px}.verify-card>.muted{font-size:13px;line-height:1.9}.verify-card form{text-align:left;margin-top:28px}.captcha-image-wrap{background:#f4f0fc;border-radius:10px;padding:10px;text-align:center;border:1px solid #e3dcf5}.captcha-image-wrap img{display:block;width:100%;max-width:300px;margin:auto;object-fit:contain}.captcha-image-wrap .text-button{font-size:11px}.verify-card .button{margin-top:24px}.cancel-link{margin-top:18px;color:var(--muted)}.selection-layout{display:grid;grid-template-columns:1fr 325px;gap:26px;align-items:start}.selection-main{padding:30px}.map-title{display:flex;align-items:center;justify-content:space-between}.map-title h2{font-size:20px;margin:0}.stage{max-width:480px;background:linear-gradient(100deg,#f0eafb,#e3dcf5,#f0eafb);border:1px solid #e3dcf5;border-radius:50% 50% 10px 10px/70% 70% 10px 10px;padding:18px;text-align:center;letter-spacing:.35em;font-size:15px;font-weight:700;color:#5d4f8f;margin:35px auto 20px}.stage small{display:block;letter-spacing:.1em;font-size:9px;font-weight:500;margin-top:3px}.seat-hint{text-align:center;color:var(--muted);font-size:10px;margin-bottom:22px}.seat-scroll{overflow-x:auto;padding:5px 8px 15px}.seat-map{min-width:365px;max-width:560px;margin:auto}.seat-row{display:grid;grid-template-columns:22px repeat(5,minmax(0,1fr)) 12px repeat(5,minmax(0,1fr));gap:8px;margin-bottom:9px;align-items:center;text-align:center}.seat-row b,.headings span{font-size:11px;font-weight:500;color:#637791}.seat-row .aisle{grid-column:8}.headings{margin-bottom:15px}.seat{width:100%;aspect-ratio:1.2;min-height:26px;border:1.5px solid #9d8bd2;border-radius:6px;background:#fff;color:white;display:grid;place-items:center;font-size:13px;transition:.15s}.seat:hover:not(:disabled){background:#f0eafb;border-color:var(--primary);transform:translateY(-2px)}.seat[aria-pressed=true]{background:var(--primary);border-color:var(--primary)}.seat.sold{background:#e5eaf1;color:#7d8898;border:1px solid #dbe2eb;opacity:1}.seat-legend{display:flex;justify-content:center;gap:22px;border-top:1px solid var(--line);margin-top:22px;padding-top:22px;font-size:11px;color:#61738e}.seat-legend span{display:flex;gap:7px;align-items:center}.seat-legend i{display:inline-grid;place-items:center;width:17px;height:17px;border:1px solid #9d8bd2;border-radius:4px;font-style:normal;font-size:11px}.seat-legend .chosen{background:var(--primary);border-color:var(--primary);color:#fff}.seat-legend .sold{background:#e5eaf1;border-color:#dbe2eb;color:#7d8898}.inline-note{margin-top:24px;font-size:11px}.summary-show{display:grid;grid-template-columns:72px 1fr;gap:15px;align-items:center;padding-bottom:22px;border-bottom:1px solid var(--line)}.summary-show h3{font-size:15px;margin-bottom:8px}.summary-show p{font-size:10px;line-height:1.8;color:var(--muted);margin-bottom:5px}.total{display:flex;justify-content:space-between;gap:15px;align-items:center;padding-top:20px;border-top:1px solid var(--line);margin:20px 0}.total>span{font-size:13px;font-weight:600}.total strong{font-size:26px;color:var(--primary);letter-spacing:-.05em}.total small{font-size:14px;font-weight:500;margin-left:3px}.general-selection{display:grid;grid-template-columns:37% 1fr;gap:32px;align-items:center;min-height:390px}.general-selection h2{font-size:23px;margin:17px 0 10px}.general-selection .muted{font-size:12px}.stock{font-size:13px;color:var(--teal);margin:26px 0}.stock strong{font-size:20px;margin-left:10px}.quantity-label{font-size:11px;color:var(--muted)}.quantity-control{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f4f0fc;border:1px solid #e3dcf5;border-radius:12px;padding:12px;max-width:275px}.quantity-control button{border:0;border-radius:8px;width:42px;height:42px;background:var(--primary);color:#fff;font-size:25px}.quantity-control output{font-size:35px;font-weight:700;margin-left:auto}.quantity-control span{margin-right:auto;font-size:18px}
+ /* Confirmation and history */
+-.completion{max-width:840px;margin:0 auto;text-align:center}.success-icon{background:var(--teal);color:#fff;box-shadow:0 0 0 10px #e8f6f3;margin:24px auto 32px;font-size:36px}.completion h1{font-size:34px;margin-bottom:10px}.completion>.muted{font-size:14px;margin-bottom:35px}.ticket-card{display:grid;grid-template-columns:30% 1fr;gap:34px;text-align:left;padding:32px;border:1px solid #d1dfec;border-radius:20px;background:#fff;box-shadow:0 12px 40px #223d5c0a;position:relative}.ticket-poster{border-right:1px dashed #d7e0eb;padding-right:28px;display:flex;align-items:center}.ticket-info h2{font-size:26px;margin:13px 0 6px}.status-badge{display:inline-flex;color:#05786e;background:#e8f6f3;border-radius:20px;padding:4px 10px;font-size:10px;font-weight:700}.booking-number{font-size:10px;color:#7e8c9f;letter-spacing:.05em;margin:8px 0}.ticket-info .info-list{margin:18px 0}.ticket-info .info-list>div{font-size:12px;margin:11px 0}.ticket-info .total{margin-bottom:0}.ticket-info .total strong{color:var(--teal)}.completion-actions{display:flex;gap:14px;justify-content:center;margin:28px auto 20px;max-width:550px}.completion-actions .button{flex:1}.history-heading{margin:20px 0 35px}.history-heading h1{font-size:34px}.history-list{display:grid;gap:20px;max-width:1050px}.history-card{display:grid;grid-template-columns:140px 1fr auto;gap:28px;padding:25px}.history-card>.poster{max-height:230px}.history-content h2{font-size:24px;margin:14px 0 12px}.history-content>.booking-number{margin-left:12px}.history-content>p{font-size:12px;margin:8px 0}.history-amount{display:flex;flex-direction:column;justify-content:center;align-items:flex-end;border-left:1px solid var(--line);padding-left:28px}.history-amount small{font-size:12px;color:var(--muted)}.history-amount strong{font-size:22px;color:var(--blue);white-space:nowrap;margin-top:5px}.booking-details{border-top:1px solid var(--line);margin-top:20px}.booking-details summary{cursor:pointer;font-size:11px;color:var(--blue);padding:13px 0;list-style:none;display:flex;justify-content:space-between}.booking-details summary span{margin-left:20px}.booking-details .info-list{margin:5px 0}.booking-details .info-list>div{font-size:11px}.dev-panel{max-width:1248px;margin:0 auto 25px;padding:0 15px;font-size:11px;color:#65738a}.dev-panel>details{border:1px dashed #cbd7e7;padding:12px 16px;border-radius:10px}.dev-panel summary{cursor:pointer;min-height:26px}.dev-panel p{margin:7px 0}.dev-actions{display:flex;flex-wrap:wrap;gap:8px}.dev-actions button{border:1px solid #d7dfeb;border-radius:6px;padding:8px 12px;font-size:11px;background:#fff;color:#4b607b;min-height:36px}.dev-panel pre{white-space:pre-wrap;overflow:auto;max-height:300px;background:#142237;color:#d6e5fc;padding:15px;font-size:10px;border-radius:8px}
++.completion{max-width:840px;margin:0 auto;text-align:center}.success-icon{background:var(--teal);color:#fff;box-shadow:0 0 0 10px #e8f6f3;margin:24px auto 32px;font-size:36px}.completion h1{font-size:34px;margin-bottom:10px}.completion>.muted{font-size:14px;margin-bottom:35px}.ticket-card{display:grid;grid-template-columns:30% 1fr;gap:34px;text-align:left;padding:32px;border:1px solid #d1dfec;border-radius:20px;background:#fff;box-shadow:0 12px 40px #223d5c0a;position:relative}.ticket-poster{border-right:1px dashed #d7e0eb;padding-right:28px;display:flex;align-items:center}.ticket-info h2{font-size:26px;margin:13px 0 6px}.status-badge{display:inline-flex;color:#05786e;background:#e8f6f3;border-radius:20px;padding:4px 10px;font-size:10px;font-weight:700}.booking-number{font-size:10px;color:#7e8c9f;letter-spacing:.05em;margin:8px 0}.ticket-info .info-list{margin:18px 0}.ticket-info .info-list>div{font-size:12px;margin:11px 0}.ticket-info .total{margin-bottom:0}.ticket-info .total strong{color:var(--teal)}.completion-actions{display:flex;gap:14px;justify-content:center;margin:28px auto 20px;max-width:550px}.completion-actions .button{flex:1}.history-heading{margin:20px 0 35px}.history-heading h1{font-size:34px}.history-list{display:grid;gap:20px;max-width:1050px}.history-card{display:grid;grid-template-columns:140px 1fr auto;gap:28px;padding:25px}.history-card>.poster{max-height:230px}.history-content h2{font-size:24px;margin:14px 0 12px}.history-content>.booking-number{margin-left:12px}.history-content>p{font-size:12px;margin:8px 0}.history-amount{display:flex;flex-direction:column;justify-content:center;align-items:flex-end;border-left:1px solid var(--line);padding-left:28px}.history-amount small{font-size:12px;color:var(--muted)}.history-amount strong{font-size:22px;color:var(--primary);white-space:nowrap;margin-top:5px}.booking-details{border-top:1px solid var(--line);margin-top:20px}.booking-details summary{cursor:pointer;font-size:11px;color:var(--primary);padding:13px 0;list-style:none;display:flex;justify-content:space-between}.booking-details summary span{margin-left:20px}.booking-details .info-list{margin:5px 0}.booking-details .info-list>div{font-size:11px}.dev-panel{max-width:1248px;margin:0 auto 25px;padding:0 15px;font-size:11px;color:#65738a}.dev-panel>details{border:1px dashed #cbd7e7;padding:12px 16px;border-radius:10px}.dev-panel summary{cursor:pointer;min-height:26px}.dev-panel p{margin:7px 0}.dev-actions{display:flex;flex-wrap:wrap;gap:8px}.dev-actions button{border:1px solid #d7dfeb;border-radius:6px;padding:8px 12px;font-size:11px;background:#fff;color:#4b607b;min-height:36px}.dev-panel pre{white-space:pre-wrap;overflow:auto;max-height:300px;background:#142237;color:#e3dcf5;padding:15px;font-size:10px;border-radius:8px}
+ @media(min-width:1500px){.container{padding-top:45px}.hero{min-height:390px}.hero h1{font-size:45px}}
+ @media(max-width:1100px){.header-inner{gap:35px}.detail-layout{grid-template-columns:29% 1fr;gap:25px}.detail-layout>.booking-panel{position:static;grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px 25px}.detail-layout>.booking-panel h2{grid-column:1/-1}.detail-layout>.booking-panel label{margin:0}.detail-layout>.booking-panel select{grid-row:3}.detail-layout>.booking-panel .fine-print{grid-column:1/-1}.detail-layout>.booking-panel .selection-meta{grid-column:1/-1;margin:10px 0}.detail-layout>.booking-panel .schedule-summary{margin:0}.detail-layout>.booking-panel .button{align-self:center}.detail-layout>.booking-panel #countdown{grid-column:1/-1}.selection-layout{grid-template-columns:1fr 290px;gap:18px}.selection-main{padding:22px}.booking-panel{padding:22px}.queue-layout{padding:28px;gap:20px}.queue-show{grid-template-columns:1fr;padding-left:25px;text-align:center}.queue-show>.poster{max-width:160px;margin:auto}.queue-show h2{margin:12px 0}.concert-info{padding:22px 18px}.concert-info h3{font-size:19px}.general-selection{grid-template-columns:1fr}.general-selection>.poster{max-width:180px;display:none}.history-card{grid-template-columns:120px 1fr auto;gap:20px}}
+ @media(max-width:760px){body{font-size:14px}.header-inner{height:76px;padding:0 20px;gap:20px;flex-wrap:wrap;align-content:center;justify-content:space-between}.brand{font-size:21px;gap:10px}.brand-mark{width:33px;height:34px;font-size:22px}.brand small{font-size:7px}.site-header nav{gap:18px;font-size:12px;align-self:center;height:76px}.account{width:100%;display:none}.container{padding:24px 20px 45px}.hero{min-height:335px;border-radius:15px;background-position:65% center}.hero:before{background:linear-gradient(90deg,#091a32db,#0e234880)}.hero-content{width:100%;padding:30px 24px}.hero h1{font-size:33px}.hero-content .eyebrow{font-size:8px}.hero p{font-size:11px}.search-form{margin-top:25px}.search-form input{font-size:11px;padding-left:8px}.search-form>span{margin-left:6px}.search-form button{min-width:38px;height:38px}.hero-counter{font-size:9px;right:23px;bottom:15px}.genre-list{flex-wrap:nowrap;overflow:auto;gap:7px;margin:21px 0 28px;padding:2px 1px 7px}.chip{white-space:nowrap;padding:8px 18px;font-size:12px}.section-heading h1{font-size:24px}.section-heading h2{font-size:23px}.eyebrow{font-size:9px}.count{font-size:10px}.concert-grid{grid-template-columns:1fr;gap:18px}.concert-card{grid-template-columns:41% 1fr}.poster-link{min-height:240px}.concert-info{padding:22px 20px}.concert-info h3{font-size:20px}.concert-info p{font-size:11px}.card-bottom strong{font-size:21px}.discovery-note{margin-top:25px;padding:18px;gap:14px}.discovery-note>.tag{display:none}.discovery-note strong{font-size:12px}.discovery-note p{font-size:10px}.note-icon{font-size:26px}.site-footer{padding:25px 20px}.site-footer>div span{display:none}.login-layout{grid-template-columns:1fr;margin:0;border-radius:15px}.login-visual{padding:30px;min-height:240px;background-position:65% center}.login-visual h1{font-size:30px;margin:15px 0}.login-visual p{font-size:11px;margin-bottom:0}.visual-foot{display:none}.accent-line{height:3px;margin-top:12px}.login-form-wrap{padding:30px 25px}.login-form-wrap h2{font-size:24px}.detail-layout{grid-template-columns:1fr}.detail-poster{max-width:280px;width:75%;margin:auto}.detail-main h1{font-size:28px}.detail-main .info-list>div{font-size:12px}.detail-layout>.booking-panel{display:block}.detail-layout>.booking-panel label{margin:18px 0 8px}.detail-layout>.booking-panel .selection-meta{margin:20px 0}.detail-layout>.booking-panel .schedule-summary{margin-bottom:20px}.detail-layout>.booking-panel #countdown{margin-top:15px}.breadcrumb{font-size:11px;margin-bottom:22px}.progress{margin:5px auto 32px}.progress li{flex-direction:column;align-items:center;gap:9px;font-size:9px;flex:1!important;text-align:center}.progress li:after{position:absolute;top:12px;left:65%;right:-35%;margin:0}.progress b{font-size:9px;white-space:normal;word-break:keep-all}.progress span{width:25px;height:25px;font-size:10px}.queue-layout{grid-template-columns:1fr;padding:22px;gap:25px}.queue-main{padding:10px 0}.queue-main h1{font-size:27px}.queue-main>.muted{font-size:11px}.queue-stats{margin:25px 0 20px;padding:20px 5px}.queue-stats strong{font-size:60px}.queue-stats b{font-size:22px}.queue-stats span{font-size:11px}.queue-show{border-left:0;border-top:1px solid var(--line);padding:22px 0 0;text-align:left;grid-template-columns:80px 1fr;gap:18px}.queue-show h2{font-size:18px;margin:7px 0}.queue-show p{font-size:10px;margin:3px 0}.queue-show strong{font-size:13px;margin-top:6px}.queue-show .category{font-size:9px;padding:2px 6px}.connection{font-size:10px}.connection span{display:block;margin:8px 0 0}.under-note{font-size:10px}.verify-card{padding:30px 23px}.verify-card h1{font-size:24px}.verify-card>.muted{font-size:12px}.selection-layout{grid-template-columns:1fr;gap:20px}.selection-main{padding:20px 14px}.selection-layout .booking-panel{position:static;padding:22px}.selection-layout .summary-show{grid-template-columns:65px 1fr}.selection-layout .section-heading{gap:10px}.section-heading>.text-button{font-size:10px;flex-shrink:0}.section-heading .muted{font-size:11px}.map-title{padding:0 8px}.map-title h2{font-size:17px}.stage{margin:25px auto 18px;max-width:290px;font-size:12px}.seat-scroll{margin:0 -4px;padding:4px 0 12px}.seat-map{min-width:345px}.seat-row{gap:6px;grid-template-columns:17px repeat(5,minmax(0,1fr)) 7px repeat(5,minmax(0,1fr));margin-bottom:7px}.seat-row b,.headings span{font-size:9px}.seat{border-radius:4px;min-height:24px;aspect-ratio:1}.seat-legend{gap:15px;font-size:10px}.seat-hint{font-size:9px}.inline-note{font-size:10px;padding:12px}.selection-summary .confirm-bar{position:sticky;bottom:0;background:white;z-index:20;padding:10px 0}.total strong{font-size:26px}.general-selection{min-height:320px;padding:10px 8px}.general-selection>.poster{display:block;max-width:150px;margin:auto;display:none}.general-selection h2{font-size:24px}.quantity-control{max-width:100%}.completion h1{font-size:28px}.completion>.muted{font-size:12px}.success-icon{margin-top:15px;width:58px;height:58px;font-size:32px}.ticket-card{padding:23px;grid-template-columns:1fr;gap:22px;border-radius:16px}.ticket-poster{border-right:0;border-bottom:1px dashed #d7e0eb;padding:0 0 22px;justify-content:center}.ticket-poster>.poster{max-width:160px}.ticket-info h2{font-size:24px}.ticket-info .info-list>div{font-size:11px}.ticket-info .total strong{font-size:25px}.completion-actions{flex-direction:column;margin-top:23px;gap:10px}.history-heading{margin:6px 0 25px}.history-heading h1{font-size:28px}.history-card{grid-template-columns:85px 1fr;padding:18px;gap:18px}.history-content h2{font-size:18px;margin:10px 0}.history-content>.booking-number{display:block;margin:7px 0;font-size:8px}.history-content>p{font-size:10px}.history-card>.poster{align-self:start}.history-amount{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);padding:14px 0 0;flex-direction:row;justify-content:space-between;align-items:center}.history-amount strong{font-size:22px;margin:0}.booking-details .info-list>div{font-size:10px}.notification{top:85px;flex-wrap:wrap;font-size:12px;padding:15px 40px 15px 18px}.empty-state{padding:45px 20px}.empty-state h2{font-size:20px}.empty-state p{font-size:12px}.dev-panel{padding:0 20px}.site-footer small{font-size:9px}}
+@@ -17,7 +17,7 @@
+ .login-links{display:flex;justify-content:center;align-items:center;margin:0 0 30px;color:#748097;font-size:12px}
+ .login-links a{padding:0 14px}
+ .login-links a+a{border-left:1px solid #d8e0eb}
+-.login-links a:hover{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
++.login-links a:hover{color:var(--primary);text-decoration:underline;text-underline-offset:3px}
+ .signup-note{margin:18px 0 0;color:#748097;font-size:11px;line-height:1.7}
+ 
+ 
+@@ -41,11 +41,11 @@ body[data-screen="shows"] .container{padding-top:10px}
+ body[data-screen="shows"] .shows-search-row{display:flex;justify-content:center;margin:0 auto 10px;padding:0 8px}
+ body[data-screen="shows"] . .search-form{width:min(760px,100%);max-width:none;margin:0}
+ body[data-screen="shows"] .site-header{background:#fefdfc;border-color:#eeeaf3}
+-body[data-screen="shows"] .brand-mark{background:linear-gradient(145deg,#cfc2ef,#9d8bd2);color:#5d4f8f;border-radius:15px;box-shadow:5px 5px 0 #e3dcf5}
+-body[data-screen="shows"] .brand-mark span{background:#8873c4;border-color:#fff}
++.site-header .brand-mark{background:linear-gradient(145deg,#cfc2ef,#9d8bd2);color:#5d4f8f;border-radius:15px;box-shadow:5px 5px 0 #e3dcf5}
++.site-header .brand-mark span{background:#8873c4;border-color:#fff}
+ body[data-screen="shows"] .site-header nav a[aria-current]{color:#8068bb}
+ body[data-screen="shows"] .site-header nav a[aria-current]:after{background:#9078c9;height:4px;border-radius:999px}
+-body[data-screen="shows"] .hero{background:#f2effa url('/static/images/hero.png') center/cover no-repeat;border:1px solid #e4def2;border-radius:30px;color:#413957;box-shadow:0 16px 36px #a798c51a}
++body[data-screen="shows"] .hero{background:#f2effa;border:1px solid #e4def2;border-radius:30px;color:#413957;box-shadow:0 16px 36px #a798c51a}
+ body[data-screen="shows"] .hero:before{background:linear-gradient(90deg,#fffdfdF2 0%,#f8f5ffe8 45%,#eee8fa77 100%)}
+ body[data-screen="shows"] .hero:after{content:'';position:absolute;inset:18px 18px auto auto;width:170px;height:80px;border-radius:50%;background:#fff9;filter:blur(22px);transform:rotate(-18deg);pointer-events:none}
+ body[data-screen="shows"] .hero-content{padding:46px 52px}
+@@ -71,24 +71,22 @@ body[data-screen="shows"] .chip.selected{background:linear-gradient(180deg,#b7a5
+ body[data-screen="shows"] .concert-card{position:relative;background:linear-gradient(145deg,#fff 0%,#fff 55%,#fbf8ff 100%);border-color:#ece7f0;border-radius:26px;box-shadow:0 12px 30px #8e829b24,inset 0 2px 0 #fff}
+ body[data-screen="shows"] .concert-card:after{content:'';position:absolute;top:10px;left:13%;width:45%;height:14px;border-radius:999px;background:#fff9;filter:blur(6px);pointer-events:none}
+ body[data-screen="shows"] .concert-card:hover{box-shadow:0 17px 36px #8e829b25,inset 0 1px 0 #fff}
+-body[data-screen="shows"] .poster-tag{border-radius:999px;background:#f0eafb;color:#725aa8}
++body[data-screen="shows"] .seating-tag{border-radius:999px;background:#f0eafb;color:#725aa8}
+ body[data-screen="shows"] .category{border-radius:999px;background:#e9e1f8;color:#765cac}
+ body[data-screen="shows"] .card-bottom strong{color:#735db2}
+ body[data-screen="shows"] .round-arrow{border:0;background:linear-gradient(145deg,#f0eaff,#cbbbe9);color:#6e58aa;border-radius:50%;box-shadow:inset 0 3px 0 #fff,0 6px 12px #8d78c933}
+-body[data-screen="shows"] .discovery-note{background:linear-gradient(105deg,#f6f1ff,#fff);border-color:#e5def1;border-radius:22px;box-shadow:inset 7px 0 0 #cdebdD,inset 0 2px 0 #fff,0 8px 20px #9e8db72a}
++body[data-screen="shows"] .discovery-note{background:linear-gradient(105deg,#f6f1ff,#fff);border-color:#e5def1;border-radius:22px;box-shadow:inset 7px 0 0 #e3dcf5,inset 0 2px 0 #fff,0 8px 20px #9e8db72a}
+ body[data-screen="shows"] .note-icon{color:#8b73c5}
+-body[data-screen="shows"] .discovery-note>.tag{background:#dff2e9;color:#5a927b;border-radius:999px}
++body[data-screen="shows"] .discovery-note>.tag{background:#f0eafb;color:#765caf;border-radius:999px}
+ @media(max-width:760px){body[data-screen="shows"] .container{padding-top:10px}body[data-screen="shows"] .shows-search-row{margin-bottom:10px;padding:0}.shows-search-row .search-form{width:100%}}
+ 
+ /* Keep the login page chrome aligned with the public landing page. */
+ body[data-screen="login"]{background:#fefdfc}
+ body[data-screen="login"] .site-header{background:#fefdfc;border-color:#eeeaf3}
+-body[data-screen="login"] .brand-mark{background:linear-gradient(145deg,#cfc2ef,#9d8bd2);color:#5d4f8f;border-radius:15px;box-shadow:5px 5px 0 #e3dcf5}
+-body[data-screen="login"] .brand-mark span{background:#8873c4;border-color:#fff}
+ body[data-screen="login"] .site-header nav a:first-child{color:#8068bb}
+ body[data-screen="login"] .site-header nav a:first-child:after{background:#9078c9;height:4px;border-radius:999px}
+ body[data-screen="login"] .container{padding-top:10px}
+-body[data-screen="shows"] .featured-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;align-items:stretch}body[data-screen="shows"] .hero{aspect-ratio:4/3;min-height:0;background-image:var(--hero-image),url('/static/images/hero.png');background-position:center;background-size:cover}
++body[data-screen="shows"] .featured-layout{position:relative;isolation:isolate;width:100%;height:420px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0;align-items:stretch}body[data-screen="shows"] .hero{aspect-ratio:4/3;min-height:0;background-image:var(--hero-image,none);background-position:center;background-size:cover}
+ body[data-screen="shows"] .hero-show-detail{margin-top:22px;display:grid;gap:5px;max-width:430px;padding:14px 16px;border-radius:12px;background:linear-gradient(90deg,#0d173bd1,#0d173b72,transparent);color:#fff;text-shadow:0 2px 5px #07112dcc}
+ body[data-screen="shows"] .hero-content{position:relative}
+ body[data-screen="shows"] .hero-show-detail{position:static;width:auto;margin-top:22px;transform:none}
+@@ -98,29 +96,24 @@ body[data-screen="shows"] .hero-show-detail{width:100%;max-width:none}
+ body[data-screen="shows"] .hero-show-detail strong{font-size:20px;color:#fff}
+ body[data-screen="shows"] .hero-show-detail span{font-size:11px;color:#f5f7ff}
+ body[data-screen="shows"] .hero-show-detail p{margin:0;font-size:11px;color:#fff}
+-body[data-screen="shows"] .featured-shows{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;border:1px solid #e7e0ef;border-radius:24px;background:linear-gradient(180deg,#fff,#faf8ff);overflow:auto}
+-body[data-screen="shows"] .featured-show-card{position:relative;display:flex;flex:1 1 0;min-height:0;align-items:flex-end;gap:10px;padding:0;overflow:hidden;border:1px solid #e7e0ef;border-radius:16px;background:linear-gradient(180deg,transparent 35%,#121a35d9 100%),var(--card-image) center/cover no-repeat;transition:.2s}
+-body[data-screen="shows"] .featured-show-card span{position:relative;z-index:1;width:100%;padding:12px 13px;color:#fff;font-size:12px;font-weight:800;text-shadow:0 1px 4px #10182b}.featured-show-card:hover,.featured-show-card.is-active{border-color:#9078c9;box-shadow:0 8px 18px #8d78c933;transform:translateY(-2px)}
+-@media(max-width:760px){body[data-screen="shows"] .featured-layout{grid-template-columns:1fr;gap:14px}body[data-screen="shows"] .featured-layout .hero{aspect-ratio:4/3}body[data-screen="shows"] .featured-shows{display:grid;grid-template-columns:repeat(5,150px);overflow:auto;margin:0 0 28px;padding:2px 1px 8px;background:transparent;border:0}.featured-show-card{min-height:68px}}
++body[data-screen="shows"] .featured-shows{grid-column:2;display:flex;flex-direction:column;gap:0;margin:0;padding:0;border:1px solid #e7e0ef;border-radius:24px;background:linear-gradient(180deg,#fff,#faf8ff);overflow:visible}
++body[data-screen="shows"] .featured-show-card{position:static;transform:none;display:flex;flex:1 1 0;min-height:0;align-items:flex-end;gap:10px;padding:0;overflow:hidden;border:1px solid #e7e0ef;border-radius:16px;background:linear-gradient(100deg,#fffdfde8 0%,#fffdfd9c 38%,#fffdfd18 78%),var(--card-image) center/cover no-repeat;transition:.2s}
++body[data-screen="shows"] .featured-show-card span{position:relative;z-index:1;overflow:hidden;border-radius:16px;width:100%;padding:12px 13px;color:#44385f;font-size:12px;font-weight:800;text-shadow:0 1px 2px #fff}.featured-show-card:hover,.featured-show-card.is-active{border-color:#9078c9;box-shadow:0 8px 18px #8d78c933}
++@media(max-width:760px){body[data-screen="shows"] .featured-layout{height:auto;grid-template-columns:1fr;gap:14px}body[data-screen="shows"] .featured-layout .hero{height:auto;aspect-ratio:4/3}body[data-screen="shows"] .featured-shows{grid-column:auto;display:grid;grid-template-columns:repeat(5,150px);overflow:auto;margin:0 0 28px;padding:2px 1px 8px;background:transparent;border:0}body[data-screen="shows"] .featured-show-card{position:relative;min-height:68px}}
+ 
+ /* Keep the hero image crisp; move the soft white wash to the recommendation cards. */
+ body[data-screen="shows"] .hero:before{content:'';position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#111b38b8 0%,#111b3850 42%,transparent 76%);pointer-events:none}
+ body[data-screen="shows"] .hero-content{text-shadow:0 2px 10px #17203a66}
+ body[data-screen="shows"] .hero h1,body[data-screen="shows"] .hero p{color:#fff}
+ body[data-screen="shows"] .hero p{opacity:.9}
+-body[data-screen="shows"] .featured-show-card{background:linear-gradient(100deg,#fffdfde8 0%,#fffdfd9c 38%,#fffdfd18 78%),var(--card-image) center/cover no-repeat}
+-body[data-screen="shows"] .featured-show-card span{color:#44385f;text-shadow:0 1px 2px #fff}
+ 
+ /* Preserve the complete artwork; use solid color for any aspect-ratio remainder. */
+ body[data-screen="shows"] .hero{background-color:#101b38;background-image:none;isolation:isolate}
+-body[data-screen="shows"] .hero{background-color:#fff}
+-body[data-screen="shows"] .hero-blur{position:absolute;inset:-18px;z-index:0;background-image:var(--hero-image);background-position:center;background-size:cover;background-repeat:no-repeat;filter:blur(10px);transform:scale(1.06);opacity:.88;pointer-events:none}
+-body[data-screen="shows"] .hero-art{position:absolute;inset:0;z-index:1;background-image:var(--hero-image);background-position:center;background-size:contain;background-repeat:no-repeat;filter:blur(.8px);pointer-events:none;-webkit-mask-image:radial-gradient(ellipse at center,#000 34%,#000d 68%,transparent 100%);mask-image:radial-gradient(ellipse at center,#000 34%,#000d 68%,transparent 100%)}
++body[data-screen="shows"] .hero{background:linear-gradient(120deg,#302145,#5d4f8f 60%,#9d8bd2)}
++body[data-screen="shows"] .hero-blur{position:absolute;inset:-18px;z-index:0;background-image:var(--hero-image,none);background-position:center;background-size:cover;background-repeat:no-repeat;filter:blur(10px);transform:scale(1.06);opacity:.88;pointer-events:none}
++body[data-screen="shows"] .hero-art{position:absolute;inset:0;z-index:1;background-image:var(--hero-image,none);background-position:center;background-size:contain;background-repeat:no-repeat;filter:blur(.8px);pointer-events:none;-webkit-mask-image:radial-gradient(ellipse at center,#000 34%,#000d 68%,transparent 100%);mask-image:radial-gradient(ellipse at center,#000 34%,#000d 68%,transparent 100%)}
+ body[data-screen="shows"] .hero:after{display:none}
+ body[data-screen="shows"] .hero-content,body[data-screen="shows"] .hero-counter{position:relative;z-index:3}
+-@media(min-width:761px){body[data-screen="shows"] .featured-layout{gap:0}}
+-@media(min-width:761px){body[data-screen="shows"] .featured-layout{width:100%;height:420px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0}.featured-layout .hero{width:100%;height:100%;min-width:0;aspect-ratio:auto}}
+-@media(max-width:760px){body[data-screen="shows"] .featured-layout{height:auto;aspect-ratio:auto}.featured-layout .hero{height:auto;aspect-ratio:4/3}}
+ body[data-screen="shows"] .shows-account-links{display:flex;align-items:center;gap:0;white-space:nowrap;color:#44385f;font-size:15px;font-weight:700}
+ body[data-screen="shows"] .shows-account-links a{padding:0 14px}
+ body[data-screen="shows"] .shows-account-links a+a{border-left:1px solid #cfc7e2}
+@@ -128,8 +121,40 @@ body[data-screen="shows"] .shows-account-links a:hover{color:#8068bb;text-decora
+ @media(min-width:761px){body[data-screen="shows"] .shows-search-row{display:flex;justify-content:space-between;align-items:center;gap:24px;padding-right:20px}.shows-search-row .search-form{width:calc(100% - 300px);max-width:none;margin:10px 16px 10px 0;padding:4px;border-radius:999px}.shows-search-row .search-form input{min-height:30px;padding:5px 10px;font-size:12px}.shows-search-row .search-form>span{font-size:22px;margin-left:8px}.shows-search-row .search-form button{min-width:34px;height:32px;font-size:18px}}
+ @media(min-width:761px){body[data-screen="shows"] .shows-search-row{padding-left:0}}
+ @media(max-width:760px){body[data-screen="shows"] .shows-search-row{gap:12px}.shows-account-links{gap:10px!important;font-size:11px!important}}
+-@media(min-width:761px){body[data-screen="shows"] .featured-layout{width:100%;height:420px;aspect-ratio:auto;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0}body[data-screen="shows"] .featured-layout .hero{width:100%;height:100%;aspect-ratio:auto;min-width:0}}
++@media(min-width:761px){body[data-screen="shows"] .featured-layout .hero{width:100%;height:100%;aspect-ratio:auto;min-width:0}}
+ body[data-screen="shows"] .hero-content{width:100%;min-width:0;max-width:100%;overflow:hidden}
+ body[data-screen="shows"] .hero-show-detail{box-sizing:border-box;width:100%;max-width:100%;min-width:0;overflow:hidden}
+ body[data-screen="shows"] .hero-show-detail span,body[data-screen="shows"] .hero-show-detail p{max-width:100%;overflow-wrap:anywhere;word-break:keep-all}
+-body[data-screen="shows"] .featured-shows{gap:0}
++/* The expanded artwork belongs to the selected recommendation link. */
++.featured-card-trigger{display:flex;align-items:flex-end;width:100%;height:100%;min-width:0;padding:0;border:0;border-radius:inherit;background:transparent;text-align:left;color:inherit}
++.hero-mobile-link{position:absolute;inset:0;z-index:4;border-radius:inherit}
++.featured-card-expansion{display:none}
++@media(min-width:761px){
++  body[data-screen="shows"] .featured-card-expansion{position:absolute;inset:0 300px 0 0;z-index:4;overflow:hidden;isolation:isolate;border-radius:30px;background:#302145;color:#fff;text-align:left}
++  body[data-screen="shows"] .featured-show-card.is-expanded .featured-card-expansion{display:flex;align-items:center;animation:featured-card-unfold .45s cubic-bezier(.2,.75,.25,1) both}
++  body[data-screen="shows"] .featured-show-card.is-previous-expanded .featured-card-expansion{display:flex;align-items:center;z-index:3;pointer-events:none}
++  .featured-card-expansion:before{content:'';position:absolute;inset:-18px;z-index:0;background:var(--card-image) center/cover no-repeat;filter:blur(12px);transform:scale(1.06);pointer-events:none}
++  .featured-expanded-art{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:contain;object-position:center;pointer-events:none}
++  .featured-card-expansion:after{content:'';position:absolute;inset:0;z-index:2;background:linear-gradient(90deg,#302145d9 0%,#30214580 30%,#30214522 52%,transparent 70%);pointer-events:none}
++  .featured-expanded-content{position:relative;z-index:3;width:65%;padding:32px 48px;max-height:100%;overflow:auto;text-shadow:0 2px 8px #30214580}
++  .featured-expanded-content h2{font-size:clamp(26px,3vw,40px);line-height:1.3;margin:12px 0 16px;color:#fff;overflow-wrap:anywhere}
++  .featured-expanded-content>p{color:#f0eafb;font-size:14px}
++  .featured-expanded-detail{margin-top:24px;padding:16px;background:linear-gradient(90deg,#302145d1,#30214572,transparent);border:1px solid transparent;border-radius:12px}
++  .featured-expanded-detail strong{font-size:13px;color:#e3dcf5}
++  .featured-expanded-detail p{font-size:12px;color:#fff;margin:8px 0 0}
++}
++@keyframes featured-card-unfold{from{clip-path:inset(var(--expand-top,0px) 0 var(--expand-bottom,0px) 100% round 16px)}to{clip-path:inset(0 0 0 0 round 30px)}}
++@media(prefers-reduced-motion:reduce){body[data-screen="shows"] .featured-show-card.is-expanded .featured-card-expansion{animation:none}}
++body[data-screen="shows"] .section-divider-grid{display:grid;grid-template-columns:minmax(0,1fr);margin:36px 0 24px}
++body[data-screen="shows"] .banner-board-divider{margin-bottom:10px}
++body[data-screen="shows"] .section-divider{min-width:0;white-space:nowrap;color:var(--muted,#69809d);font-family:monospace;letter-spacing:4px;overflow:hidden}
++body[data-screen="shows"] .notice-section{margin-bottom:32px}
++body[data-screen="shows"] .notice-section h2{margin:0 0 20px;font-size:24px}
++body[data-screen="shows"] .notice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
++body[data-screen="shows"] .board-column{min-width:0}
++body[data-screen="shows"] .board-content{padding:20px;min-height:140px}
++body[data-screen="shows"] .board-list{list-style:none;padding:0;margin:0}
++body[data-screen="shows"] .board-list li{padding:12px 0;overflow-wrap:anywhere}
++body[data-screen="shows"] .board-list li+li{border-top:1px solid var(--line,#e5e7eb)}
++body[data-screen="shows"] .board-empty{margin:0;padding:32px 0;text-align:center;color:var(--muted,#69809d)}
++@media(max-width:600px){body[data-screen="shows"] .notice-grid{grid-template-columns:1fr}}
+diff --git a/static/app.js b/static/app.js
+index 82cbca3..3ae9b8d 100644
+--- a/static/app.js
++++ b/static/app.js
+@@ -85,7 +85,7 @@
+       scheduleId:showId ? showId+'-evening' : null,...overrides
+     });
+   }
+-  window.addEventListener('pagehide', () => event('page_exit',{pageName:screen,previousPageName}));
++  window.addEventListener('pagehide', () => { if (pageNames.includes(screen)) event('page_exit',{pageName:screen,previousPageName}); });
+   window.addEventListener('pageshow', (e) => { if (e.persisted) window.location.reload(); });
+   document.querySelectorAll('.money').forEach(el => {
+     const value = Number(el.textContent.replace(/[^0-9]/g, ''));
+@@ -118,16 +118,46 @@
+   document.querySelectorAll('[data-genre]').forEach(el => el.addEventListener('click', () => event('genre_change',{genre:el.dataset.genre},{},true)));
+   document.querySelectorAll('[data-show-link]').forEach(el => el.addEventListener('click', () => event('show_select',{clickTarget:el.dataset.clickTarget || 'poster'},{showId:el.dataset.showLink,scheduleId:null},true)));
+   ['#date-select', '#time-select'].forEach(id => $(id)?.addEventListener('change', () => event('schedule_select',{trigger:id==='#date-select'?'date_change':'time_change',selectedDate:$('#date-select').value})));
+-  document.querySelectorAll('.featured-show-card').forEach(card => card.addEventListener('mouseenter', () => {
++  function expandFeaturedCard(card) {
++    const previous = $('.featured-show-card.is-expanded');
++    const layout = card.closest('.featured-layout');
++    const layoutBounds = layout.getBoundingClientRect();
++    const cardBounds = card.getBoundingClientRect();
++    card.style.setProperty('--expand-top', `${Math.max(0, cardBounds.top - layoutBounds.top)}px`);
++    card.style.setProperty('--expand-bottom', `${Math.max(0, layoutBounds.bottom - cardBounds.bottom)}px`);
++    document.querySelectorAll('.featured-show-card').forEach(item => {
++      item.classList.toggle('is-previous-expanded', previous !== card && item === previous);
++      item.classList.toggle('is-active', item === card);
++      item.classList.toggle('is-expanded', item === card);
++    });
+     const hero = $('#featured-hero');
++    hero.hidden = window.matchMedia('(min-width: 761px)').matches;
++    if (hero.hidden) return;
+     hero.style.setProperty('--hero-image', `url('${card.dataset.heroImage}')`);
+-    $('#hero-title').innerHTML = card.dataset.heroTitle;
++    $('#hero-title').textContent = card.dataset.heroTitle;
+     $('#hero-tagline').textContent = card.dataset.heroTagline;
+     $('#hero-show-meta').textContent = card.dataset.heroMeta;
+     $('#hero-show-description').textContent = card.dataset.heroDescription;
+     $('#hero-show-detail').hidden = false;
+-    document.querySelectorAll('.featured-show-card').forEach(item => item.classList.toggle('is-active', item === card));
+-  }));
++    const mobileLink = $('#featured-mobile-link');
++    mobileLink.href = card.querySelector('.featured-card-expansion').href;
++    mobileLink.setAttribute('aria-label', `${card.dataset.heroTitle} 공연 상세 보기`);
++    mobileLink.hidden = false;
++  }
++  document.querySelectorAll('.featured-show-card').forEach(card => {
++    card.addEventListener('mouseenter', () => expandFeaturedCard(card));
++    const trigger = card.querySelector('.featured-card-trigger');
++    trigger.addEventListener('focus', () => expandFeaturedCard(card));
++    trigger.addEventListener('click', () => expandFeaturedCard(card));
++    card.querySelector('.featured-card-expansion').addEventListener('animationend', (event) => {
++      if (event.animationName !== 'featured-card-unfold' || !card.classList.contains('is-expanded')) return;
++      document.querySelectorAll('.featured-show-card.is-previous-expanded').forEach(item => item.classList.remove('is-previous-expanded'));
++    });
++  });
++  window.matchMedia('(min-width: 761px)').addEventListener('change', () => {
++    const selected = $('.featured-show-card.is-expanded');
++    if (selected) expandFeaturedCard(selected);
++  });
+ 
+   function countdown() {
+     const el = $('#countdown');
+@@ -177,7 +207,7 @@
+       if (screen === 'queue') {
+         $('#queue-rank').textContent = result.rank;
+         $('#queue-wait').textContent = result.wait > 0 ? '약 ' + result.wait + '초' : '곧 입장해요';
+-        $('#queue-bar').style.width = Math.max(5, (12-result.wait) / 12 * 100) + '%';
++        $('#queue-bar').style.width = Math.max(5, 100 / Math.max(1, result.rank)) + '%';
+       }
+       if (result.stage !== screen) go(result.redirect);
+     } catch (error) {
+@@ -322,7 +352,7 @@
+   });
+ 
+   setTimeout(async () => {
+-    event('page_enter',{pageName:screen,previousPageName});
++    if (pageNames.includes(screen)) event('page_enter',{pageName:screen,previousPageName});
+     if (screen==='shows' && sessionStorage.getItem('tg-search-length')!==null) {
+       event('search_change',{queryLength:Number(sessionStorage.getItem('tg-search-length')),resultCount:Number(body.dataset.resultCount || 0)});
+       sessionStorage.removeItem('tg-search-length');
+diff --git a/static/boards.css b/static/boards.css
+new file mode 100644
+index 0000000..65d1533
+--- /dev/null
++++ b/static/boards.css
+@@ -0,0 +1,49 @@
++.boards-layout{display:grid;grid-template-columns:208px minmax(0,1fr);gap:36px;align-items:start}
++.boards-sidebar{position:sticky;top:24px;padding:24px 12px;background:#fff;border:1px solid var(--line);border-radius:18px}
++.boards-menu-heading{padding:0 14px 18px;margin-bottom:12px;border-bottom:1px solid var(--line)}
++.boards-menu-heading strong{display:block;font-size:20px;color:#302145}
++.boards-menu{display:flex;flex-direction:column;gap:6px}
++.boards-menu a{padding:12px 14px;border-radius:10px;font-size:14px;font-weight:600;color:var(--muted)}
++.boards-menu a:hover{background:#faf8ff;color:var(--primary)}
++.boards-menu a[aria-current]{background:#f0eafb;color:var(--primary);font-weight:800;box-shadow:inset 3px 0 0 #8873c4}
++.boards-menu-note{margin:24px 14px 0;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:11px;line-height:1.8}
++.boards-main{min-width:0}
++.boards-breadcrumb{font-size:12px;color:var(--muted);margin-bottom:24px}
++.boards-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:30px}
++.boards-heading h1{font-size:36px;color:#302145;margin:6px 0 8px}
++.boards-heading p{margin:0;color:var(--muted);font-size:14px}
++.boards-count{font-size:12px;color:var(--primary);white-space:nowrap}
++.boards-tools{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
++.boards-filters{display:flex;gap:8px;flex-wrap:wrap}
++.boards-filter{border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--muted);padding:7px 13px;font-size:12px}
++.boards-filter:hover{border-color:var(--primary);color:var(--primary)}
++.boards-filter.is-selected{background:var(--primary);border-color:var(--primary);color:#fff}
++.boards-search{display:flex;gap:8px;align-items:center;max-width:100%;padding:5px 6px 5px 14px;border:1px solid var(--line);border-radius:12px;background:#fff}
++.boards-search input[type=search]{width:180px;min-width:0;min-height:34px;padding:5px 0;border:0;background:transparent;font-size:12px}
++.boards-search button{border:0;background:var(--primary);color:#fff;border-radius:8px;padding:7px 12px;font-size:12px;white-space:nowrap}
++.boards-search button:hover{background:#5d4f8f}
++.boards-table-wrap{overflow:auto;background:#fff;border:1px solid var(--line);border-radius:18px}
++.boards-table{border-collapse:collapse;width:100%;min-width:500px;table-layout:auto;font-size:13px}
++.boards-table th{padding:17px 18px;background:#f4f0fc;color:#8873c4;font-weight:600;font-size:12px;white-space:nowrap}
++.boards-table td{padding:20px 18px;border-top:1px solid var(--line);text-align:center;color:var(--muted)}
++.boards-table .boards-title-cell{text-align:left;width:55%;color:#302145}
++.boards-table td.boards-empty{text-align:center;padding:64px 20px;font-size:14px}
++.boards-help{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:32px;padding:20px 24px;background:#f0eafb;border-radius:14px;font-size:12px;color:var(--primary)}
++.boards-help p{margin:0}
++.boards-help a{font-weight:700}
++@media(max-width:760px){
++ .boards-layout{grid-template-columns:1fr;gap:24px}
++ .boards-sidebar{position:static;padding:16px}
++ .boards-menu-heading{padding:0 0 12px}
++ .boards-menu-heading strong{font-size:17px}
++ .boards-menu{flex-direction:row;flex-wrap:wrap;gap:8px}
++ .boards-menu a{padding:8px 10px;font-size:12px}
++ .boards-menu a[aria-current]{box-shadow:none}
++ .boards-menu-note{display:none}
++ .boards-heading{align-items:flex-start;flex-direction:column;gap:12px}
++ .boards-heading h1{font-size:30px}
++ .boards-heading p{font-size:12px}
++ .boards-search{width:100%}
++ .boards-search input[type=search]{flex:1;width:100%}
++ .boards-table th,.boards-table td{padding:16px 12px}
++}
+diff --git a/static/previews/free-board-data.js b/static/previews/free-board-data.js
+new file mode 100644
+index 0000000..7360cf0
+--- /dev/null
++++ b/static/previews/free-board-data.js
+@@ -0,0 +1,8 @@
++window.previewPosts = [
++  {category:'공연 이야기', title:'이번 달에 기대되는 공연이 있나요?', author:'무대산책', date:'2026.11.10', views:38, description:'이번 달에는 어떤 공연을 기다리고 계신가요? 좋아하는 공연 이야기를 나눠주세요.\n\n시안 확인용 예시 게시글입니다.'},
++  {category:'관람 후기', title:'작은 공연장에서 만난 특별한 무대', author:'별빛관객', date:'2026.11.10', views:26, description:'무대와 가까운 자리에서 음악을 들으니 또 다른 매력이 있었어요. 여운이 오래 남는 공연이었습니다.'},
++  {category:'질문', title:'공연장에는 몇 분 전에 도착하면 좋을까요?', author:'첫공연', date:'2026.11.09', views:54, description:'처음 공연을 보러 가는데 입장 준비에 시간이 얼마나 필요한지 궁금합니다.'},
++  {category:'공연 이야기', title:'가을밤에 듣기 좋은 라이브 음악', author:'온기', date:'2026.11.08', views:41, description:'요즘 자주 듣는 음악과 함께 보고 싶은 라이브 무대 이야기를 나눠요.'},
++  {category:'관람 후기', title:'오랜만에 다녀온 라이브 공연 후기', author:'리듬', date:'2026.11.07', views:32, description:'현장에서 함께 노래하는 즐거움을 오랜만에 느꼈습니다. 다음 공연도 기대되네요.'},
++  {category:'질문', title:'자유석 관람할 때 챙기면 좋은 준비물', author:'음악여행', date:'2026.11.06', views:67, description:'자유석 공연을 처음 보러 갑니다. 편안하게 관람하기 위한 팁이 있을까요?'}
++];
+diff --git a/static/previews/free-board-left.html b/static/previews/free-board-left.html
+new file mode 100644
+index 0000000..24c0c13
+--- /dev/null
++++ b/static/previews/free-board-left.html
+@@ -0,0 +1 @@
++<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="notice-preview.css"><title>자유게시판 · 왼쪽 메뉴형</title><link rel="stylesheet" href="notice-left-preview.css"></head><body data-variant="a" data-board="free"><header><div class="header-inner"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">T<span>✓</span></span><span>티켓가드<small>TICKET GUARD</small></span></a><span class="account">로그인 / 회원가입</span></div></header><div class="preview-shell"><aside class="side-menu" aria-label="왼쪽 메뉴"><div class="side-heading"><div class="eyebrow">TICKET GUARD</div><strong>이용 메뉴</strong></div><nav aria-label="주 메뉴"><a href="/"><span class="menu-icon" aria-hidden="true">♫</span>공연 찾기</a><a href="/history/"><span class="menu-icon" aria-hidden="true">▤</span>예매 내역</a><a href="notice-a-left.html"><span class="menu-icon" aria-hidden="true">◈</span>공지사항</a><a href="free-board-left.html" aria-current="page"><span class="menu-icon" aria-hidden="true">☰</span>자유게시판<span class="menu-arrow" aria-hidden="true">›</span></a></nav><p class="side-foot">좋아하는 무대와 만나는 순간<br>티켓가드의 소식을 확인하세요.</p></aside><main><div class="crumb">홈 / 자유게시판</div><div class="page-heading"><div><div class="eyebrow">TICKET GUARD COMMUNITY</div><h1>자유게시판</h1><p class="muted">공연 이야기와 관람 경험을 자유롭게 나눠보세요.</p></div><span class="count">총 <strong data-count>6</strong>개의 이야기</span></div><div class="tools"><div class="tabs" aria-label="게시글 분류"><button class="tab active" data-category="전체" aria-pressed="true">전체</button><button class="tab" data-category="공연 이야기" aria-pressed="false">공연 이야기</button><button class="tab" data-category="관람 후기" aria-pressed="false">관람 후기</button><button class="tab" data-category="질문" aria-pressed="false">질문</button></div><form class="search" role="search"><input type="search" aria-label="게시글 검색" placeholder="궁금한 이야기를 검색해 보세요"><button type="submit">검색</button></form></div><section class="paper" aria-label="게시글 목록"><div class="list-head"><span>번호</span><span>제목</span><span class="author">작성자</span><span>등록일</span><span class="views">조회</span></div><div data-notices></div></section><nav class="pagination" aria-label="페이지"><button disabled aria-label="이전 페이지">‹</button><button class="active" aria-current="page">1</button><button disabled aria-label="다음 페이지">›</button></nav><div class="help"><p><strong>궁금한 점이 있으신가요?</strong> 공연별 이용 안내는 공연 상세 페이지에서 확인해 주세요.</p><a href="/">공연 찾아보기 ↗</a></div></main></div><footer><strong>티켓가드 · 좋아하는 무대와 만나는 순간</strong><span>© 2026 Ticket Guard</span></footer><dialog aria-labelledby="notice-dialog-title"><span class="badge">자유게시판</span><h2 id="notice-dialog-title"></h2><time class="muted"></time><p></p><button type="button">닫기</button></dialog><script src="free-board-data.js"></script><script src="notice-preview.js"></script></body></html>
+\ No newline at end of file
+diff --git a/static/previews/notice-a-left.html b/static/previews/notice-a-left.html
+new file mode 100644
+index 0000000..d24977b
+--- /dev/null
++++ b/static/previews/notice-a-left.html
+@@ -0,0 +1 @@
++<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="notice-preview.css"><title>A안 · 왼쪽 메뉴형 공지사항</title><link rel="stylesheet" href="notice-left-preview.css"></head><body data-variant="a"><header><div class="header-inner"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">T<span>✓</span></span><span>티켓가드<small>TICKET GUARD</small></span></a><span class="account">로그인 / 회원가입</span></div></header><div class="preview-shell"><aside class="side-menu" aria-label="왼쪽 메뉴"><div class="side-heading"><div class="eyebrow">TICKET GUARD</div><strong>이용 메뉴</strong></div><nav aria-label="주 메뉴"><a href="/"><span class="menu-icon" aria-hidden="true">♫</span>공연 찾기</a><a href="/history/"><span class="menu-icon" aria-hidden="true">▤</span>예매 내역</a><a href="notice-a-left.html" aria-current="page"><span class="menu-icon" aria-hidden="true">◈</span>공지사항<span class="menu-arrow" aria-hidden="true">›</span></a><a href="free-board-left.html"><span class="menu-icon" aria-hidden="true">☰</span>자유게시판</a></nav><p class="side-foot">좋아하는 무대와 만나는 순간<br>티켓가드의 소식을 확인하세요.</p></aside><main><div class="crumb">홈 / 공지사항</div><div class="page-heading"><div><div class="eyebrow">TICKET GUARD NOTICE</div><h1>공지사항</h1><p class="muted">티켓가드의 새로운 소식과 이용 안내를 확인하세요.</p></div><span class="count">총 <strong data-count>6</strong>개의 소식</span></div><div class="tools"><div class="tabs" aria-label="공지 분류"><button class="tab active" data-category="전체" aria-pressed="true">전체</button><button class="tab" data-category="서비스 안내" aria-pressed="false">서비스 안내</button><button class="tab" data-category="예매 안내" aria-pressed="false">예매 안내</button><button class="tab" data-category="점검 안내" aria-pressed="false">점검 안내</button></div><form class="search" role="search"><input type="search" aria-label="공지사항 검색" placeholder="궁금한 소식을 검색해 보세요"><button type="submit">검색</button></form></div><section class="paper" aria-label="공지 목록"><div class="list-head"><span>번호</span><span>제목</span><span>등록일</span><span class="views">조회</span></div><div data-notices></div></section><nav class="pagination" aria-label="페이지"><button disabled aria-label="이전 페이지">‹</button><button class="active" aria-current="page">1</button><button disabled aria-label="다음 페이지">›</button></nav><div class="help"><p><strong>궁금한 점이 있으신가요?</strong> 공연별 이용 안내는 공연 상세 페이지에서 확인해 주세요.</p><a href="/">공연 찾아보기 ↗</a></div></main></div><footer><strong>티켓가드 · 좋아하는 무대와 만나는 순간</strong><span>© 2026 Ticket Guard</span></footer><dialog aria-labelledby="notice-dialog-title"><span class="badge">공지사항</span><h2 id="notice-dialog-title"></h2><time class="muted"></time><p></p><button type="button">닫기</button></dialog><script src="notice-preview.js"></script></body></html>
+\ No newline at end of file
+diff --git a/static/previews/notice-a.html b/static/previews/notice-a.html
+new file mode 100644
+index 0000000..d6540ad
+--- /dev/null
++++ b/static/previews/notice-a.html
+@@ -0,0 +1 @@
++<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="notice-preview.css"><title>A안 · 공지사항 목록형</title></head><body data-variant="a"><header><div class="header-inner"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">T<span>✓</span></span><span>티켓가드<small>TICKET GUARD</small></span></a><nav aria-label="주 메뉴"><a href="/">공연 찾기</a><a href="/history/">예매 내역</a><a href="#" aria-current="page">공지사항</a><span class="muted">자유게시판</span></nav><span class="account">로그인 / 회원가입</span></div></header><main><div class="crumb">홈 / 공지사항</div><div class="page-heading"><div><div class="eyebrow">TICKET GUARD NOTICE</div><h1>공지사항</h1><p class="muted">티켓가드의 새로운 소식과 이용 안내를 확인하세요.</p></div><span class="count">총 <strong data-count>6</strong>개의 소식</span></div><div class="tools"><div class="tabs" aria-label="공지 분류"><button class="tab active" data-category="전체" aria-pressed="true">전체</button><button class="tab" data-category="서비스 안내" aria-pressed="false">서비스 안내</button><button class="tab" data-category="예매 안내" aria-pressed="false">예매 안내</button><button class="tab" data-category="점검 안내" aria-pressed="false">점검 안내</button></div><form class="search" role="search"><input type="search" aria-label="공지사항 검색" placeholder="궁금한 소식을 검색해 보세요"><button type="submit">검색</button></form></div><section class="paper" aria-label="공지 목록"><div class="list-head"><span>번호</span><span>제목</span><span>등록일</span><span class="views">조회</span></div><div data-notices></div></section><nav class="pagination" aria-label="페이지"><button disabled aria-label="이전 페이지">‹</button><button class="active" aria-current="page">1</button><button disabled aria-label="다음 페이지">›</button></nav><div class="help"><p><strong>궁금한 점이 있으신가요?</strong> 공연별 이용 안내는 공연 상세 페이지에서 확인해 주세요.</p><a href="/">공연 찾아보기 ↗</a></div></main><footer><strong>티켓가드 · 좋아하는 무대와 만나는 순간</strong><span>© 2026 Ticket Guard</span></footer><dialog aria-labelledby="notice-dialog-title"><span class="badge">공지사항</span><h2 id="notice-dialog-title"></h2><time class="muted"></time><p></p><button type="button">닫기</button></dialog><script src="notice-preview.js"></script></body></html>
+\ No newline at end of file
+diff --git a/static/previews/notice-b.html b/static/previews/notice-b.html
+new file mode 100644
+index 0000000..bb6f813
+--- /dev/null
++++ b/static/previews/notice-b.html
+@@ -0,0 +1 @@
++<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="notice-preview.css"><title>B안 · 공지사항 카드형</title></head><body data-variant="b"><header><div class="header-inner"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">T<span>✓</span></span><span>티켓가드<small>TICKET GUARD</small></span></a><nav aria-label="주 메뉴"><a href="/">공연 찾기</a><a href="/history/">예매 내역</a><a href="#" aria-current="page">공지사항</a><span class="muted">자유게시판</span></nav><span class="account">로그인 / 회원가입</span></div></header><main><div class="crumb">홈 / 공지사항</div><div class="page-heading"><div><div class="eyebrow">NEWS &amp; UPDATES</div><h1>티켓가드의 새로운 소식</h1><p class="muted">예매 전 알아두면 좋은 이야기들을 전해드려요.</p></div><span class="count">총 <strong data-count>6</strong>개의 소식</span></div><button class="hero-notice" data-featured style="display:block;width:100%;border:0;text-align:left" aria-label="안전한 예매를 위한 이용 안내 자세히 보기"><div class="eyebrow">IMPORTANT NOTICE</div><h2>좋아하는 무대를 만나기 전,<br>안전한 예매를 위한 이용 안내</h2><p>처음 이용하는 분도 편안하게 예매할 수 있도록 꼭 필요한 안내를 모았습니다.</p><div class="hero-bottom"><time>2026.11.10</time><strong>공지 자세히 보기 ↗</strong></div></button><div class="tools"><div class="tabs" aria-label="공지 분류"><button class="tab active" data-category="전체" aria-pressed="true">전체</button><button class="tab" data-category="서비스 안내" aria-pressed="false">서비스 안내</button><button class="tab" data-category="예매 안내" aria-pressed="false">예매 안내</button><button class="tab" data-category="점검 안내" aria-pressed="false">점검 안내</button></div><form class="search" role="search"><input type="search" aria-label="공지사항 검색" placeholder="궁금한 소식을 검색해 보세요"><button type="submit">검색</button></form></div><section class="cards" data-notices aria-label="공지 목록"></section><div class="help"><p><strong>궁금한 점이 있으신가요?</strong> 공연별 이용 안내는 공연 상세 페이지에서 확인해 주세요.</p><a href="/">공연 찾아보기 ↗</a></div></main><footer><strong>티켓가드 · 좋아하는 무대와 만나는 순간</strong><span>© 2026 Ticket Guard</span></footer><dialog aria-labelledby="notice-dialog-title"><span class="badge">공지사항</span><h2 id="notice-dialog-title"></h2><time class="muted"></time><p></p><button type="button">닫기</button></dialog><script src="notice-preview.js"></script></body></html>
+\ No newline at end of file
+diff --git a/static/previews/notice-left-preview.css b/static/previews/notice-left-preview.css
+new file mode 100644
+index 0000000..b78d9d0
+--- /dev/null
++++ b/static/previews/notice-left-preview.css
+@@ -0,0 +1,38 @@
++/* Alternative A preview: left navigation, unchanged list content. */
++.preview-shell{max-width:1200px;margin:auto;display:grid;grid-template-columns:208px minmax(0,1fr);gap:36px;padding:36px 28px 64px;align-items:start}
++.preview-shell main{width:100%;min-width:0;padding:0}
++.side-menu{position:sticky;top:28px;background:#fff;border:1px solid #e7e0ef;border-radius:18px;padding:24px 12px}
++.side-heading{padding:0 14px 18px;border-bottom:1px solid #eeeaf3;margin-bottom:12px}
++.side-heading .eyebrow{font-size:9px}
++.side-heading strong{display:block;font-size:20px;margin-top:5px}
++.side-menu nav{display:flex;flex-direction:column;gap:6px}
++.side-menu nav a,.side-menu nav .unavailable{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;font-size:14px;color:#756b88;font-weight:600}
++.side-menu nav a:hover{background:#faf8ff;color:#765caf}
++.side-menu nav a[aria-current]{background:#f0eafb;color:#765caf;font-weight:800;box-shadow:inset 3px 0 0 #8873c4}
++.menu-icon{display:grid;place-items:center;width:20px;font-size:16px;font-weight:400}
++.menu-arrow{margin-left:auto;font-size:16px}
++.side-foot{margin:24px 14px 0;padding-top:18px;border-top:1px solid #eeeaf3;color:#8b7ca7;font-size:11px;line-height:1.8}
++.preview-shell .crumb{margin-bottom:24px}
++.preview-shell .page-heading h1{font-size:36px}
++.preview-shell .tools{align-items:center;flex-wrap:wrap}
++.preview-shell .tab{padding:7px 13px;font-size:12px}
++.preview-shell .search input{width:165px;font-size:12px}
++.preview-shell .list-head,.preview-shell .notice-row{grid-template-columns:52px minmax(0,1fr) 88px 45px;gap:12px;padding:20px}
++.preview-shell .help{font-size:12px;flex-wrap:wrap}
++body[data-board="free"] .list-head,body[data-board="free"] .notice-row{grid-template-columns:42px minmax(0,1fr) 72px 86px 40px;gap:10px}
++.author{font-size:12px;color:#756b88;overflow-wrap:anywhere}
++@media(max-width:760px){
++  .preview-shell{grid-template-columns:1fr;gap:24px;padding:24px 20px 40px}
++  .side-menu{position:static;padding:16px}
++  .side-heading{padding:0 0 12px;margin-bottom:12px}
++  .side-heading strong{font-size:17px}
++  .side-menu nav{order:initial;display:flex;flex-direction:row;flex-wrap:wrap;gap:8px}
++  .side-menu nav a,.side-menu nav .unavailable{padding:8px 10px;font-size:12px}
++  .side-menu nav a[aria-current]{box-shadow:none}
++  .menu-icon,.menu-arrow,.side-foot{display:none}
++  .preview-shell .page-heading h1{font-size:30px}
++  .preview-shell .tools{align-items:stretch}
++  .preview-shell .list-head,.preview-shell .notice-row{grid-template-columns:42px minmax(0,1fr) 74px;gap:8px;padding:16px 12px}
++  body[data-board="free"] .list-head,body[data-board="free"] .notice-row{grid-template-columns:32px minmax(0,1fr) 60px;gap:8px}
++  body[data-board="free"] .date{display:none}
++}
+diff --git a/static/previews/notice-preview.css b/static/previews/notice-preview.css
+new file mode 100644
+index 0000000..fb541de
+--- /dev/null
++++ b/static/previews/notice-preview.css
+@@ -0,0 +1 @@
++*{box-sizing:border-box}body{margin:0;background:#faf8ff;color:#302145;font:15px/1.6 'Pretendard','Malgun Gothic',Arial,sans-serif;letter-spacing:-.025em}a{color:inherit;text-decoration:none}button,input,select{font:inherit}button{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #b7a5e5;outline-offset:4px}header{background:#fff;border-bottom:1px solid #e7e0ef}.header-inner{max-width:1200px;margin:auto;padding:24px 28px;display:flex;align-items:center;gap:60px}.brand{display:flex;align-items:center;gap:14px;font-size:23px;font-weight:900;line-height:1.1}.brand small{display:block;font-size:8px;letter-spacing:.25em;margin-top:7px}.brand-mark{position:relative;display:grid;place-items:center;width:43px;height:40px;transform:rotate(-12deg);border-radius:15px;background:linear-gradient(145deg,#cfc2ef,#9d8bd2);color:#5d4f8f;box-shadow:5px 5px 0 #e3dcf5;font-size:25px}.brand-mark span{position:absolute;right:-7px;bottom:-3px;display:grid;place-items:center;width:20px;height:22px;border:2px solid #fff;border-radius:6px;background:#8873c4;color:#fff;font-size:12px}nav{display:flex;gap:30px;font-weight:700}nav a[aria-current]{color:#765caf}.account{margin-left:auto;font-size:12px;color:#756b88}main{max-width:1200px;margin:auto;padding:28px 28px 64px}.crumb{font-size:12px;color:#8b7ca7;margin-bottom:32px}.eyebrow{font-size:10px;letter-spacing:.22em;font-weight:800;color:#8873c4}.page-heading{display:flex;justify-content:space-between;align-items:end;margin-bottom:30px}.page-heading h1{font-size:40px;letter-spacing:-.06em;margin:6px 0 8px;line-height:1.3}.muted{color:#756b88}.page-heading p{margin:0}.count{font-size:12px;color:#8873c4}.tools{display:flex;justify-content:space-between;gap:16px;margin-bottom:20px}.tabs{display:flex;gap:8px;flex-wrap:wrap}.tab{border:1px solid #e7e0ef;background:#fff;color:#756b88;border-radius:999px;padding:8px 18px;font-size:13px}.tab.active{background:#765caf;border-color:#765caf;color:#fff}.search{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #e7e0ef;border-radius:12px;padding:5px 6px 5px 14px}.search input{border:0;min-width:0;width:200px;outline-offset:0;background:transparent}.search button{border:0;background:#765caf;color:#fff;border-radius:8px;padding:7px 12px}.paper{background:#fff;border:1px solid #e7e0ef;border-radius:18px;overflow:hidden}.list-head,.notice-row{display:grid;grid-template-columns:72px minmax(0,1fr) 105px 70px;gap:16px;align-items:center;padding:20px 24px}.list-head{background:#f4f0fc;font-size:12px;color:#8873c4}.notice-row{border-top:1px solid #eeeaf3}.notice-row:hover{background:#fcfaff}.notice-row.pinned{background:#faf7ff}.number,.date,.views{font-size:12px;color:#8b7ca7}.title{font-size:14px;font-weight:600}.badge{display:inline-block;padding:3px 8px;border-radius:6px;background:#f0eafb;color:#765caf;font-size:10px;font-weight:700;white-space:nowrap}.new{font-size:9px;color:#8873c4;margin-left:8px}.pagination{display:flex;justify-content:center;gap:8px;margin:28px 0}.pagination button{width:34px;height:34px;border:1px solid #e7e0ef;background:#fff;color:#756b88;border-radius:8px}.pagination button.active{background:#765caf;color:#fff;border-color:#765caf}.help{margin-top:32px;display:flex;justify-content:space-between;gap:12px;padding:20px 24px;background:#f0eafb;border-radius:14px;font-size:13px;color:#765caf}.help p{margin:0}footer{max-width:1144px;margin:0 auto;padding:24px 0;border-top:1px solid #e7e0ef;display:flex;justify-content:space-between;font-size:11px;color:#8b7ca7}.hero-notice{position:relative;background:linear-gradient(120deg,#302145,#5d4f8f 65%,#9d8bd2);color:#fff;padding:34px 40px;border-radius:24px;margin-bottom:28px;overflow:hidden}.hero-notice:after{content:'!';position:absolute;right:54px;top:-60px;font-size:260px;font-weight:900;color:#ffffff0d;transform:rotate(12deg);pointer-events:none}.hero-notice .eyebrow{color:#cfc2ef}.hero-notice h2{font-size:28px;margin:14px 0 10px;max-width:600px;line-height:1.4}.hero-notice p{font-size:13px;color:#e3dcf5;max-width:600px;margin-bottom:22px}.hero-bottom{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#cfc2ef}.hero-bottom strong{color:#fff}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}.notice-card{display:flex;flex-direction:column;min-height:220px;padding:24px;background:#fff;border:1px solid #e7e0ef;border-radius:18px;transition:transform .2s,box-shadow .2s}.notice-card:hover{transform:translateY(-3px);box-shadow:0 12px 24px #3021450c}.card-top{display:flex;justify-content:space-between;align-items:center}.notice-card h3{font-size:18px;line-height:1.55;margin:20px 0 10px;word-break:keep-all}.notice-card p{color:#756b88;font-size:12px;margin:0 0 20px}.card-date{margin-top:auto;padding-top:16px;border-top:1px solid #eeeaf3;color:#8b7ca7;font-size:11px;display:flex;justify-content:space-between}dialog{width:min(620px,calc(100% - 32px));padding:32px;border:1px solid #e7e0ef;border-radius:20px;color:#302145;box-shadow:0 30px 100px #30214533}dialog::backdrop{background:#30214566}dialog h2{font-size:24px}dialog button{background:#765caf;border:0;color:#fff;border-radius:8px;padding:9px 18px}dialog p{white-space:pre-line}button:disabled{opacity:.45;cursor:default}.empty{text-align:center;padding:48px;color:#756b88;grid-column:1/-1}[hidden]{display:none!important}@media(max-width:760px){.header-inner{flex-wrap:wrap;gap:20px;padding:20px}.brand{font-size:20px}nav{order:3;width:100%;gap:20px;font-size:13px}.account{font-size:11px}main{padding:24px 20px 40px}.page-heading h1{font-size:32px}.tools{flex-direction:column}.search input{flex:1;width:100%}.list-head,.notice-row{grid-template-columns:48px minmax(0,1fr) 76px;gap:8px;padding:16px 12px}.views{display:none}.title{font-size:12px}.date{font-size:10px}.cards{grid-template-columns:1fr}.hero-notice{padding:26px}.hero-notice h2{font-size:23px}.help{flex-direction:column}footer{margin:0 20px}.count{white-space:nowrap}}
+diff --git a/static/previews/notice-preview.js b/static/previews/notice-preview.js
+new file mode 100644
+index 0000000..27ca99c
+--- /dev/null
++++ b/static/previews/notice-preview.js
+@@ -0,0 +1,40 @@
++const items = window.previewPosts || [
++  {category:'서비스 안내', title:'안전한 예매를 위한 이용 안내', date:'2026.11.10', views:128, pinned:true, description:'예매 전 확인하면 좋은 안내를 모았습니다.\n\n공연 일정과 관람 정보를 확인하고, 본인 계정으로 예매를 진행해 주세요. 이 글은 시안 확인용 예시입니다.'},
++  {category:'점검 안내', title:'서비스 정기 점검 안내', date:'2026.11.09', views:96, pinned:true, description:'더 안정적인 서비스 제공을 위한 정기 점검 안내입니다. 점검 시간과 대상 기능은 실제 공지 등록 시 안내합니다.'},
++  {category:'예매 안내', title:'공연별 예매 오픈 일정 확인 방법', date:'2026.11.08', views:84, description:'공연 상세 화면에서 예매 일시와 관람 정보를 확인할 수 있습니다.'},
++  {category:'서비스 안내', title:'티켓가드 이용을 환영합니다', date:'2026.11.07', views:72, description:'좋아하는 무대와 만나는 순간, 티켓가드의 새 소식을 이곳에서 확인하세요.'},
++  {category:'예매 안내', title:'지정석과 자유석 예매 안내', date:'2026.11.06', views:65, description:'지정석은 좌석을, 자유석은 관람 인원을 선택합니다. 예매 전 공연별 안내를 확인해 주세요.'},
++  {category:'서비스 안내', title:'예매 내역 확인 방법', date:'2026.11.05', views:49, description:'로그인 후 상단 예매 내역 메뉴에서 예매 결과를 확인할 수 있습니다.'}
++];
++let category='전체';
++const list=document.querySelector('[data-notices]');
++const variant=document.body.dataset.variant;
++function render(){
++  const q=document.querySelector('input[type="search"]').value.trim();
++  const matches=items.filter(item=>(category==='전체'||item.category===category)&&item.title.includes(q));
++  list.replaceChildren();
++  document.querySelector('[data-count]').textContent=matches.length;
++  for(const item of matches){
++    const button=document.createElement('button');
++    button.type='button';
++    button.style.textAlign='left';
++    button.style.fontFamily='inherit';
++    if(variant==='a'){
++      button.className='notice-row'+(item.pinned?' pinned':'');
++      button.style.width='100%';button.style.borderRight='0';button.style.borderLeft='0';button.style.borderBottom='0';
++      button.innerHTML=`<div class="number">${item.pinned?'<span class="badge">중요</span>':items.length-items.indexOf(item)}</div><div class="title">${item.title}${items.indexOf(item)===0?'<span class="new">NEW</span>':''}</div>${document.body.dataset.board==='free'?`<div class="author">${item.author}</div>`:''}<div class="date">${item.date}</div><div class="views">${item.views}</div>`;
++    }else{
++      button.className='notice-card';
++      button.innerHTML=`<div class="card-top"><span class="badge">${item.category}</span>${item.pinned?'<span class="new">중요 공지</span>':''}</div><h3>${item.title}</h3><p>${item.description.split('\n')[0]}</p><div class="card-date"><time>${item.date}</time><span>자세히 보기 ↗</span></div>`;
++    }
++    button.addEventListener('click',()=>openNotice(item));list.append(button);
++  }
++  if(!matches.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='검색 결과가 없습니다.';list.append(empty);}
++}
++function openNotice(item){const dialog=document.querySelector('dialog');dialog.querySelector('h2').textContent=item.title;dialog.querySelector('time').textContent=item.date;dialog.querySelector('p').textContent=item.description;dialog.showModal();}
++document.querySelectorAll('[data-category]').forEach(button=>button.addEventListener('click',()=>{category=button.dataset.category;document.querySelectorAll('[data-category]').forEach(tab=>{tab.classList.toggle('active',tab===button);tab.setAttribute('aria-pressed',String(tab===button));});render();}));
++document.querySelector('.search').addEventListener('submit',event=>{event.preventDefault();render();});
++document.querySelector('input[type="search"]').addEventListener('input',render);
++document.querySelector('dialog button').addEventListener('click',()=>document.querySelector('dialog').close());
++document.querySelector('[data-featured]')?.addEventListener('click',()=>openNotice(items[0]));
++render();
+diff --git a/templates/base.html b/templates/base.html
+index f5cfa69..71cde46 100644
+--- a/templates/base.html
++++ b/templates/base.html
+@@ -1,12 +1,11 @@
+ {% load static %}<!doctype html>
+ <html lang="ko">
+-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{% block title %}티켓가드 · 좋아하는 무대와 만나는 순간{% endblock %}</title><meta name="description" content="좋아하는 무대와 만나는 순간. 티켓가드 공연 예매 시뮬레이션."><link rel="stylesheet" href="{% static 'app.css' %}">{% if capture_enabled %}<script src="{% static 'telemetry.js' %}" defer></script>{% endif %}<script src="{% static 'app.js' %}" defer></script></head>
++<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{% block title %}티켓가드 · 좋아하는 무대와 만나는 순간{% endblock %}</title><meta name="description" content="좋아하는 무대와 만나는 순간. 티켓가드 공연 예매 시뮬레이션."><link rel="stylesheet" href="{% static 'app.css' %}">{% block extra_css %}{% endblock %}{% if capture_enabled %}<script src="{% static 'telemetry.js' %}" defer></script>{% endif %}<script src="{% static 'app.js' %}" defer></script></head>
+ <body data-result-count="{{ shows|length }}" data-screen="{{ screen }}" data-attempt="{{ attempt_id|default:'' }}" data-show="{{ show.id|default:'' }}" data-price="{{ show.price|default:0 }}" data-kind="{{ show.kind|default:'' }}" data-sequence="{{ sequence|default:0 }}">
+ <a class="skip" href="#main">본문 바로가기</a>
+-<header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="티켓가드 홈"><span class="brand-mark" aria-hidden="true">T<span>✓</span></span><span>티켓가드<small>TICKET GUARD</small></span></a>{% if screen != 'login' %}<nav aria-label="주 메뉴"><a href="/" {% if screen == 'shows' or screen == 'detail' %}aria-current="page"{% endif %}>공연 찾기</a><a href="/history/" {% if screen == 'history' %}aria-current="page"{% endif %}>예매 내역</a></nav>{% endif %}{% if user %}<div class="account"><span>{{ user }} 님</span><button class="text-button" id="logout">로그아웃</button></div>{% endif %}</div></header>
++<header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="티켓가드 홈"><span class="brand-mark" aria-hidden="true">T<span>✓</span></span><span>티켓가드<small>TICKET GUARD</small></span></a>{% if screen != 'login' and screen != 'notices' and screen != 'free_board' %}<nav aria-label="주 메뉴"><a href="/" {% if screen == 'shows' or screen == 'detail' %}aria-current="page"{% endif %}>공연 찾기</a><a href="/history/" {% if screen == 'history' %}aria-current="page"{% endif %}>예매 내역</a><a href="{% url 'notices' %}">공지사항</a><a href="{% url 'free_board' %}">자유게시판</a></nav>{% endif %}{% if user %}<div class="account"><span>{{ user }} 님</span><button class="text-button" id="logout">로그아웃</button></div>{% elif screen == 'notices' or screen == 'free_board' %}<div class="account"><a href="/login/">로그인</a><a href="/signup/">회원가입</a></div>{% endif %}</div></header>
+ <div id="notification" class="notification" role="alert" tabindex="-1" hidden><span id="notification-text"></span><a id="notification-link" class="button small" hidden>돌아가기</a><button type="button" class="dismiss" aria-label="알림 닫기">×</button></div>
+ <main id="main" class="container">{% block content %}{% endblock %}</main>
+-{% if scenarios and user %}<aside class="dev-panel" aria-label="개발용 도구"><details><summary>개발 시나리오</summary><p>검토용 모의 상태 · 다른 사용자와 재고를 공유합니다.</p><div class="dev-actions">{% if screen == 'detail' %}<button data-scenario="open_later">30초 뒤 오픈</button><button data-scenario="open_now">지금 오픈</button>{% endif %}{% if attempt_id %}<button data-scenario="expire">입장 만료</button>{% endif %}{% if screen == 'queue' %}<button data-scenario="admit">즉시 입장</button><button id="disconnect">연결 끊김 재현</button>{% endif %}{% if screen == 'captcha' %}<button data-scenario="four_wrong">오답 4회 상태</button><button id="verification-outage">검증 통신 오류 재현</button>{% endif %}{% if screen == 'select' %}{% if show.kind == 'reserved' %}<button data-scenario="collision">선택 좌석 먼저 판매</button>{% else %}<button data-scenario="shortage">잔여 수량 1명</button>{% endif %}<button id="repeat-confirm">동일 확정 요청 2회</button><button id="old-confirm">오래된 요청 재현</button>{% endif %}<button id="show-events">내 이벤트 확인</button></div><pre id="event-log" hidden></pre></details></aside>{% endif %}
+ <footer class="site-footer"><div><strong>티켓가드</strong><span>좋아하는 무대와 만나는 순간</span></div><small>© 2026 Ticket Guard. Demo experience.</small></footer>
+ <form hidden>{% csrf_token %}</form>
+ </body></html>
+diff --git a/templates/boards/list.html b/templates/boards/list.html
+new file mode 100644
+index 0000000..65be4d1
+--- /dev/null
++++ b/templates/boards/list.html
+@@ -0,0 +1,52 @@
++{% extends "base.html" %}
++{% load static %}
++{% block title %}{{ board.title }} · 티켓가드{% endblock %}
++{% block extra_css %}<link rel="stylesheet" href="{% static 'boards.css' %}">{% endblock %}
++{% block content %}
++<div class="boards-layout">
++  <aside class="boards-sidebar" aria-label="이용 메뉴">
++    <div class="boards-menu-heading"><span class="eyebrow">TICKET GUARD</span><strong>이용 메뉴</strong></div>
++    <nav class="boards-menu" aria-label="게시판 주 메뉴">
++      <a href="{% url 'home' %}">공연 찾기</a>
++      <a href="/history/">예매 내역</a>
++      <a href="{% url 'notices' %}" {% if screen == 'notices' %}aria-current="page"{% endif %}>공지사항</a>
++      <a href="{% url 'free_board' %}" {% if screen == 'free_board' %}aria-current="page"{% endif %}>자유게시판</a>
++    </nav>
++    <p class="boards-menu-note">좋아하는 무대와 만나는 순간<br>티켓가드와 함께하세요.</p>
++  </aside>
++  <section class="boards-main" aria-labelledby="board-title">
++    <div class="boards-breadcrumb"><a href="{% url 'home' %}">홈</a><span aria-hidden="true"> / </span>{{ board.title }}</div>
++    <div class="boards-heading">
++      <div><span class="eyebrow">{{ board.eyebrow }}</span><h1 id="board-title">{{ board.title }}</h1><p>{{ board.description }}</p></div>
++      <span class="boards-count">총 <strong>{{ total_count }}</strong>개의 글</span>
++    </div>
++    <div class="boards-tools">
++      <nav class="boards-filters" aria-label="{{ board.title }} 분류">
++        {% for item in board.categories %}
++          <a class="boards-filter{% if category == item %} is-selected{% endif %}" href="?category={{ item|urlencode }}&amp;q={{ query|urlencode }}" {% if category == item %}aria-current="true"{% endif %}>{{ item }}</a>
++        {% endfor %}
++      </nav>
++      <form class="boards-search" method="get" role="search">
++        <input type="hidden" name="category" value="{{ category }}">
++        <label class="sr-only" for="board-search">{{ board.title }} 제목 검색</label>
++        <input id="board-search" type="search" name="q" value="{{ query }}" maxlength="100" placeholder="제목을 검색해 보세요">
++        <button type="submit">검색</button>
++      </form>
++    </div>
++    <div class="boards-table-wrap" tabindex="0" role="region" aria-label="{{ board.title }} 목록">
++      <table class="boards-table">
++        <caption class="sr-only">{{ board.title }} 글 목록</caption>
++        <thead><tr><th scope="col">번호</th><th scope="col" class="boards-title-cell">제목</th>{% if screen == 'free_board' %}<th scope="col">작성자</th>{% endif %}<th scope="col">등록일</th><th scope="col">조회</th></tr></thead>
++        <tbody>
++          {% for post in posts %}
++            <tr><td>{{ post.number }}</td><td class="boards-title-cell">{{ post.title }}</td>{% if screen == 'free_board' %}<td>{{ post.author }}</td>{% endif %}<td>{{ post.date }}</td><td>{{ post.views }}</td></tr>
++          {% empty %}
++            <tr><td class="boards-empty" colspan="{% if screen == 'free_board' %}5{% else %}4{% endif %}">{% if query %}검색 결과가 없습니다.{% else %}{{ board.empty }}{% endif %}</td></tr>
++          {% endfor %}
++        </tbody>
++      </table>
++    </div>
++    <div class="boards-help"><p>공연별 이용 안내는 공연 상세 페이지에서 확인해 주세요.</p><a href="{% url 'home' %}">공연 찾아보기 ↗</a></div>
++  </section>
++</div>
++{% endblock %}
+diff --git a/templates/page.html b/templates/page.html
+index 5b59dfb..5e0430a 100644
+--- a/templates/page.html
++++ b/templates/page.html
+@@ -102,24 +102,84 @@
+       <input type="hidden" name="genre" value="{{ genre }}" />
+       <button type="submit" aria-label="검색">→</button>
+     </form>
++    {% if not user %}
+     <nav class="shows-account-links" aria-label="계정 메뉴">
+       <a href="/login/">로그인</a>
+       <a href="/signup/">회원가입</a>
+     </nav>
++    {% endif %}
+   </div>
+-  <div class="featured-layout"><section class="hero" id="featured-hero" style="--hero-image:url('/static/images/hero.png')"><div class="hero-blur" aria-hidden="true"></div><div class="hero-art" aria-hidden="true"></div>
++  <div class="featured-layout"><section class="hero" id="featured-hero"><div class="hero-blur" aria-hidden="true"></div><div class="hero-art" aria-hidden="true"></div>
+     <div class="hero-content">
+       <div class="eyebrow light">YOUR NEXT LIVE MOMENT</div>
+       <h1 id="hero-title">당신의 다음 무대를<br />찾아보세요<span class="hero-dot">.</span></h1>
+       <p id="hero-tagline">음악이 시작되는 곳, 티켓가드</p>
+       <div class="hero-show-detail" id="hero-show-detail" hidden><span id="hero-show-meta"></span><p id="hero-show-description"></p></div>
+     </div>
+-    <span class="hero-counter">01 <i></i> 02</span>
++    <span class="hero-counter">01 <i></i> 02</span><a id="featured-mobile-link" class="hero-mobile-link" hidden></a>
+   </section>
+   <aside class="featured-shows" aria-label="추천 공연">
+-    {% for featured in featured_shows %}<a class="featured-show-card{% if forloop.first %} is-active{% endif %}" href="/detail/{{ featured.id }}/" style="--card-image:url('{% static 'images/' %}{{ featured.poster }}')" data-hero-title="{{ featured.title }}" data-hero-tagline="{{ featured.tagline }}" data-hero-description="{{ featured.description }}" data-hero-meta="{{ featured.date }} · {{ featured.venue }}" data-hero-image="/static/images/{{ featured.poster }}"><span>{{ featured.title }}</span></a>{% endfor %}
++    {% for featured in featured_shows %}
++      <div class="featured-show-card"
++           style="--card-image:url('{% static 'images/' %}{{ featured.poster }}')"
++           data-hero-title="{{ featured.title }}"
++           data-hero-tagline="{{ featured.tagline }}"
++           data-hero-description="{{ featured.description }}"
++           data-hero-meta="{{ featured.date }} · {{ featured.venue }}"
++           data-hero-image="{% static 'images/' %}{{ featured.poster }}">
++        <button class="featured-card-trigger" type="button" aria-label="{{ featured.title }} 미리보기">
++          <span>{{ featured.title }}</span>
++        </button>
++        <a class="featured-card-expansion" href="/detail/{{ featured.id }}/" aria-label="{{ featured.title }} 공연 상세 보기">
++          <img class="featured-expanded-art" src="{% static 'images/' %}{{ featured.poster }}" alt="" />
++          <div class="featured-expanded-content">
++            <div class="eyebrow light">FEATURED PERFORMANCE</div>
++            <h2>{{ featured.title }}</h2>
++            <p>{{ featured.tagline }}</p>
++            <div class="featured-expanded-detail">
++              <strong>{{ featured.date }} · {{ featured.venue }}</strong>
++              <p>{{ featured.description }}</p>
++            </div>
++          </div>
++        </a>
++      </div>
++    {% endfor %}
+   </aside>
+   </div>
++  <div class="section-divider-grid banner-board-divider">
++    <div class="section-divider" role="separator" aria-label="메인 배너와 게시판 구분">----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------</div>
++  </div>
++  <section class="notice-section" aria-label="게시판">
++    <div class="notice-grid">
++      <section class="board-column" aria-labelledby="notice-heading">
++        <h2 id="notice-heading">공지사항</h2>
++        <div class="board-content card">
++          <ul class="board-list">
++            {% for notice in notices|slice:":5" %}
++              <li>{{ notice.title }}</li>
++            {% empty %}
++              <li class="board-empty">등록된 공지사항이 없습니다.</li>
++            {% endfor %}
++          </ul>
++        </div>
++      </section>
++      <section class="board-column" aria-labelledby="free-board-heading">
++        <h2 id="free-board-heading">자유게시판</h2>
++        <div class="board-content card">
++          <ul class="board-list">
++            {% for post in free_posts|slice:":5" %}
++              <li>{{ post.title }}</li>
++            {% empty %}
++              <li class="board-empty">등록된 게시글이 없습니다.</li>
++            {% endfor %}
++          </ul>
++        </div>
++      </section>
++    </div>
++  </section>
++  <div class="section-divider-grid">
++    <div class="section-divider" role="separator" aria-label="공연 목록과 공지사항 구분">----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------</div>
++  </div>
+   <div class="genre-list" aria-label="장르 필터">
+     {% for item in genres %}
+       <a class="chip {% if genre == item %}selected{% endif %}"
+@@ -135,11 +195,13 @@
+            href="/detail/{{ show.id }}/"
+            data-show-link="{{ show.id }}">
+           {% include "components/poster.html" with lazy=True %}
+-          <span class="poster-tag">{{ show.kind_label }}</span>
+           <span class="poster-cta">공연 자세히 보기 ↗</span>
+         </a>
+         <div class="concert-info">
+-          <span class="category">{{ show.genre }}</span>
++          <div class="concert-labels">
++            <span class="category">{{ show.genre }}</span>
++            <span class="seating-tag">{{ show.kind_label }}</span>
++          </div>
+           <h3>
+             <a href="/detail/{{ show.id }}/">{{ show.title }}</a>
+           </h3>
+@@ -256,7 +318,7 @@
+           <span>현재 대기 순번</span><strong id="queue-rank">{{ rank }}</strong>
+         </div>
+         <div>
+-          <span>예상 대기 시간</span><b id="queue-wait">약 12초</b><small>모의 대기열 기준</small>
++          <span>예상 대기 시간</span><b id="queue-wait">약 {{ queue_wait }}초</b><small>현재 대기 순서 기준</small>
+         </div>
+       </div>
+       <div class="queue-track">
+@@ -547,4 +609,4 @@
+           {% endfor %}
+         </div>
+       {% endif %}
+-    {% endblock %}
+\ No newline at end of file
++    {% endblock %}
+diff --git a/web/board_views.py b/web/board_views.py
+new file mode 100644
+index 0000000..7481caf
+--- /dev/null
++++ b/web/board_views.py
+@@ -0,0 +1,43 @@
++"""Public board pages. Persistence and authoring will be connected separately."""
++from django.conf import settings
++from django.http import Http404
++from django.shortcuts import render
++from django.views.decorators.cache import never_cache
++from django.views.decorators.csrf import ensure_csrf_cookie
++from django.views.decorators.http import require_GET
++
++
++BOARDS = {
++    'notices': {
++        'title': '공지사항', 'eyebrow': 'TICKET GUARD NOTICE',
++        'description': '티켓가드의 새로운 소식과 이용 안내를 확인하세요.',
++        'categories': ('전체', '서비스 안내', '예매 안내', '점검 안내'),
++        'empty': '등록된 공지사항이 없습니다.',
++    },
++    'free_board': {
++        'title': '자유게시판', 'eyebrow': 'TICKET GUARD COMMUNITY',
++        'description': '공연 이야기와 관람 경험을 자유롭게 나눠보세요.',
++        'categories': ('전체', '공연 이야기', '관람 후기', '질문'),
++        'empty': '등록된 게시글이 없습니다.',
++    },
++}
++
++
++@require_GET
++@never_cache
++@ensure_csrf_cookie
++def board_page(request, board):
++    if board not in BOARDS:
++        raise Http404
++    config = BOARDS[board]
++    category = request.GET.get('category', '전체')
++    if category not in config['categories']:
++        category = '전체'
++    return render(request, 'boards/list.html', {
++        'screen': board, 'board': config,
++        'user': request.session.get('user'),
++        'capture_enabled': settings.CAPTURE_ENABLED,
++        'query': request.GET.get('q', '')[:100], 'category': category,
++        # No preview/sample records are exposed in the actual user pages.
++        'posts': [], 'total_count': 0,
++    })
+diff --git a/web/services.py b/web/services.py
+index d103cfb..42d638c 100644
+--- a/web/services.py
++++ b/web/services.py
+@@ -1,5 +1,6 @@
+ """Demo-only service, protected by one process lock. Never use with multiple workers."""
+ import secrets
++import math
+ import time
+ from collections import deque
+ from datetime import datetime, timezone
+@@ -11,29 +12,29 @@ from .events import emit
+ SHOWS = {
+     'blue-hour': dict(id='blue-hour', title='블루 아워 라이브', english='BLUE HOUR LIVE',
+         genre='콘서트', venue='한빛아트홀', date='2026.12.12', time='19:00',
+-        price=55000, kind='reserved', kind_label='지정석', poster='blue-hour.png',
++        price=55000, kind='reserved', kind_label='지정석', poster='warm.png',
+         tagline='해가 지고, 가장 깊은 푸른 순간에 펼쳐지는 특별한 라이브.',
+         description='하루와 밤이 만나는 푸른 시간. 감성적인 라이브 사운드와 깊이 있는 무대로 잊지 못할 저녁을 선사합니다.'),
+     'open-air': dict(id='open-air', title='오픈 에어 세션', english='OPEN AIR SESSION',
+         genre='페스티벌', venue='리버사이드 파크', date='2026.12.19', time='18:00',
+-        price=35000, kind='general', kind_label='자유석', poster='open-air.png',
++        price=35000, kind='general', kind_label='자유석', poster='winter.png',
+         tagline='도심을 벗어나, 하늘 아래 펼쳐지는 특별한 라이브.',
+         description='노을빛 하늘, 선선한 바람, 그리고 음악. 탁 트인 야외 무대에서 좋아하는 사람과 함께 특별한 시간을 보내세요.')
+     , 'spring-concert': dict(id='spring-concert', title='봄날의 콘서트', english='SPRING CONCERT',
+         genre='콘서트', venue='올림픽공원 올림픽홀', date='2026.04.19', time='19:00', price=65000,
+-        kind='reserved', kind_label='지정석', poster='hero.png', tagline='따뜻한 봄바람과 함께하는 특별한 라이브.',
++        kind='reserved', kind_label='지정석', poster='november.png', tagline='따뜻한 봄바람과 함께하는 특별한 라이브.',
+         description='봄의 시작을 알리는 싱어송라이터들의 따뜻한 무대입니다.')
+     , 'city-night': dict(id='city-night', title='도시의 밤', english='CITY NIGHT',
+         genre='뮤지컬', venue='세빛섬 컨벤션홀', date='2026.05.24', time='20:00', price=48000,
+-        kind='reserved', kind_label='지정석', poster='blue-hour.png', tagline='빛나는 도시의 밤, 새로운 이야기.',
++        kind='reserved', kind_label='지정석', poster='warm.png', tagline='빛나는 도시의 밤, 새로운 이야기.',
+         description='도시의 불빛 아래 펼쳐지는 감각적인 음악과 퍼포먼스입니다.')
+     , 'starlight': dict(id='starlight', title='별빛 아래', english='UNDER THE STARLIGHT',
+         genre='페스티벌', venue='서울숲 야외무대', date='2026.06.06', time='18:30', price=42000,
+-        kind='general', kind_label='자유석', poster='open-air.png', tagline='별빛 아래 함께 듣는 한여름의 음악.',
++        kind='general', kind_label='자유석', poster='winter.png', tagline='별빛 아래 함께 듣는 한여름의 음악.',
+         description='자연과 음악이 만나는 야외 페스티벌에서 특별한 밤을 즐겨보세요.')
+     , 'summer-rhythm': dict(id='summer-rhythm', title='여름의 리듬', english='SUMMER RHYTHM',
+         genre='콘서트', venue='잠실실내체육관', date='2026.07.18', time='19:30', price=58000,
+-        kind='reserved', kind_label='지정석', poster='hero.png', tagline='뜨거운 계절을 깨우는 리듬.',
++        kind='reserved', kind_label='지정석', poster='november.png', tagline='뜨거운 계절을 깨우는 리듬.',
+         description='여름밤을 가득 채울 에너지 넘치는 라이브 콘서트입니다.')
+ }
+ 
+@@ -58,7 +59,9 @@ class MockRepository:
+         self.bookings = {}
+         self.sold = {'A5', 'B2', 'B8', 'D3', 'D9', 'F4', 'F8', 'H1', 'H10', 'I4'}
+         self.remaining = 28
+-        self.queue_counter = 126
++        self.queue_counter = 0
++        self.admission_window = None
++        self.admission_count = 0
+         self.opens = {}
+         self.scenarios = {}
+ 
+@@ -76,6 +79,40 @@ class MockRepository:
+     def opens_at(self, user, show_id):
+         return self.opens.get((user, show_id), 0)
+ 
++    def advance_queue(self):
++        """Global FIFO admission: at most one batch per interval, no saved slots."""
++        with self.lock:
++            now = time.monotonic()
++            interval = settings.BOOKING_ADMISSION_INTERVAL_SECONDS
++            if self.admission_window is None or now >= self.admission_window + interval:
++                self.admission_window = now
++                self.admission_count = 0
++            waiting = []
++            for user in list(self.attempts):
++                a = self.current(user, False)
++                if a and a['stage'] == 'queue':
++                    waiting.append((user, a))
++            waiting.sort(key=lambda item: item[1]['rank'])
++            available = settings.BOOKING_ADMISSION_BATCH_SIZE - self.admission_count
++            for user, a in waiting[:max(0, available)]:
++                a['stage'] = 'captcha'
++                self.admission_count += 1
++                emit(user, 'queue_admitted', a, details={'elapsedMs':round((now-a['entered'])*1000,2)})
++
++    def queue_status(self, a):
++        with self.lock:
++            if a['stage'] != 'queue':
++                return 0, 0
++            rank = sum(other['stage'] == 'queue' and other['rank'] <= a['rank']
++                       for other in self.attempts.values())
++            available = settings.BOOKING_ADMISSION_BATCH_SIZE - self.admission_count
++            if rank <= available:
++                return rank, 0
++            interval = settings.BOOKING_ADMISSION_INTERVAL_SECONDS
++            wait = max(0, self.admission_window + interval - time.monotonic())
++            wait += ((rank - available - 1) // settings.BOOKING_ADMISSION_BATCH_SIZE) * interval
++            return rank, math.ceil(wait)
++
+     def start(self, user, show_id, page_id):
+         if not isinstance(show_id, str) or show_id not in SHOWS:
+             raise FlowError('공연을 찾을 수 없어요.')
+@@ -91,13 +128,16 @@ class MockRepository:
+                 if old['show_id'] != show_id:
+                     raise FlowError('진행 중인 예매를 먼저 취소해 주세요.', 'ACTIVE_ATTEMPT', 409)
+                 return old
++            self.advance_queue()
+             self.queue_counter += 1
+             a = dict(id=str(uuid4()), show_id=show_id, page_id=page_id, stage='queue',
+                      entered=time.monotonic(), heartbeat=time.monotonic(), rank=self.queue_counter,
+                      wrong=0, captcha='', sequence=0, booking_id=None, scenario=self.scenarios.get((user,show_id)))
+             self.attempts[user] = a
+             emit(user, 'queue_enter', a)
+-            emit(user, 'queue_register', a, details={'initialRank':a['rank'],'estimatedWaitMs':settings.QUEUE_WAIT_SECONDS*1000})
++            rank, wait = self.queue_status(a)
++            emit(user, 'queue_register', a, details={'initialRank':max(1,rank),'estimatedWaitMs':wait*1000})
++            self.advance_queue()
+             return a
+ 
+     def owned(self, user, page_id, attempt_id):
+@@ -112,9 +152,7 @@ class MockRepository:
+         with self.lock:
+             a = self.owned(user, page_id, attempt_id)
+             a['heartbeat'] = time.monotonic()
+-            if a['stage'] == 'queue' and time.monotonic() - a['entered'] >= settings.QUEUE_WAIT_SECONDS:
+-                a['stage'] = 'captcha'
+-                emit(user,'queue_admitted',a,details={'elapsedMs':round((time.monotonic()-a['entered'])*1000,2)})
++            self.advance_queue()
+             return a
+ 
+     def challenge(self, user, page_id, attempt_id, reason='initial'):
+@@ -230,7 +268,8 @@ class MockRepository:
+                 return
+             a = self.owned(user, page_id, attempt_id)
+             if name == 'admit' and a['stage'] == 'queue':
+-                a['entered'] = time.monotonic() - settings.QUEUE_WAIT_SECONDS
++                a['stage'] = 'captcha'
++                emit(user,'queue_admitted',a,details={'elapsedMs':round((time.monotonic()-a['entered'])*1000,2)})
+             elif name == 'expire' and a['stage'] != 'complete':
+                 a['heartbeat'] = time.monotonic() - settings.ATTEMPT_TIMEOUT_SECONDS - 1
+             elif name == 'four_wrong' and a['stage'] == 'captcha':
+diff --git a/web/test_admission.py b/web/test_admission.py
+new file mode 100644
+index 0000000..b4a05fe
+--- /dev/null
++++ b/web/test_admission.py
+@@ -0,0 +1,56 @@
++from concurrent.futures import ThreadPoolExecutor
++from unittest.mock import patch
++
++from django.test import SimpleTestCase, override_settings
++
++from .services import MockRepository
++
++
++@override_settings(EVENT_PUBLISHER='mock', BOOKING_ADMISSION_BATCH_SIZE=40,
++                   BOOKING_ADMISSION_INTERVAL_SECONDS=5)
++class AdmissionTests(SimpleTestCase):
++    def setUp(self):
++        self.clock = patch('web.services.time.monotonic', return_value=100)
++        self.now = self.clock.start()
++        self.addCleanup(self.clock.stop)
++        self.repo = MockRepository()
++
++    def start(self, number):
++        return self.repo.start(f'user-{number}', 'blue-hour', f'tab-{number}')
++
++    def test_concurrent_requests_admit_only_forty(self):
++        with ThreadPoolExecutor(max_workers=12) as pool:
++            attempts = list(pool.map(self.start, range(81)))
++        self.assertEqual(sum(a['stage'] == 'captcha' for a in attempts), 40)
++        waiting = sorted((a for a in attempts if a['stage'] == 'queue'), key=lambda a: a['rank'])
++        self.assertEqual(self.repo.queue_status(waiting[0]), (1, 5))
++        self.assertEqual(self.repo.queue_status(waiting[-1]), (41, 10))
++        self.now.return_value = 104.99
++        self.repo.advance_queue()
++        self.assertTrue(all(a['stage'] == 'queue' for a in waiting))
++        self.now.return_value = 105
++        self.repo.advance_queue()
++        self.assertTrue(all(a['stage'] == 'captcha' for a in waiting[:40]))
++        self.assertEqual(waiting[40]['stage'], 'queue')
++        self.assertEqual(self.start(100)['stage'], 'queue')
++
++    def test_no_total_capacity_limit_and_idle_entry_skips_queue(self):
++        for batch in range(6):
++            self.now.return_value = 100 + batch * 5
++            attempts = [self.start(batch * 40 + i) for i in range(40)]
++            self.assertTrue(all(a['stage'] == 'captcha' for a in attempts))
++        self.assertEqual(sum(a['stage'] == 'captcha' for a in self.repo.attempts.values()), 240)
++
++    def test_retry_does_not_consume_another_slot(self):
++        first = self.start(0)
++        self.assertIs(self.start(0), first)
++        self.assertEqual(self.repo.admission_count, 1)
++
++    def test_expired_waiter_does_not_block_following_user(self):
++        for i in range(42):
++            self.start(i)
++        self.repo.attempts['user-40']['heartbeat'] = 0
++        self.now.return_value = 105
++        self.repo.advance_queue()
++        self.assertEqual(self.repo.attempts['user-40']['stage'], 'expired')
++        self.assertEqual(self.repo.attempts['user-41']['stage'], 'captcha')
+diff --git a/web/test_board_pages.py b/web/test_board_pages.py
+new file mode 100644
+index 0000000..9a70497
+--- /dev/null
++++ b/web/test_board_pages.py
+@@ -0,0 +1,48 @@
++from django.test import SimpleTestCase, override_settings
++from django.urls import reverse
++
++
++@override_settings(EVENT_PUBLISHER='mock')
++class BoardPageTests(SimpleTestCase):
++    def test_public_pages_and_active_sidebar(self):
++        for name, title in [('notices', '공지사항'), ('free_board', '자유게시판')]:
++            with self.subTest(name=name):
++                response = self.client.get(reverse(name))
++                self.assertEqual(response.status_code, 200)
++                self.assertTemplateUsed(response, 'boards/list.html')
++                self.assertContains(response, f'<h1 id="board-title">{title}</h1>')
++                self.assertContains(response, f'href="{reverse(name)}" aria-current="page"')
++                self.assertContains(response, '/static/boards.css')
++                self.assertNotContains(response, '<nav aria-label="주 메뉴">')
++                self.assertIn('no-store', response['Cache-Control'])
++
++    def test_home_menu_points_to_separate_pages(self):
++        response = self.client.get('/')
++        self.assertContains(response, 'href="/notices/">공지사항</a>')
++        self.assertContains(response, 'href="/free-board/">자유게시판</a>')
++
++    def test_free_board_author_column_and_empty_state(self):
++        response = self.client.get(reverse('free_board'))
++        self.assertContains(response, '<th scope="col">작성자</th>')
++        self.assertContains(response, 'colspan="5"')
++        self.assertContains(response, '등록된 게시글이 없습니다.')
++        self.assertNotContains(self.client.get(reverse('notices')), '<th scope="col">작성자</th>')
++
++    def test_query_is_escaped_bounded_and_category_validated(self):
++        response = self.client.get(reverse('notices'), {'q': '<script>alert(1)</script>', 'category': 'unknown'})
++        self.assertContains(response, '&lt;script&gt;alert(1)&lt;/script&gt;')
++        self.assertNotContains(response, '<script>alert(1)</script>')
++        self.assertEqual(response.context['category'], '전체')
++        self.assertContains(response, '검색 결과가 없습니다.')
++        response = self.client.get(reverse('notices'), {'q': 'x' * 200})
++        self.assertEqual(len(response.context['query']), 100)
++
++    def test_pages_preserve_signed_in_account_and_reject_posts(self):
++        session = self.client.session
++        session['user'] = 'ticketguard'
++        session.save()
++        self.client.cookies['sessionid'] = session.session_key
++        response = self.client.get(reverse('notices'))
++        self.assertContains(response, 'ticketguard 님')
++        self.assertContains(response, 'id="logout"')
++        self.assertEqual(self.client.post(reverse('notices')).status_code, 405)
+diff --git a/web/test_qa_hooks.py b/web/test_qa_hooks.py
+index 89d1463..336f3a3 100644
+--- a/web/test_qa_hooks.py
++++ b/web/test_qa_hooks.py
+@@ -44,11 +44,9 @@ class QaTestHookTests(SimpleTestCase):
+         self.assertEqual(self.repo.verify('qa-user-0001', 'tab-one', a['id'], 'qa123')['stage'], 'select')
+ 
+     @override_settings(**HOOKS_OFF)
+-    def test_random_captcha_and_default_queue_wait_when_off(self):
++    def test_random_captcha_and_immediate_entry_when_hooks_off(self):
+         a = self.repo.start('one', 'blue-hour', 'tab-one')
+-        self.assertEqual(self.repo.tick('one', 'tab-one', a['id'])['stage'], 'queue')
+-        a['entered'] -= 20
+-        self.repo.tick('one', 'tab-one', a['id'])
++        self.assertEqual(self.repo.tick('one', 'tab-one', a['id'])['stage'], 'captcha')
+         self.assertNotEqual(self.repo.challenge('one', 'tab-one', a['id']), 'QA123')
+ 
+     @override_settings(**HOOKS_ON)
+diff --git a/web/tests.py b/web/tests.py
+index 1370d40..49fca94 100644
+--- a/web/tests.py
++++ b/web/tests.py
+@@ -192,7 +192,7 @@ class WebTests(SimpleTestCase):
+     def test_queue_captcha_and_png_secrecy(self):
+         self.login()
+         a = self.repo.start('ticketguard', 'blue-hour', 'tab-one')
+-        self.assertContains(self.client.get('/queue/'), '조금만 기다려 주세요')
++        self.assertRedirects(self.client.get('/queue/'), '/captcha/', fetch_redirect_response=False)
+         a['entered'] -= 20
+         self.repo.tick('ticketguard', 'tab-one', a['id'])
+         response = self.client.get('/captcha.png', {'pageId': 'tab-one', 'attemptId': a['id']})
+diff --git a/web/views.py b/web/views.py
+index 07176cc..3a34549 100644
+--- a/web/views.py
++++ b/web/views.py
+@@ -34,9 +34,9 @@ def stage_url(a):
+ 
+ 
+ def snapshot(a):
++    rank, wait = repo.queue_status(a)
+     return dict(id=a['id'], stage=a['stage'], redirect=stage_url(a),
+-                rank=max(1, a['rank'] - int((time.monotonic()-a['entered']) * 10)),
+-                wait=max(0, int(settings.QUEUE_WAIT_SECONDS-(time.monotonic()-a['entered']))),
++                rank=rank, wait=wait,
+                 wrong=a['wrong'], sequence=a['sequence'], sold=sorted(repo.sold), remaining=repo.remaining)
+ 
+ 
+@@ -67,11 +67,12 @@ def page(request, screen, identifier=None):
+                 context.update(show=SHOWS[identifier], opens_at=int(repo.opens_at(user, identifier)*1000))
+             elif screen in ('queue', 'captcha', 'select'):
+                 a = repo.current(user)
++                repo.advance_queue()
+                 if a['stage'] != screen:
+                     emit(user,'booking_access_rejected',a,result='rejected',errorCode='INVALID_STEP',details={'action':'page_'+screen})
+                     return redirect(stage_url(a))
+                 context.update(show=SHOWS[a['show_id']], attempt_id=a['id'], sequence=a['sequence'],
+-                               rank=a['rank'], wrong=a['wrong'], remaining=repo.remaining,
++                               rank=repo.queue_status(a)[0], queue_wait=repo.queue_status(a)[1], wrong=a['wrong'], remaining=repo.remaining,
+                                rows=[dict(label=r, seats=[dict(id=f'{r}{c}', number=c, sold=f'{r}{c}' in repo.sold)
+                                      for c in range(1, 11)]) for r in 'ABCDEFGHIJ'])
+             elif screen == 'complete':

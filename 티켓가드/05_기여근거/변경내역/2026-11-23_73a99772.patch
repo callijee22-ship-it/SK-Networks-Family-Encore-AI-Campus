@@ -1,0 +1,460 @@
+commit 73a9977251f3bde2eaffec4dfaf01ddbeb7e5e6f
+Author:     류지예 <callijee22@gmail.com>
+AuthorDate: Mon Nov 23 17:48:39 2026 +0900
+Commit:     류지예 <callijee22@gmail.com>
+CommitDate: Mon Nov 23 17:48:39 2026 +0900
+
+    [류지예]관리자페이지 UI조정
+
+diff --git a/admin_dashboard/src/ticket_guard_admin/anomaly/reader.py b/admin_dashboard/src/ticket_guard_admin/anomaly/reader.py
+index 8562227..e6f6720 100644
+--- a/admin_dashboard/src/ticket_guard_admin/anomaly/reader.py
++++ b/admin_dashboard/src/ticket_guard_admin/anomaly/reader.py
+@@ -29,7 +29,10 @@ def read_anomaly(uri, scope='all', *, now=None):
+             stamp = datetime.fromisoformat(document['asOf'])
+             if stamp.tzinfo is None or not -30 <= (now-stamp).total_seconds() <= 120:
+                 raise AnomalyReadError('오래된 자료 · Spark 갱신 상태 확인 필요')
+-            if before.get('ruleVersion') != document.get('ruleVersion') or int(before['asOf'].timestamp()*1000) != int(stamp.timestamp()*1000):
++            health_at = before.get('asOf')
++            if not isinstance(health_at, datetime) or health_at.tzinfo is None:
++                raise AnomalyReadError('이상 관측 저장 계약 불일치')
++            if before.get('ruleVersion') != document.get('ruleVersion') or int(health_at.timestamp()*1000) != int(stamp.timestamp()*1000):
+                 raise AnomalyReadError('게시 버전 불일치 · 재조회 필요')
+             if not isinstance(document.get('policy'), dict) or not isinstance(document.get('counts'), dict):
+                 raise AnomalyReadError('이상 관측 저장 계약 불일치')
+diff --git a/admin_dashboard/src/ticket_guard_admin/static/anomaly.js b/admin_dashboard/src/ticket_guard_admin/static/anomaly.js
+index fdb5937..b68cec6 100644
+--- a/admin_dashboard/src/ticket_guard_admin/static/anomaly.js
++++ b/admin_dashboard/src/ticket_guard_admin/static/anomaly.js
+@@ -40,7 +40,7 @@
+     ['overlap','retry'].forEach((key,index)=>{
+       const enabled=data.policy[key]!=null;
+       let segment=[];const flush=()=>{if(segment.length)svg.append(make('polyline',{points:segment.join(' '),stroke:index?'#7faeff':'#1858ff','stroke-dasharray':index?'4 3':'none'}));segment=[];};
+-      points.forEach((p,i)=>{if(!p.observed||!enabled){flush();return;}segment.push(`${x(i)},${y(p[key])}`);const circle=make('circle',{cx:x(i),cy:y(p[key]),r:3,fill:index?'#7faeff':'#1858ff'});circle.append(make('title',{},`${p.at}: ${key} ${p[key]}건`));svg.append(circle);});flush();
++      points.forEach((p,i)=>{if(!p.observed||!enabled||!Number.isFinite(p[key])){flush();return;}segment.push(`${x(i)},${y(p[key])}`);const circle=make('circle',{cx:x(i),cy:y(p[key]),r:3,fill:index?'#7faeff':'#1858ff'});circle.append(make('title',{},`${p.at}: ${key} ${p[key]}건`));svg.append(circle);});flush();
+     });
+     [0,Math.floor(points.length/2),points.length-1].forEach(i=>svg.append(make('text',{x:x(i),y:height-5,'text-anchor':i===0?'start':i===points.length-1?'end':'middle'},new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(points[i].at)))));
+     host.replaceChildren(svg);
+diff --git a/admin_dashboard/src/ticket_guard_admin/static/dashboard_shell.css b/admin_dashboard/src/ticket_guard_admin/static/dashboard_shell.css
+new file mode 100644
+index 0000000..c0a61a5
+--- /dev/null
++++ b/admin_dashboard/src/ticket_guard_admin/static/dashboard_shell.css
+@@ -0,0 +1,97 @@
++/* 관리자 공통 화면 체계: 기존 경로·조회·그래프의 의미는 유지한다. */
++:root {
++  --dashboard-accent: #1554ed;
++  --dashboard-accent-soft: #eaf0ff;
++  --dashboard-ink: #14243c;
++  --dashboard-muted: #65758c;
++  --dashboard-border: #dfe6f1;
++  --dashboard-radius: 20px;
++  --dashboard-header-height: 76px;
++}
++body { background: #f4f7fc; color: var(--dashboard-ink); }
++.top-bar {
++  display: flex; align-items: center; flex-wrap: nowrap;
++  height: var(--dashboard-header-height); min-height: var(--dashboard-header-height);
++  padding: 0 28px; gap: 26px; position: sticky; top: 0; z-index: 40;
++  background: #fff; border-bottom: 1px solid var(--dashboard-border);
++}
++.top-bar .brand-group { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
++.top-bar .brand { gap: 10px; margin: 0; flex-shrink: 0; }
++.top-bar .brand .brand-mark, .top-bar .brand .brand-text { font-size: 14px; font-weight: 400; letter-spacing: normal; line-height: 1.45; }
++.top-bar .brand-mark svg { width: 56px; height: 42px; }
++.top-bar .brand-name { padding-top: 15px; font-size: 25px; font-weight: 800; line-height: 1; letter-spacing: -.04em; color: var(--text-color); }
++.top-bar .brand-english { margin-top: 5px; font-size: 9.5px; font-weight: 700; letter-spacing: .24em; line-height: 1.45; }
++.top-bar .brand-badge { display: inline-flex !important; align-items: center; justify-content: center; width: 68px; flex: 0 0 68px; white-space: nowrap; margin-left: 4px; padding: 3px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 700; line-height: 1.45; letter-spacing: -.01em; color: var(--qa-blue-text); background: var(--qa-blue-light); }
++.top-bar .vertical-line { display: block; flex-shrink: 0; height: 30px; }
++.top-bar .main-nav { gap: 30px; align-items: stretch; align-self: stretch; min-width: auto; width: auto; height: auto; order: 0; justify-content: flex-start; }
++.top-bar .main-nav a { display: flex; align-items: center; gap: 7px; padding: 0; font-size: 17px; line-height: 1.45; white-space: nowrap; position: relative; }
++.top-bar .main-nav a:hover { color: var(--dashboard-accent); }
++.top-bar .main-nav a.active { color: var(--dashboard-accent); }
++.top-bar .main-nav a.active:after { background: var(--dashboard-accent); height: 3px; bottom: -1px; }
++.top-bar .main-nav .icon { width: 18px; height: 18px; }
++.top-bar .account { display: flex; align-items: center; flex-shrink: 0; gap: 16px; margin-left: auto; min-width: 0; }
++.top-bar .account .sample-status { display: inline-flex !important; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--line-color); background: #fff; font-size: 13px; line-height: 1.45; border-radius: 999px; white-space: nowrap; }
++.top-bar .status-label { max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
++.top-bar .admin-user { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; line-height: 1.45; max-width: 160px; }
++.top-bar .admin-user-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
++.top-bar .admin-user .icon { flex-shrink: 0; }
++.monitor-preview .top-bar { height: var(--dashboard-header-height); min-height: var(--dashboard-header-height); position: sticky; padding: 0 28px; gap: 26px; flex-wrap: nowrap; }
++.monitor-preview .mp-tabs { position: sticky; top: var(--dashboard-header-height); z-index: 30; gap: 10px; min-height: 76px; padding: 16px max(24px, calc((100vw - 1640px)/2 + 40px)); background: #f4f7fc; border-bottom: 1px solid #e9eef6; scrollbar-width: thin; }
++.mp-tabs .mp-tab { min-height: 42px; padding: 10px 18px; border: 1px solid var(--dashboard-border); border-radius: 24px; font-size: 14px; color: #34445d; font-weight: 700; }
++.mp-tabs .mp-tab:hover { border-color: #a9bff4; background: #fff; color: var(--dashboard-accent); }
++.mp-tabs .mp-tab.active { color: var(--dashboard-accent); border-color: #dce6ff; background: #e6eeff; }
++.mp-tabs .mp-tab svg { width: 19px; height: 19px; }
++.monitor-preview .mp-main { padding-top: 24px; }
++.mp-main .mp-heading { min-height: 46px; margin-bottom: 22px; }
++.mp-main .mp-heading h1 { font-size: 30px; line-height: 1.3; letter-spacing: -.04em; }
++.mp-main .mp-heading h1[tabindex="-1"]:focus { outline: none; }
++.mp-main .mp-heading p:not(.mp-eyebrow) { line-height: 1.6; color: var(--dashboard-muted); }
++.mp-main .mp-card, .mp-main .an-card, .mp-main .an-box { border: 1px solid var(--dashboard-border); border-radius: var(--dashboard-radius); background: #fff; box-shadow: 0 2px 8px rgb(23 49 90 / 2%); }
++.mp-main .mp-card, .mp-main .an-box { padding: 24px; }
++.mp-main .mp-summary-grid, .mp-main .mp-network-kpis, .mp-main .an-cards { gap: 18px; margin-bottom: 22px; }
++.mp-main .mp-kpi, .mp-main .mp-compact-kpi, .mp-main .an-card { min-height: 132px; }
++.mp-main .mp-kpi h2, .mp-main .mp-compact-kpi h2, .mp-main .an-card h2 { font-size: 15px; font-weight: 700; color: #34445d; line-height: 1.5; margin-bottom: 8px; }
++.mp-main .mp-value, .mp-main .mp-compact-kpi strong, .mp-main .an-card strong { font-size: 34px; line-height: 1.25; letter-spacing: -.035em; color: #173e90; font-weight: 800; }
++.mp-main .mp-kpi-icon, .mp-main .an-symbol { width: 52px; height: 52px; flex-shrink: 0; border-radius: 16px; background: #eef3ff; color: var(--dashboard-accent); }
++.mp-main .mp-card h2, .mp-main .an-box h2 { color: #172a45; }
++.mp-main .mp-card-heading { margin-bottom: 18px; }
++.mp-main .mp-card-heading p { line-height: 1.6; }
++.mp-main .mp-live-toolbar { margin: 0 0 24px; padding: 14px 18px; border: 1px solid var(--dashboard-border); border-radius: 14px; background: #fff; }
++.mp-main .mp-live-toolbar select { min-height: 40px; font-size: 13px; }
++.mp-main .mp-live-toolbar .mp-text-button { min-height: 40px; padding: 8px 16px; border-radius: 9px; font-size: 13px; }
++.mp-main .mp-live-toolbar label { font-size: 13px; color: #52647d; }
++.mp-main .mp-notice, .mp-main .mp-live-meta { border-radius: 12px; font-size: 12px; line-height: 1.6; }
++.mp-main table thead { background: #f2f5fb; color: #52647e; }
++.mp-main table th, .mp-main table td { border-bottom-color: #e8edf5; }
++.top-bar a:focus-visible, .mp-tabs a:focus-visible, .mp-main button:focus-visible, .mp-main select:focus-visible, .mp-main summary:focus-visible { outline: 3px solid #82a9ff; outline-offset: 4px; }
++@media (max-width: 1250px) {
++  .top-bar .status-label { max-width: 150px; }
++}
++@media (max-width: 1000px) {
++  .top-bar, .monitor-preview .top-bar { overflow-x: auto; }
++  .monitor-preview .mp-tabs { padding: 14px 24px; min-height: 70px; }
++  .monitor-preview .mp-main { padding: 20px 24px 30px; }
++  .mp-main .mp-kpi-tag { display: none; }
++  .mp-main .mp-compact-kpi h2, .mp-main .an-card h2 { font-size: 14px; }
++}
++@media (max-width: 600px) {
++  :root { --dashboard-radius: 16px; }
++  .monitor-preview .mp-tabs { padding: 12px 16px; min-height: 66px; gap: 8px; }
++  .mp-tabs .mp-tab { min-height: 38px; padding: 8px 12px; font-size: 12px; }
++  .monitor-preview .mp-main { padding: 18px 16px 28px; }
++  .mp-main .mp-heading h1 { font-size: 26px; }
++  .mp-main .mp-card, .mp-main .an-box { padding: 20px 16px; }
++  .mp-main .mp-kpi, .mp-main .mp-compact-kpi, .mp-main .an-card { min-height: 126px; }
++  .mp-main .an-card { padding: 16px 12px; gap: 10px; }
++  .mp-main .mp-value, .mp-main .mp-compact-kpi strong, .mp-main .an-card strong { font-size: 28px; }
++  .mp-main .mp-compact-kpi h2, .mp-main .an-card h2 { font-size: 13px; }
++  .mp-main .an-symbol { width: 36px; height: 40px; border-radius: 12px; }
++  .mp-main .an-symbol svg { width: 23px; height: 23px; }
++  .mp-main .an-cards, .mp-main .mp-network-kpis { gap: 12px; }
++  .mp-main .mp-live-toolbar { padding: 12px; }
++}
++@media (max-width: 760px) {
++  .top-bar, .monitor-preview .top-bar { gap: 14px; padding: 0 16px; }
++  .top-bar .main-nav { gap: 14px; }
++}
++@media (prefers-reduced-motion: reduce) { .mp-tab { transition: none; } }
+diff --git a/admin_dashboard/src/ticket_guard_admin/templates/header.html b/admin_dashboard/src/ticket_guard_admin/templates/header.html
+index 4a8bfa3..e9d4c63 100644
+--- a/admin_dashboard/src/ticket_guard_admin/templates/header.html
++++ b/admin_dashboard/src/ticket_guard_admin/templates/header.html
+@@ -11,11 +11,13 @@
+ </svg>
+ {%- endmacro %}
+ <header class="top-bar">
+-  <a class="brand" href="/qa/">
++  <div class="brand-group">
++  <a class="brand" href="/qa/" aria-label="티켓가드 관리자 콘솔 홈">
+     <span class="brand-mark">{% include "brand_mark.svg" %}</span>
+     <span class="brand-text"><span class="brand-name">티켓가드</span><span class="brand-english">TICKET GUARD</span></span>
+-    <span class="brand-badge">관리자 콘솔</span>
+   </a>
++    <span class="brand-badge">관리자 콘솔</span>
++  </div>
+   <span class="vertical-line"></span>
+   <nav class="main-tabs main-nav" aria-label="주 메뉴">
+     <a href="/qa/">{{ nav_icon('home') }}홈</a>
+@@ -23,7 +25,8 @@
+     <a href="{{ base_path }}/" class="active" aria-current="page">{{ nav_icon('database') }}DB 대시보드</a>
+   </nav>
+   <div class="top-bar-right account">
+-    {% if header_status is defined %}<span class="target-chip sample-status"><i class="status-dot {{ 'is-down' if header_error else 'is-preview' if header_tone != 'normal' else '' }}"></i>{{ header_status }}</span>{% else %}<span class="target-chip sample-status"><i class="status-dot {{ 'is-down' if error is defined and error else 'is-preview' if error is not defined }}"></i>{{ ('DB 연결 실패' if error else 'DB 연결 정상') if error is defined else '샘플 데이터' }}</span>{% endif %}
+-    <span class="admin-user">{{ nav_icon('user') }}{{ admin_user }}</span>
++    {% set status_label = header_status if header_status is defined else (('DB 연결 실패' if error else 'DB 연결 정상') if error is defined else '샘플 데이터') %}
++    <span class="target-chip sample-status" title="{{ status_label }}"><i aria-hidden="true" class="status-dot {{ ('is-down' if header_error else 'is-preview' if header_tone != 'normal' else '') if header_status is defined else ('is-down' if error is defined and error else 'is-preview' if error is not defined else '') }}"></i><span class="status-label">{{ status_label }}</span></span>
++    <span class="admin-user">{{ nav_icon('user') }}<span class="admin-user-name" title="{{ admin_user }}">{{ admin_user }}</span></span>
+   </div>
+ </header>
+diff --git a/admin_dashboard/src/ticket_guard_admin/templates/monitor_live.html b/admin_dashboard/src/ticket_guard_admin/templates/monitor_live.html
+index 61d5419..890ded9 100644
+--- a/admin_dashboard/src/ticket_guard_admin/templates/monitor_live.html
++++ b/admin_dashboard/src/ticket_guard_admin/templates/monitor_live.html
+@@ -5,10 +5,12 @@
+ <!doctype html><html lang="ko"><head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>DB 대시보드 · 사용자 흐름 | 티켓가드</title>
++<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+ {% for filename in ('theme_tokens.css','dashboard.css','shell.css','monitor_common.css','monitor_flow.css','monitor_live.css') %}<link rel="stylesheet" href="{{ base_path }}/admin-static/{{ filename }}{% if filename == 'monitor_common.css' %}?v=queue-card{% endif %}">{% endfor %}
+ {% for filename in ('monitor_charts.js','monitor_flow.js','monitor_navigation.js') %}<script src="{{ base_path }}/admin-static/{{ filename }}?v=flow-axes" defer></script>{% endfor %}
+ <link rel="stylesheet" href="{{ base_path }}/admin-static/monitor_network.css?v=server-metrics">
+ <link rel="stylesheet" href="{{ base_path }}/admin-static/anomaly.css"><script src="{{ base_path }}/admin-static/anomaly.js" defer></script>
++<link rel="stylesheet" href="{{ base_path }}/admin-static/dashboard_shell.css?v=shared-shell-1">
+ </head><body class="monitor-preview monitoring-live" data-monitor-mode="live">
+ <a class="mp-skip" href="#preview-content">본문 바로가기</a>
+ {% include 'header.html' %}{% include 'monitor_navigation.html' %}
+diff --git a/admin_dashboard/src/ticket_guard_admin/templates/monitor_preview.html b/admin_dashboard/src/ticket_guard_admin/templates/monitor_preview.html
+index 0819236..731093d 100644
+--- a/admin_dashboard/src/ticket_guard_admin/templates/monitor_preview.html
++++ b/admin_dashboard/src/ticket_guard_admin/templates/monitor_preview.html
+@@ -7,6 +7,7 @@
+ <head>
+   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+   <title>DB 대시보드 시안 · 사용자 흐름 | 티켓가드</title>
++  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+   <link rel="stylesheet" href="{{ base_path }}/admin-static/theme_tokens.css">
+   <link rel="stylesheet" href="{{ base_path }}/admin-static/dashboard.css">
+   <link rel="stylesheet" href="{{ base_path }}/admin-static/shell.css">
+@@ -17,6 +18,7 @@
+   <link rel="stylesheet" href="{{ base_path }}/admin-static/anomaly.css">
+   <script src="{{ base_path }}/admin-static/anomaly.js" defer></script>
+   <script src="{{ base_path }}/admin-static/monitor_navigation.js" defer></script>
++  <link rel="stylesheet" href="{{ base_path }}/admin-static/dashboard_shell.css?v=shared-shell-1">
+ </head>
+ <body class="monitor-preview" data-review-owner="{{ admin_user }}" data-review-scope="{{ base_path }}" data-reference="{{ run_id or '' }}">
+ <a class="mp-skip" href="#preview-content">본문 바로가기</a>
+diff --git a/admin_dashboard/src/ticket_guard_admin/templates/screen_05_admin_dashboard.html b/admin_dashboard/src/ticket_guard_admin/templates/screen_05_admin_dashboard.html
+index 0d49ec5..523415f 100644
+--- a/admin_dashboard/src/ticket_guard_admin/templates/screen_05_admin_dashboard.html
++++ b/admin_dashboard/src/ticket_guard_admin/templates/screen_05_admin_dashboard.html
+@@ -8,6 +8,7 @@
+ <link rel="stylesheet" href="{{ base_path }}/admin-static/theme_tokens.css">
+ <link rel="stylesheet" href="{{ base_path }}/admin-static/dashboard.css">
+ <link rel="stylesheet" href="{{ base_path }}/admin-static/shell.css">
++<link rel="stylesheet" href="{{ base_path }}/admin-static/dashboard_shell.css?v=shared-shell-1">
+   <script src="{{ base_path }}/admin-static/dashboard.js" defer></script>
+ </head>
+ <body data-review-owner="{{ admin_user }}" data-review-scope="{{ base_path }}">
+diff --git a/admin_dashboard/src/ticket_guard_admin/templates/screen_05_live_dashboard.html b/admin_dashboard/src/ticket_guard_admin/templates/screen_05_live_dashboard.html
+index fb694eb..732058a 100644
+--- a/admin_dashboard/src/ticket_guard_admin/templates/screen_05_live_dashboard.html
++++ b/admin_dashboard/src/ticket_guard_admin/templates/screen_05_live_dashboard.html
+@@ -2,7 +2,7 @@
+ <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DB 관리자 대시보드 | TicketGuard</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+ <link rel="stylesheet" href="{{ base_path }}/admin-static/theme_tokens.css">
+ <link rel="stylesheet" href="{{ base_path }}/admin-static/dashboard.css">
+-<link rel="stylesheet" href="{{ base_path }}/admin-static/shell.css"><script src="{{ base_path }}/admin-static/live_dashboard.js" defer></script></head>
++<link rel="stylesheet" href="{{ base_path }}/admin-static/shell.css"><link rel="stylesheet" href="{{ base_path }}/admin-static/dashboard_shell.css?v=shared-shell-1"><script src="{{ base_path }}/admin-static/live_dashboard.js" defer></script></head>
+ <body>
+ {% include "header.html" %}
+ <main><div class="page-heading"><h1>DB 대시보드</h1><b class="chip blue">{{ database if not error else '연결 확인 필요' }}</b>{% if not error %}<time>조회 시각 {{ loaded_at }}</time>{% endif %}</div>
+diff --git a/admin_dashboard/tests/anomaly_browser_check.py b/admin_dashboard/tests/anomaly_browser_check.py
+index 7b7e33e..6ba32b9 100644
+--- a/admin_dashboard/tests/anomaly_browser_check.py
++++ b/admin_dashboard/tests/anomaly_browser_check.py
+@@ -23,7 +23,30 @@ def run():
+         page = context.new_page()
+         errors = []
+         page.on('pageerror', lambda error: errors.append(str(error)))
++        measure = '''() => {const value=s=>{const e=document.querySelector(s),c=getComputedStyle(e),r=e.getBoundingClientRect();return {height:r.height,width:r.width,font:c.fontSize,line:c.lineHeight}};return {bar:value('.top-bar'),logo:value('.brand-mark svg'),name:value('.brand-name'),english:value('.brand-english'),menu:value('.main-tabs a'),icon:value('.main-tabs a svg')};}'''
++        badge_measure = '''() => {const badge=document.querySelector('.brand-badge'),b=badge.getBoundingClientRect(),home=document.querySelector('.main-tabs a').getBoundingClientRect();return {width:b.width,gap:home.left-b.right,homeLeft:home.left,linked:!!badge.closest('a'),homeLink:document.querySelector('a.brand').getAttribute('href')};}'''
++        page.goto(base+'/qa/', wait_until='networkidle')
++        home_header = page.evaluate(measure)
++        home_badge = page.evaluate(badge_measure)
++        assert not home_badge['linked'] and home_badge['width']==68 and home_badge['homeLink']=='/qa/'
++        page.locator('.top-bar').screenshot(path=str(output/'header-home.png'))
++        page.goto(base+'/qa/runs/new', wait_until='networkidle')
++        assert page.evaluate(measure)==home_header, 'QA header differs from administrator home'
++        assert page.evaluate(badge_measure)==home_badge, 'QA badge spacing differs from home'
++        before_badge_click = page.url
++        page.locator('.brand-badge').click()
++        assert page.url==before_badge_click, 'Badge must not navigate'
++        page.locator('.top-bar').screenshot(path=str(output/'header-qa.png'))
++        page.locator('a.brand').click()
++        assert page.url.rstrip('/')==base+'/qa', 'Brand logo must return to administrator home'
+         page.goto(base+'/admin/preview#anomaly', wait_until='networkidle')
++        db_header = page.evaluate(measure)
++        assert page.evaluate(badge_measure)==home_badge, 'DB badge/menu alignment differs from QA'
++        for key in ('logo','name','english','menu','icon'):
++            assert db_header[key]==home_header[key], f'DB header scale differs: {key}: {db_header[key]} vs {home_header[key]}'
++        assert page.locator('.brand-name').evaluate('(e)=>getComputedStyle(e).paddingTop')=='15px'
++        assert db_header['bar']['height']==home_header['bar']['height']==76
++        page.locator('.top-bar').screenshot(path=str(output/'header-db.png'))
+         panel = page.locator('[data-preview-view="anomaly"]')
+         assert panel.is_visible()
+         assert page.locator('[data-an-panel="pre"]').is_visible()
+@@ -45,8 +68,31 @@ def run():
+         assert page.locator('[data-preview-view="anomaly"]').is_visible()
+         assert '시안용 샘플 데이터' not in page.locator('body').inner_text()
+         page.screenshot(path=str(output/'live-mobile.png'), full_page=True)
++        for width in (1820, 1280, 960, 768, 390, 320):
++            page.set_viewport_size(dict(width=width, height=1000 if width>600 else 844))
++            page.goto(base+'/qa/', wait_until='networkidle')
++            reference_badge=page.evaluate(badge_measure)
++            for view in ('flow', 'network', 'anomaly'):
++                page.goto(base+'/admin/preview#'+view, wait_until='networkidle')
++                current_badge=page.evaluate(badge_measure)
++                assert current_badge==reference_badge, f'Badge/home spacing mismatch at {width} {view}: {current_badge} vs {reference_badge}'
++                assert page.locator(f'[data-preview-view="{view}"]').is_visible()
++                assert page.locator(f'.mp-tab[href="#{view}"]').get_attribute('aria-current')=='page'
++                assert page.locator('.top-bar .sample-status').is_visible(), f'Status hidden at {width}'
++                assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), f'Overflow {width} {view}'
++                for item in page.locator('.top-bar .brand, .top-bar .admin-user, .top-bar .sample-status, .main-nav a').all():
++                    box=item.bounding_box()
++                    assert box and box['x']>=0, f'Header clipping {width} {view}'
++                assert page.locator('.top-bar').evaluate('(e)=>Math.round(e.getBoundingClientRect().height)')==76
++                assert page.locator('.brand-mark svg').evaluate('(e)=>e.getBoundingClientRect().width')==56
++                if width in (1820,390):
++                    page.screenshot(path=str(output/f'shared-{view}-{width}.png'), full_page=True)
++        page.set_viewport_size(dict(width=390,height=844))
++        page.goto(base+'/admin/db', wait_until='networkidle')
++        assert page.locator('.top-bar .sample-status').is_visible()
++        assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+         assert not errors, str(errors)
+-        print('BROWSER_CHECK_PASSED pre/post selection, reload, mobile, live/sample separation')
++        print('BROWSER_CHECK_PASSED pre/post selection, reload, live/sample separation; shared shell 3 views x 6 widths and legacy page')
+         print('Screenshots:', output)
+         context.close()
+         browser.close()
+diff --git a/admin_dashboard/tests/test_admin_anomaly.py b/admin_dashboard/tests/test_admin_anomaly.py
+index dac717e..47109f9 100644
+--- a/admin_dashboard/tests/test_admin_anomaly.py
++++ b/admin_dashboard/tests/test_admin_anomaly.py
+@@ -52,3 +52,14 @@ def test_preview_two_modes_auth_and_live_does_not_substitute_sample(admin_settin
+     assert '시안용 샘플 데이터' not in live.text
+     assert '조회 실패' in live.text and 'TG-B1' not in live.text
+     assert live.headers['cache-control'] == 'no-store'
++
++
++def test_malformed_health_is_read_error_instead_of_page_crash(monkeypatch):
++    import ticket_guard_admin.anomaly.reader as reader
++    client = mongomock.MongoClient('mongodb://unused/test', tz_aware=True)
++    monkeypatch.setattr(reader, 'MongoClient', lambda *a, **k: client)
++    now = datetime.now(timezone.utc)
++    client.test.anomaly_public.insert_one(build_preview() | dict(_id='all',scope='all',asOf=now.isoformat(),ruleVersion='version'))
++    client.test.anomaly_health.insert_one(dict(_id='ingest',status='ready',asOf='invalid-date',ruleVersion='version'))
++    with pytest.raises(AnomalyReadError):
++        read_anomaly('mongodb://unused/test', now=now)
+diff --git a/pipeline/anomaly/rules.py b/pipeline/anomaly/rules.py
+index 61ba4c0..b140f34 100644
+--- a/pipeline/anomaly/rules.py
++++ b/pipeline/anomaly/rules.py
+@@ -51,14 +51,25 @@ def project(event):
+     if event.get('source') != 'server' or event['eventType'] not in KINDS:
+         return None
+     details = event['details']
++    if not isinstance(details, dict):
++        return None
+     kind = event['eventType']
+-    request = details.get('request', {})
++    request = details.get('request')
++    request = request if isinstance(request, dict) else {}
+     payload = body(request.get('body'))
+-    if kind == 'server_request' and (urlsplit(request.get('url', '')).path != '/api/action/'
+-                                     or payload.get('action') != 'confirm'):
+-        return None  # 폴링·대기열·로그인·정상 재시도는 구매 재요청과 분리한다.
++    if kind == 'server_request':
++        url = request.get('url')
++        if not isinstance(url, str) or payload.get('action') != 'confirm':
++            return None
++        try:
++            if urlsplit(url).path != '/api/action/':
++                return None
++        except ValueError:
++            return None
+     at = stamp(event['occurredAt'])
+-    ms = details.get('timing', {}).get('observationDurationMs')
++    timing = details.get('timing')
++    response = details.get('response')
++    ms = timing.get('observationDurationMs') if isinstance(timing, dict) else None
+     duration = ms / 1000 if type(ms) in (int, float) and math.isfinite(ms) and 0 <= ms <= 86400000 else None
+     quantity = details.get('quantity')
+     row = dict(id=event['eventId'], time=at, received=stamp(event['receivedAt']), kind=kind,
+@@ -70,7 +81,7 @@ def project(event):
+                quantity=quantity if type(quantity) is int and quantity > 0 else None,
+                request=details.get('requestId') if kind == 'server_request' else None,
+                start=at-duration if duration is not None and kind == 'server_request' else None,
+-               duration=duration, status=details.get('response', {}).get('status'),
++               duration=duration, status=response.get('status') if isinstance(response, dict) else None,
+                sequence=event.get('requestSequence'))
+     row['error'] = event.get('errorCode')
+     for key in ('user', 'attempt', 'page', 'show', 'schedule', 'booking', 'request', 'error'):
+diff --git a/pipeline/anomaly/store.py b/pipeline/anomaly/store.py
+index be1c4d6..48a039f 100644
+--- a/pipeline/anomaly/store.py
++++ b/pipeline/anomaly/store.py
+@@ -65,10 +65,13 @@ def publication(rows, findings, decisions, policy, now, selected='all'):
+             durations=[f['observed'] for f in signals if f['rule'] == 'fast']))
+     # 차트의 0은 수집 완전성이 확인되지 않아 생성하지 않는다.
+     series = []
++    observed_buckets = {rule: {int(by_id[d['eventId']]['time']//60)*60 for d in applicable
++        if d['evaluationStatus'] == 'evaluated' and rule in d['evaluatedRules']} for rule in ('overlap','retry')}
+     for at in range(int((now-WINDOW)//60)*60, int(now//60)*60+1, 60):
+-        series.append(dict(at=date(at).isoformat(), overlap=sum(f['rule'] == 'overlap' and at <= f['occurredAt'] < at+60 for f in pre),
+-                           retry=sum(f['rule'] == 'retry' and at <= f['occurredAt'] < at+60 for f in pre),
+-                           observed=any(at <= r['time'] < at+60 for r in rows)))
++        counts_at = {rule: sum(f['rule'] == rule and at <= f['occurredAt'] < at+60 for f in pre)
++                     if at in observed_buckets[rule] else None for rule in ('overlap','retry')}
++        series.append(dict(at=date(at).isoformat(), **counts_at,
++                           observed=any(value is not None for value in counts_at.values())))
+     return dict(contractVersion=1, scope=selected, asOf=date(now).isoformat(), windowStart=date(now-WINDOW).isoformat(),
+         windowEnd=date(now).isoformat(), ruleVersion=policy.version(), policy=asdict(policy),
+         status='observed' if rows else 'unobserved', counts=counts,
+diff --git a/pipeline/tests/test_anomaly.py b/pipeline/tests/test_anomaly.py
+index 6000cfa..1e8f0ca 100644
+--- a/pipeline/tests/test_anomaly.py
++++ b/pipeline/tests/test_anomaly.py
+@@ -67,6 +67,26 @@ def test_polling_browser_flags_and_client_page_signals_are_excluded():
+     assert project(event('page', kind='page_enter')) is None
+ 
+ 
++@pytest.mark.parametrize('details', [dict(request=None), dict(request=dict(url=None)),
++    dict(request=dict(url='http://[', body=dict(state='captured', representation='json', value=dict(action='confirm')))),
++    dict(request=dict(url='/api/action/'))])
++def test_incomplete_capture_is_not_a_batch_failure(details):
++    assert project(event('partial', 'server_request', details=details)) is None
++
++
++def test_missing_optional_capture_sections_preserve_business_observation():
++    row = project(event('business', details=dict(request=None, response=None, timing=None)))
++    assert row['kind'] == 'booking_confirm_request' and row['duration'] is None
++
++
++def test_chart_does_not_publish_zero_without_rule_specific_evidence():
++    from anomaly.store import publication
++    data, findings, decisions = evaluate(rows(event('start', 'queue_enter')), Policy(overlap=True,retry=5), 9400)
++    result = publication(data, findings, decisions, Policy(overlap=True,retry=5), 9400)
++    point = next(point for point in result['series'] if point['at'] == iso(9000))
++    assert point['overlap'] is None and point['retry'] is None
++
++
+ def test_overlap_requires_server_interval_and_attempt_scope():
+     def request(identity, at, duration, attempt='attempt'):
+         return project(event(identity, 'server_request', at, bookingAttemptId=attempt,
+diff --git a/qa/src/ticket_guard_qa/dashboard/static/css/screen_layout.css b/qa/src/ticket_guard_qa/dashboard/static/css/screen_layout.css
+index df3ca9b..8b06f58 100644
+--- a/qa/src/ticket_guard_qa/dashboard/static/css/screen_layout.css
++++ b/qa/src/ticket_guard_qa/dashboard/static/css/screen_layout.css
+@@ -10,12 +10,13 @@ svg.lucide { width: 18px; height: 18px; stroke-width: 2; flex-shrink: 0; }
+ /* 상단 바 */
+ .top-bar { height: 76px; border-bottom: 1px solid var(--line-color); display: flex; align-items: center; padding: 0 28px; gap: 26px;
+   background: var(--card-background); position: sticky; top: 0; z-index: 10; }
++.brand-group { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+ .brand { display: flex; align-items: center; gap: 10px; }
+ .brand-mark svg { width: 56px; height: 42px; display: block; }
+-.brand-name { font-size: 25px; font-weight: 800; line-height: 1; letter-spacing: -.04em; }
++.brand-name { padding-top: 15px; font-size: 25px; font-weight: 800; line-height: 1; letter-spacing: -.04em; }
+ .brand-english { font-size: 9.5px; font-weight: 700; letter-spacing: .24em; color: var(--strong-text-color); margin-top: 5px; }
+-.brand-badge { margin-left: 4px; background: var(--qa-blue-light); color: var(--qa-blue-text); font-size: 11.5px; font-weight: 700; border-radius: 6px; padding: 3px 8px; }
+-.vertical-line { width: 1px; height: 30px; background: var(--line-color); }
++.brand-badge { display: inline-flex; align-items: center; justify-content: center; width: 68px; flex: 0 0 68px; white-space: nowrap; margin-left: 4px; background: var(--qa-blue-light); color: var(--qa-blue-text); font-size: 11.5px; font-weight: 700; border-radius: 6px; padding: 3px 8px; }
++.vertical-line { width: 1px; height: 30px; flex-shrink: 0; background: var(--line-color); }
+ .main-tabs { display: flex; gap: 30px; align-self: stretch; }
+ .main-tabs a { display: flex; align-items: center; gap: 7px; font-size: 17px; font-weight: 700; color: var(--strong-text-color); position: relative; }
+ .main-tabs a.is-active { color: var(--qa-blue-text); }
+diff --git a/qa/src/ticket_guard_qa/dashboard/templates/layout.html b/qa/src/ticket_guard_qa/dashboard/templates/layout.html
+index 11c95bc..e2423fa 100644
+--- a/qa/src/ticket_guard_qa/dashboard/templates/layout.html
++++ b/qa/src/ticket_guard_qa/dashboard/templates/layout.html
+@@ -14,14 +14,16 @@
+ </head>
+ <body>
+   <header class="top-bar">
+-    <a class="brand" href="{{ base_path }}/">
++    <div class="brand-group">
++    <a class="brand" href="{{ base_path }}/" aria-label="티켓가드 관리자 콘솔 홈">
+       <span class="brand-mark">{% include "brand_mark.svg" %}</span>
+       <span>
+         <div class="brand-name">티켓가드</div>
+         <div class="brand-english">TICKET GUARD</div>
+       </span>
+-      <span class="brand-badge">QA 콘솔</span>
+     </a>
++      <span class="brand-badge">QA 콘솔</span>
++    </div>
+     <span class="vertical-line"></span>
+     <nav class="main-tabs">
+       <a href="{{ base_path }}/" class="{{ 'is-active' if active_tab == 'home' }}"><i data-lucide="house"></i>홈</a>

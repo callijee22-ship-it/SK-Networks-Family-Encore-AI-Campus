@@ -1,0 +1,1964 @@
+{
+  "unified_folder": "C:\\workspace\\Ticket_Guard\\output\\presentation",
+  "files": [
+    {
+      "path": "TicketGuard_발표자료.pptx",
+      "bytes": 7954036,
+      "sha256": "5c7b2e723203953d2a409d278d7448ef031ea2c2e4baef4cbbbf71248253d3c2"
+    },
+    {
+      "path": "읽어주세요.txt",
+      "bytes": 842,
+      "sha256": "96b6750a1310dcdc44bd45c588183a746e4e5c0a3cb684997e38fea4709f2fb1"
+    },
+    {
+      "path": "build/build_deck.mjs",
+      "bytes": 30444,
+      "sha256": "6ed72527a17c7ddf62fe7317600af6433db5bfacbc5cdceecf91ada1953c4d45"
+    },
+    {
+      "path": "build/embed_motion.py",
+      "bytes": 3022,
+      "sha256": "8fce71c394115124c24c92edab1dfe062709f5ec2da98c035031dd90e33447cc"
+    },
+    {
+      "path": "build/final-v2-validation.json",
+      "bytes": 7606,
+      "sha256": "267d0856c58d55201a02150bce4a750e64102a538b4b66118ef9845b8c6bffea"
+    },
+    {
+      "path": "build/finalize.mjs",
+      "bytes": 1607,
+      "sha256": "cd1cb5a8510c75b572b8ad98124235457a77ceedf6221234ede88134b29d050a"
+    },
+    {
+      "path": "build/intent-poster.png",
+      "bytes": 266483,
+      "sha256": "ba7bf04a03c2b3c4ac44af1cf5ab81bce8931bb79ffc03586f95da8d86769ea0"
+    },
+    {
+      "path": "build/motion-candidate.pptx",
+      "bytes": 7950353,
+      "sha256": "c760a47a82e5d9843aae164ef758ef70b528d2d471bcbc464467d4acc500d755"
+    },
+    {
+      "path": "build/motion-manifest.json",
+      "bytes": 523,
+      "sha256": "394cd9358cb1a717dc2d4bbfb77e58cc2b8282c92de94b58c3ab921f4b8b8009"
+    },
+    {
+      "path": "build/opening-poster.png",
+      "bytes": 60366,
+      "sha256": "daeca7b5d3baf70de76faa3d7305e58a5940876383a92b375b48ff87fe8cb8ca"
+    },
+    {
+      "path": "build/slide-01.png",
+      "bytes": 145485,
+      "sha256": "7879e8b5bbf7f252b9c107fdcd2fb859e09fcbe7b26fe7fadeed4a106fdbbbfa"
+    },
+    {
+      "path": "build/slide-02.png",
+      "bytes": 566151,
+      "sha256": "0e1dc394f93a1cc7b247741aa3ff466810d6b998bb12110f32a752464755ca0e"
+    },
+    {
+      "path": "build/slide-03.png",
+      "bytes": 39792,
+      "sha256": "cc42e91a6319670ea91ca2295742b89f8e645d64cd0e1a6b233757ffe66c47d2"
+    },
+    {
+      "path": "build/slide-04.png",
+      "bytes": 56697,
+      "sha256": "a3b48aeff30441e908ad25b9f327818d7133c3d6d495c8ddcf85e60fb9f3fd1b"
+    },
+    {
+      "path": "build/slide-05.png",
+      "bytes": 307956,
+      "sha256": "25608e432e489dfc765b2a875edcea0072a0bb4d2557468b20e3439d6c0bdfe9"
+    },
+    {
+      "path": "build/slide-06.png",
+      "bytes": 48170,
+      "sha256": "bdd9ff3bf6a39337c862eb220bb9f5b62df1c86c2c6c92edcbc75c8876b8ca7a"
+    },
+    {
+      "path": "build/slide-07.png",
+      "bytes": 33378,
+      "sha256": "37263ddb337fa5b24d6672dd40bad3d47172348755a758bdffb725ac317676ed"
+    },
+    {
+      "path": "build/slide-08.png",
+      "bytes": 40683,
+      "sha256": "b275a712e7a17159806ab1a5c0969505ab606f69812e78df37c9ec54103f3e65"
+    },
+    {
+      "path": "build/slide-09.png",
+      "bytes": 41454,
+      "sha256": "3a26d312f3d55c4fc0eddf38ad20128fe9c947d4079e73c3be1778cd01f57b96"
+    },
+    {
+      "path": "build/slide-10.png",
+      "bytes": 157503,
+      "sha256": "1da4525c4be650b33e2ec2a5340f1182ae1dbaec3c77913b6052d898bf7c3748"
+    },
+    {
+      "path": "build/slide-11.png",
+      "bytes": 34125,
+      "sha256": "b9c20b8151dbb8b476e5dd99976d6bc972d8f690596a6d06f6ff0af44304de8f"
+    },
+    {
+      "path": "build/slide-12.png",
+      "bytes": 92827,
+      "sha256": "7f1d0b7ad0fa126df8b0a3da1ad73dc0c2a42fa38aa28314622cd4f568a2ab38"
+    },
+    {
+      "path": "build/slide-13.png",
+      "bytes": 39081,
+      "sha256": "a12f1e0e10ed634d824f22fd50d3391994741665c85b595776be585dbf748cbf"
+    },
+    {
+      "path": "build/slide-14.png",
+      "bytes": 36458,
+      "sha256": "444f6f7e6830812856018121fdfc333972b797f029a9f42a37d2339d2d4c6f65"
+    },
+    {
+      "path": "build/slide-15.png",
+      "bytes": 35860,
+      "sha256": "35d1649c4ccc96cbbde7a17ea4d230225039f30087b060172af2a52d24db3dc5"
+    },
+    {
+      "path": "build/slide-16.png",
+      "bytes": 45377,
+      "sha256": "e75efa7f6f69d9e85f4ebeae85666b8d8bbb1ab5c63d9a7c0fd361235888d135"
+    },
+    {
+      "path": "build/slide-17.png",
+      "bytes": 43780,
+      "sha256": "eb1eebc933d34631ea677d0dc75174f62bab919ce4ebba27ae3a5278b4bac352"
+    },
+    {
+      "path": "build/slide-18.png",
+      "bytes": 41003,
+      "sha256": "81950ed7c3b2c481bc42718c4b607396b2ffe241383dd09ffe081eb7fe384e6e"
+    },
+    {
+      "path": "build/slides.json",
+      "bytes": 18573,
+      "sha256": "7e6d37d571d9259861143556d56d395fd113f050c38fde4f90f1775560a9759c"
+    },
+    {
+      "path": "build/static-candidate.pptx",
+      "bytes": 634911,
+      "sha256": "136425d7b4593c765fffa304c5b47e07fcb9fe1d9f95c7f92204ddeab97bfedb"
+    },
+    {
+      "path": "build/static-candidate.pptx.inspect.ndjson",
+      "bytes": 96654,
+      "sha256": "9a312548fe2b17fd842995991136ba0f66dd5c061f43ea0b97df11bb641354dc"
+    },
+    {
+      "path": "sources/AWS_DEPLOYMENT_MANUAL (1).pdf",
+      "bytes": 279836,
+      "sha256": "3a823bdade91a29a5b19c6098e110f41ee97677060a960ab2c3af1f41ec0e5a3"
+    },
+    {
+      "path": "sources/AWS_DEPLOYMENT_MANUAL (1).txt",
+      "bytes": 64092,
+      "sha256": "4e1bca10fb6421c1ae3a67cc2fc1bf885e4ce5b0b1337951672f18427d0cd0fa"
+    },
+    {
+      "path": "sources/DB 전체 구조.pdf",
+      "bytes": 1881084,
+      "sha256": "0f5c1f6dd8956df8bd7dc8d3b778a4438ccbf48721d798f78f5fbb3d1c3c1ed3"
+    },
+    {
+      "path": "sources/DB 전체 구조.txt",
+      "bytes": 182845,
+      "sha256": "373c3712b17861dbeab2edca93f7c6ae2e9db51b7b37aaeadef2e72ea8b6ab9b"
+    },
+    {
+      "path": "sources/DB 전체구조 ERD.png",
+      "bytes": 7934981,
+      "sha256": "571b9eb13bb8ddf27b5bcfe196ace7b340123a671239d9b886cea252b2752f4d"
+    },
+    {
+      "path": "sources/db구성 분기 로직.png",
+      "bytes": 154754,
+      "sha256": "84246f0ff73a3c78eaf50fbb58a2fb6f4d2b099e46bcd111775993804b046cfe"
+    },
+    {
+      "path": "sources/kafka-spark 파이프라인.png",
+      "bytes": 3223222,
+      "sha256": "d5b750281e8eeec88db82ef47a1cd5f20496087bfcab47ce9c33de522da833e0"
+    },
+    {
+      "path": "sources/kakfa-spark 파이프라인.pdf",
+      "bytes": 2552299,
+      "sha256": "ec3aa90a18a304a93ed5e66507be4726ab2192d1d44f09d72b1afb8f02a2e232"
+    },
+    {
+      "path": "sources/kakfa-spark 파이프라인.txt",
+      "bytes": 85365,
+      "sha256": "e9af452cd57cb7c87296e600c023f6fa297edac5296c53f76269aaec7e20a7b5"
+    },
+    {
+      "path": "sources/QA 대시보드 작업 프로세스_20261106.png",
+      "bytes": 176028,
+      "sha256": "d2a3cf019cdc535ba4e31bd5eafe04b9adb1f70fa05bf5f6c6a33f5de0e845e4"
+    },
+    {
+      "path": "sources/TicketGuard_QA구현결과보고.pdf",
+      "bytes": 345248,
+      "sha256": "2502e3082847066dcc87d3f053b18dac58c8d3d4c676cd0978624d23d2c26436"
+    },
+    {
+      "path": "sources/TicketGuard_QA구현결과보고.txt",
+      "bytes": 40818,
+      "sha256": "b8814711dc29d01124d2903a1d077ada4ec98a03c512a80ecf1e99189b268a63"
+    },
+    {
+      "path": "sources/대시보드 시안1.png",
+      "bytes": 1334003,
+      "sha256": "56b56ee29deecbe486391ddf1c963589c5e1ea5880ae4936c5390ae595b8e8b6"
+    },
+    {
+      "path": "sources/대시보드시안2.png",
+      "bytes": 1436426,
+      "sha256": "3666692e5b43828d47e361116671bac4396dd11fdb87c94af3f038ecb24b104a"
+    },
+    {
+      "path": "sources/대시보드시안3.png",
+      "bytes": 1385581,
+      "sha256": "a40b60cb62d24548cdb808f33e380e1ba43979c244c0d63af65066e16506bfdf"
+    },
+    {
+      "path": "sources/실제 수집 데이터 목록.pdf",
+      "bytes": 130270,
+      "sha256": "d9e6b3fa420e252ca659f82c71ea7f6a72cdd642b2ce9ce7d7718d15afd8b327"
+    },
+    {
+      "path": "sources/실제 수집 데이터 목록.txt",
+      "bytes": 9852,
+      "sha256": "46d8e58ad6457cb634f793a4414b500115546ca1147491212080c5aecd2f91e3"
+    },
+    {
+      "path": "sources/원본데이터 적재 컬렉션.pdf",
+      "bytes": 150805,
+      "sha256": "f87e33d2726f07c2d63645aa75f978b9be0f08df7a6f1a84688bfe20bfd65cb6"
+    },
+    {
+      "path": "sources/원본데이터 적재 컬렉션.txt",
+      "bytes": 13936,
+      "sha256": "81e74cd7401e25395d7f79b6a35344304befe97f6ca3a60b477c21ad29a02ba1"
+    },
+    {
+      "path": "sources/입력-kafka 데이터 형태.pdf",
+      "bytes": 223501,
+      "sha256": "db15c2413154bec2afd97c6b1e141746a5c5f6f3131a7b9ae2f4897f69f2c138"
+    },
+    {
+      "path": "sources/입력-kafka 데이터 형태.txt",
+      "bytes": 27781,
+      "sha256": "d9a0a0e1099bfe5f9e7b46cef7fca8efd0683ef457600130242b727ce1571bb3"
+    },
+    {
+      "path": "sources/티켓가드_기획서 (1).pdf",
+      "bytes": 3917075,
+      "sha256": "293ba61df528ee280e38f50b05e2f0612d1cc73d63dab2b00f69e0ff2c8b513e"
+    },
+    {
+      "path": "sources/티켓가드_기획서 (1).txt",
+      "bytes": 55691,
+      "sha256": "d9d8ab23180fcc02dfd83166c30ec3cfdf287c68533555bdcebf5e8d5d0420bf"
+    },
+    {
+      "path": "archive/presentation-beginner/build.mjs",
+      "bytes": 26365,
+      "sha256": "aec116b29d536d893700f2563051caa33da5ba0f946f9948cf0d80cab45190c3"
+    },
+    {
+      "path": "archive/presentation-stage/add_team_revision.py",
+      "bytes": 3828,
+      "sha256": "75877835e93412c0914a809ed8f6402ecd46416282847ef3ef0703926744ef93"
+    },
+    {
+      "path": "archive/presentation-stage/build_deck.mjs",
+      "bytes": 28557,
+      "sha256": "4b98238fb533b67fdcc3d3e9ed659351c4bbe430431f8692543b28190e27e9b0"
+    },
+    {
+      "path": "archive/presentation-stage/embed_motion.py",
+      "bytes": 2956,
+      "sha256": "96482628b42d288b5bd78d675ee07517cb4ee250ffd911bdf24207d60d8dd4b1"
+    },
+    {
+      "path": "archive/presentation-stage/finalize.mjs",
+      "bytes": 1371,
+      "sha256": "061421107e1c1fe27064a193d42ebd153b85b4d66b7bf3e1ea2ab8dbd51a43f9"
+    },
+    {
+      "path": "archive/presentation-15min/build/build.log",
+      "bytes": 392,
+      "sha256": "1fe8420bdd7246cde4982eb46377c0284dd282ce250141fcd28c74dd16a8a2f9"
+    },
+    {
+      "path": "archive/presentation-15min/build/build.mjs",
+      "bytes": 21908,
+      "sha256": "fc81aae0edc3cc901ed563c523414043ff286e4e9ffe1ca418dc60f8bdb080b2"
+    },
+    {
+      "path": "archive/presentation-15min/build/finalize.log",
+      "bytes": 3481,
+      "sha256": "bf1612ac375beb7c0db54145d07ac5c833bafd01da69d21a9ff2e8578ae70dd9"
+    },
+    {
+      "path": "archive/presentation-15min/build/finalize.mjs",
+      "bytes": 1359,
+      "sha256": "3a24f429e05ac7acd1c22c44fdfbc309b52979431bb994af720b954bdbd4adc6"
+    },
+    {
+      "path": "archive/presentation-15min/build/package.py",
+      "bytes": 3262,
+      "sha256": "7595cd0a5286a3a54e89cda6f3c983972c944058cb57ff93a9722336a97caf97"
+    },
+    {
+      "path": "archive/presentation-15min/build/pdf-check.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "archive/presentation-15min/build/pdf-check.png",
+      "bytes": 97483,
+      "sha256": "cba8124ee45442069a51fc0c84f209dbce62f67fc45dbb2c397df4674cd16d87"
+    },
+    {
+      "path": "archive/presentation-15min/build/slide-01.png",
+      "bytes": 40528,
+      "sha256": "4c275e7c4a0369c415a80acd8da829e966e3f69e64dcd1520855adbd4518a5b7"
+    },
+    {
+      "path": "archive/presentation-15min/build/slide-02.png",
+      "bytes": 28543,
+      "sha256": "80e09cdd7c5d1dfc20d9a727b226cef94ceed2bb0db307cb299b848d5dde7b26"
+    },
+    {
+      "path": "archive/presentation-15min/build/slide-03.png",
+      "bytes": 36139,
+      "sha256": "7514b6337749a3ab592217bd5e9c51f7ad0290b4f58e07262fbd24a0f0059962"
+    },
+    {
+      "path": "archive/presentation-15min/build/slide-04.png",
+      "bytes": 41716,
+      "sha256": "66ad9192bc41b40c7e5a4b03868f112e575bcd4b032575e60cfab2bf56b58bd7"
+    },
+    {
+      "path": "archive/presentation-15min/build/slide-05.png",
+      "bytes": 33607,
+      "sha256": "4a501925a9becc8c973a1da81b64f90be2e5bab76c7bd747ca54b50f231afeaa"
+    },
+    {
+      "path": "archive/presentation-15min/build/slide-06.png",
+      "bytes": 34790,
+      "sha256": "02040f15eb881d07308033aafb5502290c011ec05505f3eec4b1d324f78c4023"
+    },
+    {
+      "path": "archive/presentation-15min/build/slide-07.png",
+      "bytes": 30187,
+      "sha256": "769f66fc836e8de409f66b07d2d4a983b47b1343b0a77312324580c8672dfed2"
+    },
+    {
+      "path": "archive/presentation-15min/build/slide-08.png",
+      "bytes": 32055,
+      "sha256": "a265eb8d659762d40e9b804c41017569aa7f89a4b75bf1ca86107cda801c14ec"
+    },
+    {
+      "path": "archive/presentation-15min/build/slide-09.png",
+      "bytes": 32314,
+      "sha256": "b69aa687f453d69889ec319a1cc37ba94be36ea6e2aa0b520bee8d7c37d33524"
+    },
+    {
+      "path": "archive/presentation-15min/build/slide-10.png",
+      "bytes": 34283,
+      "sha256": "967cf8ea179c4c19ce82619ef9af718a258930ddf52c47710c7dc09e2599e61c"
+    },
+    {
+      "path": "archive/presentation-15min/build/slide-11.png",
+      "bytes": 35155,
+      "sha256": "2998e1c74046722e9542affd09dce8099adddcbccca95ccdd2773f9ed7044d3e"
+    },
+    {
+      "path": "archive/presentation-15min/build/slide-12.png",
+      "bytes": 32748,
+      "sha256": "5373e71841d36873813531aa6ffeb28bd4f509563ed6e5694e79c1066e1e3bdc"
+    },
+    {
+      "path": "archive/presentation-15min/build/slide-13.png",
+      "bytes": 30465,
+      "sha256": "14746e0674fddbbe0d27176b830c1ec28fc278b7718d03e82c330a728c972363"
+    },
+    {
+      "path": "archive/presentation-15min/build/slide-14.png",
+      "bytes": 33036,
+      "sha256": "c64b8221d93bac207a79cd825e962f3aa85ecf539fded29266da5a9c74e36151"
+    },
+    {
+      "path": "archive/presentation-15min/build/slide-15.png",
+      "bytes": 33203,
+      "sha256": "903ceb2b6f7534fb812d0efce6833f5e42ac91a728cc2fc4a64ca7c6075f37b1"
+    },
+    {
+      "path": "archive/presentation-15min/build/slide-16.png",
+      "bytes": 31579,
+      "sha256": "c8999e3eaf93bf234c5fb3a1a397404aa7e70ee6ffcc445969ece0dab2a2885c"
+    },
+    {
+      "path": "archive/presentation-15min/build/slide-17.png",
+      "bytes": 32833,
+      "sha256": "62536c5a0dc6e54d72aa6b9fe7ed0d63954d1dd8ba2dbfc8b3a3cd320948b841"
+    },
+    {
+      "path": "archive/presentation-15min/build/slides.json",
+      "bytes": 12488,
+      "sha256": "e3af085faac1632dca168c42eff3d20038c61f5ae129ae18c1f0dcec083ad27d"
+    },
+    {
+      "path": "archive/presentation-15min/build/TicketGuard_15min.validation.json",
+      "bytes": 4192,
+      "sha256": "ae067b9d2ab4fee659970bc3351cd938e9844c2966f92ba19ebbf9297bd5a2dc"
+    },
+    {
+      "path": "archive/presentation-15min/build/TicketGuard_15min_candidate.pptx",
+      "bytes": 164351,
+      "sha256": "71156689c43384e5065f5e83bd9ccc45589b31a410a0d565390fe33855851151"
+    },
+    {
+      "path": "archive/presentation-15min/build/TicketGuard_15min_candidate.pptx.inspect.ndjson",
+      "bytes": 108971,
+      "sha256": "230b3d4d7406e8a447e121591f2d1e8a5960c5b1251de49e19c26aba92b022d7"
+    },
+    {
+      "path": "archive/presentation-15min/deliverables/TicketGuard_15min.pdf",
+      "bytes": 681989,
+      "sha256": "5f39e7f5ed5b2a46083fe8c832cac1e1c5c9414aef8b47ffb1c5a04c7fff9610"
+    },
+    {
+      "path": "archive/presentation-15min/deliverables/TicketGuard_15min.pptx",
+      "bytes": 164351,
+      "sha256": "71156689c43384e5065f5e83bd9ccc45589b31a410a0d565390fe33855851151"
+    },
+    {
+      "path": "archive/presentation-15min/deliverables/TicketGuard_preview.png",
+      "bytes": 299340,
+      "sha256": "7b5b70eeb095d0cd3d125c1f16a762987aee7666d8512f030914440ed29cdbc9"
+    },
+    {
+      "path": "archive/presentation-15min/deliverables/TicketGuard_발표대본.md",
+      "bytes": 13423,
+      "sha256": "908af6813a0fa227c32ff22284a6e07be7aa1cfe211ce6a19205fa9dc81fe7e4"
+    },
+    {
+      "path": "archive/presentation-15min-v2/build/build.log",
+      "bytes": 317,
+      "sha256": "205edf6572d4016c55db8a9c9c3d9843621e5370faa5c6dd1e828a7d27f8e7ad"
+    },
+    {
+      "path": "archive/presentation-15min-v2/build/build.mjs",
+      "bytes": 13980,
+      "sha256": "d3e82e96c3ca0983c9538a7b5a5ac118a3575e16d8ebf17fd676ec8c2819aaaa"
+    },
+    {
+      "path": "archive/presentation-15min-v2/build/chart-snapshot.json",
+      "bytes": 1305,
+      "sha256": "aa8c93efdff93b6d98adb2be04a95b5fc73f43b63deb76daa68bc491a87fc4be"
+    },
+    {
+      "path": "archive/presentation-15min-v2/build/chart-snapshot.log",
+      "bytes": 1119,
+      "sha256": "8a168c5e65c240a53a67a74f4e56e7bbc7c058616d7661457b7d0474c13949be"
+    },
+    {
+      "path": "archive/presentation-15min-v2/build/finalize.log",
+      "bytes": 4920,
+      "sha256": "fe0f4317938bae6fecaab382964545897401f7054b5313f6e2cab053e6691066"
+    },
+    {
+      "path": "archive/presentation-15min-v2/build/finalize.mjs",
+      "bytes": 1286,
+      "sha256": "b1d9be295b4013faa33f893c0ce49f2ef6e8f3060167e24399dc3709198a5b44"
+    },
+    {
+      "path": "archive/presentation-15min-v2/build/package.py",
+      "bytes": 1600,
+      "sha256": "397725a3c200ff7e007a4f0855b03b59182ed089039e3c1b1d9a65a7b52d871e"
+    },
+    {
+      "path": "archive/presentation-15min-v2/build/pdf-check.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "archive/presentation-15min-v2/build/pdf-check.png",
+      "bytes": 90507,
+      "sha256": "15786a7ecd33b824c115461666152b37c5eac629927f341768e2bde40c5b0825"
+    },
+    {
+      "path": "archive/presentation-15min-v2/build/slide-01.png",
+      "bytes": 38956,
+      "sha256": "ddfb6f1ae2860bb8889ee9df0a4e8634df23b68973cf376d65322c301de20ff3"
+    },
+    {
+      "path": "archive/presentation-15min-v2/build/slide-02.png",
+      "bytes": 30933,
+      "sha256": "d95accc08da778cffae1408a116c130b2396e62baeebd3d1b1ce1718ea7b73f3"
+    },
+    {
+      "path": "archive/presentation-15min-v2/build/slide-03.png",
+      "bytes": 33131,
+      "sha256": "f4bd25bc62e1f05b44335b69fb8ffa19e8ea0f91ee34e10f77c549851503439e"
+    },
+    {
+      "path": "archive/presentation-15min-v2/build/slide-04.png",
+      "bytes": 36410,
+      "sha256": "96717ae55f9b53292e475406b0b2be6d83053c891e8d6b18a5cc8b15eed7f103"
+    },
+    {
+      "path": "archive/presentation-15min-v2/build/slide-05.png",
+      "bytes": 30918,
+      "sha256": "6de25eb0a3818cda1b502b0ddb3fa10a684e84936111b61af85d147b912a7129"
+    },
+    {
+      "path": "archive/presentation-15min-v2/build/slide-06.png",
+      "bytes": 27516,
+      "sha256": "5c007fdfc22900b71a19826002ec7b96c3b2056defc5eb7f50ff46dd2a07d51b"
+    },
+    {
+      "path": "archive/presentation-15min-v2/build/slide-07.png",
+      "bytes": 31662,
+      "sha256": "bf4d502447a92c1ce99e4ef966263964a79c50fae2ba95f43754bd5d8df8df24"
+    },
+    {
+      "path": "archive/presentation-15min-v2/build/slide-08.png",
+      "bytes": 27863,
+      "sha256": "12ef05f7dcdac6ce21980fa54c76841af1544fd486de3e6cbe9a5b93af27ccba"
+    },
+    {
+      "path": "archive/presentation-15min-v2/build/slide-09.png",
+      "bytes": 33498,
+      "sha256": "c4cb9fe1a0583c5a88b4bfb8d1fe4350d8c3aac973af8beb943f25aece15e887"
+    },
+    {
+      "path": "archive/presentation-15min-v2/build/slide-10.png",
+      "bytes": 33827,
+      "sha256": "eaa2288c045422fec42618185fb2585f30c01662ca23d1c303a2ab264893b9c5"
+    },
+    {
+      "path": "archive/presentation-15min-v2/build/slide-11.png",
+      "bytes": 34138,
+      "sha256": "5f8d055a744c991bcee554f1a0475f528117fc2b00e1c1bbd864bf18ef2ecbdc"
+    },
+    {
+      "path": "archive/presentation-15min-v2/build/slide-12.png",
+      "bytes": 26766,
+      "sha256": "57d15dc7e36d00fa3058430197297f2fefc97f926b6095911e5cd37eed58a619"
+    },
+    {
+      "path": "archive/presentation-15min-v2/build/slide-13.png",
+      "bytes": 31866,
+      "sha256": "460cc20f6aec9b8cb06e3b666230a548ead047d73bdd98e59192404dc22f24b4"
+    },
+    {
+      "path": "archive/presentation-15min-v2/build/slide-14.png",
+      "bytes": 31815,
+      "sha256": "2f2d05059fd38e4356cfb5241b3ecbd3037f859ca4b1c849388a0215d75c38fe"
+    },
+    {
+      "path": "archive/presentation-15min-v2/build/slide-15.png",
+      "bytes": 35571,
+      "sha256": "486f4e9d83cc0a1691b20631fca218c4b492909e8ac1cb4b1477f9f195e54c06"
+    },
+    {
+      "path": "archive/presentation-15min-v2/build/slide-16.png",
+      "bytes": 37543,
+      "sha256": "6680c7c3b87913ec244e404e3c29e36f3bd6f8a59ba78b9db66ed5f9157679cc"
+    },
+    {
+      "path": "archive/presentation-15min-v2/build/slide-17.png",
+      "bytes": 35467,
+      "sha256": "b185f2f1bc3b98647b223de63b97709aa128409945fd838a9ba34513d7fe96d9"
+    },
+    {
+      "path": "archive/presentation-15min-v2/build/slides.json",
+      "bytes": 12480,
+      "sha256": "f75dc07cb46e8680c1910dc1afc125aceb171a42ec826cb2604d9ccadfa7c89e"
+    },
+    {
+      "path": "archive/presentation-15min-v2/build/TicketGuard_15min.validation.json",
+      "bytes": 6416,
+      "sha256": "972c18f43fa2bd0700be854c178c5e39ff0bea3fb0ec886418cd9a36b3b1460b"
+    },
+    {
+      "path": "archive/presentation-15min-v2/build/TicketGuard_15min_candidate.pptx",
+      "bytes": 164364,
+      "sha256": "ffe5e10f088c1004478de8555aa3b01e3fb6f5ad49ba89c63aafa1ae09418832"
+    },
+    {
+      "path": "archive/presentation-15min-v2/build/TicketGuard_15min_candidate.pptx.inspect.ndjson",
+      "bytes": 101876,
+      "sha256": "9e4f1a17e40f34dfcc5b8565ce8138cb70d4ce54a28db3cd4a947536ccb97980"
+    },
+    {
+      "path": "archive/presentation-15min-v2/build/TicketGuard_charts.pptx",
+      "bytes": 167320,
+      "sha256": "7f5e59522ac2a35dc9d948df31ccb1aefc01513bbb5c1a89337a75f9da02b540"
+    },
+    {
+      "path": "archive/presentation-15min-v2/deliverables/TicketGuard_15min.pdf",
+      "bytes": 665807,
+      "sha256": "ee475b2c07d9999a9bf20600366c6fe926cce5409cb2f3d98bf507d8452511c8"
+    },
+    {
+      "path": "archive/presentation-15min-v2/deliverables/TicketGuard_15min.pptx",
+      "bytes": 167320,
+      "sha256": "7f5e59522ac2a35dc9d948df31ccb1aefc01513bbb5c1a89337a75f9da02b540"
+    },
+    {
+      "path": "archive/presentation-15min-v2/deliverables/TicketGuard_preview.png",
+      "bytes": 275620,
+      "sha256": "e8a343fae97e2d757f7d678d2f3e68a25ee497139b6fada8cd087770f91079ed"
+    },
+    {
+      "path": "archive/presentation-beginner/.chart-data-CdqyJo/candidate.pptx",
+      "bytes": 470668,
+      "sha256": "79fc91cbafb097b632cb6fa6c8cd55fcb9a47c077aa523c50608d2f9ea55ef8c"
+    },
+    {
+      "path": "archive/presentation-beginner/.chart-data-CdqyJo/chart-data-snapshot.json",
+      "bytes": 1305,
+      "sha256": "319da842abe2578716709a757e3a011bd91bdf843c1a79821cfc61ca44e35f48"
+    },
+    {
+      "path": "archive/presentation-beginner/.chart-data-W5BjUg/candidate.pptx",
+      "bytes": 602869,
+      "sha256": "5c11ce7493c9f72e8ad0c3db9085c1da3526b5729a5a97fa4c57267d44c1e309"
+    },
+    {
+      "path": "archive/presentation-beginner/.chart-data-W5BjUg/chart-data-snapshot.json",
+      "bytes": 1305,
+      "sha256": "e217c33d35816f92397cda2ad07053d89e754972eb6f693b8cea5ecf9fe89f77"
+    },
+    {
+      "path": "archive/presentation-beginner/build/candidate.pptx",
+      "bytes": 467904,
+      "sha256": "5248d77685a887444fafc8ffb673bea1093fad91255dce2a8c4412c899888f54"
+    },
+    {
+      "path": "archive/presentation-beginner/build/candidate.pptx.inspect.ndjson",
+      "bytes": 130587,
+      "sha256": "73e318dd86da4aa9937fa29daf7b6f597d52497f7c9998e357455d4900b6c6c4"
+    },
+    {
+      "path": "archive/presentation-beginner/build/slide-01.png",
+      "bytes": 231647,
+      "sha256": "bbacd93dcb0b5fcb6f6acc97c2f64efc4b5f0cdf58cf5c36cf4c962c1451eaed"
+    },
+    {
+      "path": "archive/presentation-beginner/build/slide-02.png",
+      "bytes": 49404,
+      "sha256": "79404e19c89f3cbab4ad6d96c0ad16083e779ed4c8b3d82ceb78ba353cfc9e3a"
+    },
+    {
+      "path": "archive/presentation-beginner/build/slide-03.png",
+      "bytes": 210593,
+      "sha256": "1c4a787ec2fa88f8c1bbc24d66e9cc19c1b232b2c3bfb986f85e198457947ae6"
+    },
+    {
+      "path": "archive/presentation-beginner/build/slide-04.png",
+      "bytes": 60168,
+      "sha256": "b5cfad720a779715c10e4e7ab0b53e66ef3305a06bf51c03f4e8aa5095a54c7b"
+    },
+    {
+      "path": "archive/presentation-beginner/build/slide-05.png",
+      "bytes": 46095,
+      "sha256": "34db0e6cfe8c2b559619cb273d238dd9db8c776ca1ac73203804da3126041689"
+    },
+    {
+      "path": "archive/presentation-beginner/build/slide-06.png",
+      "bytes": 59069,
+      "sha256": "6f66c966c310fa8280da85e871ab92475d19e0b4f5b8373757d9fe57a337cae8"
+    },
+    {
+      "path": "archive/presentation-beginner/build/slide-07.png",
+      "bytes": 49469,
+      "sha256": "703602ac028d839ecab503b480d5bcf8f713c2fc2dd1fd459ded7d89af519e1e"
+    },
+    {
+      "path": "archive/presentation-beginner/build/slide-08.png",
+      "bytes": 56920,
+      "sha256": "4344f796a0a765148332c362c2b3552d9591839afe80b63e92efa0e8d596024f"
+    },
+    {
+      "path": "archive/presentation-beginner/build/slide-09.png",
+      "bytes": 128416,
+      "sha256": "90659b3df74fcc69a4e02aaeb0a77419fecdc50a195661515818ee75d0b56177"
+    },
+    {
+      "path": "archive/presentation-beginner/build/slide-10.png",
+      "bytes": 49701,
+      "sha256": "d9dafdbb85cc1383cee171065e6fe6e4f50e456161f115340784b38a5f3dfb20"
+    },
+    {
+      "path": "archive/presentation-beginner/build/slide-11.png",
+      "bytes": 63787,
+      "sha256": "aa2cceb07342adf9f05d436b9bdc027273af75800a0bfe2a62f75647d068bf68"
+    },
+    {
+      "path": "archive/presentation-beginner/build/slide-12.png",
+      "bytes": 46308,
+      "sha256": "09439764fdf5e1853cdf654cae91e5c52015a1dc15c9f6f844df16d9e03590c4"
+    },
+    {
+      "path": "archive/presentation-beginner/build/slide-13.png",
+      "bytes": 59849,
+      "sha256": "790b0940fac230646c7e830722fc8207390aaf2232f44d239bba24a8a93a80a0"
+    },
+    {
+      "path": "archive/presentation-beginner/build/slide-14.png",
+      "bytes": 46996,
+      "sha256": "484b15e30c9c591ca8a8a602a314cac8d37e195482d057655c317ea2d4d0f4df"
+    },
+    {
+      "path": "archive/presentation-beginner/build/slide-15.png",
+      "bytes": 57719,
+      "sha256": "fa03126d78542693d3faba78ce6780de1e11f8ee8502c69a8a233739483d2d04"
+    },
+    {
+      "path": "archive/presentation-beginner/build/slide-16.png",
+      "bytes": 52619,
+      "sha256": "1c17240063b0d48e5ac0159cecb793f752b0c395622e1c339ef26af478deb99e"
+    },
+    {
+      "path": "archive/presentation-beginner/build/slide-17.png",
+      "bytes": 51039,
+      "sha256": "65fac7dcf063730674f517a74b4c459f1fe97679763f9f1dc601e6ab1e847fd9"
+    },
+    {
+      "path": "archive/presentation-beginner/build/slides.json",
+      "bytes": 13315,
+      "sha256": "d8a9bb2e32d8a47dfa396713a3783cc9478d2a84b2ce1b32c59d8ca1f7d960f4"
+    },
+    {
+      "path": "archive/presentation-beginner/build/validation-v2.json",
+      "bytes": 7604,
+      "sha256": "58d0417a2eb5561e0538e5c672adb34b3df8385c8c3640da390e2c8fe99b5dc5"
+    },
+    {
+      "path": "archive/presentation-beginner/build/validation.json",
+      "bytes": 7604,
+      "sha256": "ecb606505ef49ba7d4ea51205a67b1dcae7d89c997b83bf57edac13eaabb4ac1"
+    },
+    {
+      "path": "archive/presentation-beginner/deliverables/TicketGuard_beginner_draft.pptx",
+      "bytes": 602869,
+      "sha256": "5c11ce7493c9f72e8ad0c3db9085c1da3526b5729a5a97fa4c57267d44c1e309"
+    },
+    {
+      "path": "archive/presentation-corrected/assets/erd-overview.png",
+      "bytes": 2232814,
+      "sha256": "47e9e2cbbde16b13497a807d634c89329d96fab72367b5e388b380f641542eb7"
+    },
+    {
+      "path": "archive/presentation-corrected/assets/erd-web.png",
+      "bytes": 434454,
+      "sha256": "74ca72b16e877d5cc66851e12254b22e9d875657f3a1aabd037eb778b03bc84b"
+    },
+    {
+      "path": "archive/presentation-corrected/build/build.log",
+      "bytes": 320,
+      "sha256": "21ed91547bf967ff5b62ae9c275485f1e722310dfee755096819c1b25f6e8abf"
+    },
+    {
+      "path": "archive/presentation-corrected/build/build.mjs",
+      "bytes": 18957,
+      "sha256": "24b35a9b02bc546ebf575fcef2ce2df3b025498fc198b44461cb2c7b8f7633b7"
+    },
+    {
+      "path": "archive/presentation-corrected/build/changed-pages.pdf",
+      "bytes": 8928215,
+      "sha256": "04a8562f2eb370a2721942dc277659651f1c38789c8ba0bc403672c8ad66af65"
+    },
+    {
+      "path": "archive/presentation-corrected/build/finalize.log",
+      "bytes": 5106,
+      "sha256": "94b2cfc03b9216619edd221bc9b705cd63fef00c5bed908fa315859ac44b606f"
+    },
+    {
+      "path": "archive/presentation-corrected/build/finalize.mjs",
+      "bytes": 1370,
+      "sha256": "69c0601a35776eccad0e654136edb3bc628e2f2cd5844c0953f4e86ceeb0b930"
+    },
+    {
+      "path": "archive/presentation-corrected/build/pdf-render.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "archive/presentation-corrected/build/pdf19.png",
+      "bytes": 117770,
+      "sha256": "518b55548a2a18a3be358ff73eb6d6e44e1ad7b4e9d608efe7e22dce5a02e35d"
+    },
+    {
+      "path": "archive/presentation-corrected/build/review-11.png",
+      "bytes": 185774,
+      "sha256": "6b6bf14734e7376ac8d68663f3c0404061d4cff4c66a3a884a98c3552428750c"
+    },
+    {
+      "path": "archive/presentation-corrected/build/review-19.png",
+      "bytes": 175893,
+      "sha256": "4cc845f852a7758e2ec8dc7e2b8b9c33e18d52da76d3bf1c1ab69ac1a2cfc0dc"
+    },
+    {
+      "path": "archive/presentation-corrected/build/slide-11.png",
+      "bytes": 169891,
+      "sha256": "d876e4a393584892d5e60bc0e418943b4fd372baeb55d597975a751334064e46"
+    },
+    {
+      "path": "archive/presentation-corrected/build/slide-19.png",
+      "bytes": 1432638,
+      "sha256": "654ad27134bd57a61399abfeb930f866d3d175bf80879702cf9ba7967c744bf1"
+    },
+    {
+      "path": "archive/presentation-corrected/build/slides.json",
+      "bytes": 13928,
+      "sha256": "c47514f262a6c88b6926f153b14b57b4ff1d722e5ae78609cd89fd92a9497147"
+    },
+    {
+      "path": "archive/presentation-corrected/build/TicketGuard_15min.validation.json",
+      "bytes": 6704,
+      "sha256": "01e3f3342b10fce79b5d53e8cee443847ae2447c3ecf9766c0350ed6fd2f65f1"
+    },
+    {
+      "path": "archive/presentation-corrected/build/TicketGuard_candidate.pptx",
+      "bytes": 14484481,
+      "sha256": "f993cf43176058490735f19c3c8cd54a51b3a022d87c454ee452059f4fef9521"
+    },
+    {
+      "path": "archive/presentation-corrected/build/TicketGuard_candidate.pptx.inspect.ndjson",
+      "bytes": 123678,
+      "sha256": "0b75fba21b01646397b99270a4ccfd335fb456eff5144fa9248d5ee9d91ab3c7"
+    },
+    {
+      "path": "archive/presentation-corrected/build/TicketGuard_quality.pptx",
+      "bytes": 19749590,
+      "sha256": "1f2bb945eeb3863f233c27a263454d63296716ee2f09616844ebdeb8912aac24"
+    },
+    {
+      "path": "archive/presentation-corrected/deliverables/TicketGuard_corrected.pdf",
+      "bytes": 18579815,
+      "sha256": "aed951c8e587d744de51ddfdf618ddcd1ddb7add67e7b83b30dd081829292482"
+    },
+    {
+      "path": "archive/presentation-corrected/deliverables/TicketGuard_corrected.pptx",
+      "bytes": 19749590,
+      "sha256": "1f2bb945eeb3863f233c27a263454d63296716ee2f09616844ebdeb8912aac24"
+    },
+    {
+      "path": "archive/presentation-final-hq/assets/erd-overview.png",
+      "bytes": 5773631,
+      "sha256": "34133fc2cb5ade7ccbc8c08cfc3f872fa4525298bb8622bc394653d385235c66"
+    },
+    {
+      "path": "archive/presentation-final-hq/assets/erd-web.png",
+      "bytes": 466199,
+      "sha256": "39c85b11819ccde8e25f1ca468a7a1fd20aa8cfd599c46ff30248301b734e253"
+    },
+    {
+      "path": "archive/presentation-final-hq/assets/pipeline-main.png",
+      "bytes": 1603569,
+      "sha256": "87ac78da5c3d9c92f7d5369823b1cfc3cad04404e6ff85623a066e2892e57140"
+    },
+    {
+      "path": "archive/presentation-final-hq/assets/pipeline-process.png",
+      "bytes": 770072,
+      "sha256": "7a4058e26fab73e66598777496fa7d54ca955fdcdd9b49e7ca9ed491b16a468f"
+    },
+    {
+      "path": "archive/presentation-final-hq/assets/qa-workflow.png",
+      "bytes": 81035,
+      "sha256": "cd5a19047be6e796e064a4da167229b99b8094222d435de4b259a18afd06ab43"
+    },
+    {
+      "path": "archive/presentation-final-hq/assets/web-relations.png",
+      "bytes": 60904,
+      "sha256": "190024dae731dfca5f045781e16f64cb2578a86f962be2cb773b89f7aeddd2bc"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/build.log",
+      "bytes": 319,
+      "sha256": "19608c5291f3e1a87775d8784dc58d14478a511b3bad034d5ee35e0fc859dddf"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/build.mjs",
+      "bytes": 18661,
+      "sha256": "42897697816b2d8a53d8077de469f0ba75ac0c3203d8cf5e84947e821117c12f"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/chart-snapshot.json",
+      "bytes": 1307,
+      "sha256": "874cd4d15ca20dbccd5ee8f357d90b915aae2b12018a0b4b61eb740b786e840b"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/chart-snapshot.log",
+      "bytes": 1121,
+      "sha256": "347583581f5733feb0c1237a08a48797d67c667733cc35a34e81b8dbeae24e09"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/finalize.log",
+      "bytes": 5097,
+      "sha256": "f98ebcc1959c8f6e1ade055cca8b8966ca1e96e8045acc869eb61e5371173219"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/finalize.mjs",
+      "bytes": 1362,
+      "sha256": "95de1ea8e742a6121bd9ffb0f3fb3b2dcc88fe7c431794cc2d0108022ee64a8f"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/pdf-check.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/slide-01.png",
+      "bytes": 211506,
+      "sha256": "a5ccebdd103ed07531e5f3870701edb6c87456cd38d74c3814b19428da9f8365"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/slide-02.png",
+      "bytes": 154892,
+      "sha256": "d2e60be1df9cc35ebc459dcb285faddb6e7dd4c842a0e84ebf633fba98b9552c"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/slide-03.png",
+      "bytes": 165277,
+      "sha256": "0461c3ce5ed95ffcc8027ea80563a789034d701129eb288a361291468204e76b"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/slide-04.png",
+      "bytes": 245874,
+      "sha256": "621f91dbc8980a971cf430c75178a5ccb50abcb51e0692a30f24a064ba7e9f53"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/slide-05.png",
+      "bytes": 162752,
+      "sha256": "c3187ea8743120ecc0f74d57b475ca2bb706feb48110a6e0a095f765c5eee517"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/slide-06.png",
+      "bytes": 261922,
+      "sha256": "45603ee1fcfeb0e39e9063e5b37ae3a03efb0a6a2c2cc7133533685d0482873d"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/slide-07.png",
+      "bytes": 279536,
+      "sha256": "fe2448c38b64af4626b961e0fb59a3cc0137ffd6a7e99861f2d2b718c4cad10e"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/slide-08.png",
+      "bytes": 294427,
+      "sha256": "3d7d1cc329e1a06847ac4785c214d0f5382881544ead919cdfa0205287372e3c"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/slide-09.png",
+      "bytes": 1663154,
+      "sha256": "132edaa43548ac0e07ac1119d60662e20ec4aa9477004af83fb335a190868e07"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/slide-10.png",
+      "bytes": 170962,
+      "sha256": "b7d7bd271a365531c614d0bb477e34090f1d367c44f746db2a6d4cb117d66832"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/slide-11.png",
+      "bytes": 169935,
+      "sha256": "e420546049cca1f94b7ba74dee59d13c556726670fabe45619938c0ef2cf864e"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/slide-12.png",
+      "bytes": 361306,
+      "sha256": "a8d9277e189a185a5300f817391e0f39a40a78f1289faa1991fd6c66a1c0cb46"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/slide-13.png",
+      "bytes": 172332,
+      "sha256": "8669a570a249ee0ee08d7027ad21640ec79c55394f7650bc86253ef6e3e517f7"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/slide-14.png",
+      "bytes": 182289,
+      "sha256": "63c0827d446781f2edbac86efbbad94e0831aaa460f3c14d678a38968f8855c4"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/slide-15.png",
+      "bytes": 154940,
+      "sha256": "464eec49027f115c880be9539957313e169b1c9a0b255e06d19f76afc2628b94"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/slide-16.png",
+      "bytes": 163353,
+      "sha256": "d132b9cf21b5d5d39f0f7ad2f170e5500b2518519f35bce5cbb6bc561f0e6e17"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/slide-17.png",
+      "bytes": 150700,
+      "sha256": "20a4954b83053cd3552fa115ee7749fcc405cdd029f386bf9192d06f07b8dbde"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/slide-18.png",
+      "bytes": 290337,
+      "sha256": "2d5e1e245ddd4924cad9d641410adb0e26704e5484d7c64f63d6fbb3bbec08e6"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/slide-19.png",
+      "bytes": 324335,
+      "sha256": "d0dd311e9f41ce553f647923c57ee431d2a5080b2580228902bc0e2771baae93"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/slide-20.png",
+      "bytes": 325591,
+      "sha256": "e116c670a0bd69c06da7a1cef4e381d6b2a7f184e1a4f9c29a6947e529c7856c"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/slide-21.png",
+      "bytes": 3127331,
+      "sha256": "8cbecbcbfab31340d4445901790df2692050a006fd3695f8fe57819b8f794e8f"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/slides.json",
+      "bytes": 13928,
+      "sha256": "c47514f262a6c88b6926f153b14b57b4ff1d722e5ae78609cd89fd92a9497147"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/TicketGuard_15min.validation.json",
+      "bytes": 6704,
+      "sha256": "c3aaab3859211bd3e8d5b6acca54b59d24dea22b5c0dffbe942d4751097b8c6b"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/TicketGuard_candidate.pptx",
+      "bytes": 17318723,
+      "sha256": "353991077fd7bdbc088e7331b7dbe899f67c243880f9ef237653409c9eb55845"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/TicketGuard_candidate.pptx.inspect.ndjson",
+      "bytes": 123666,
+      "sha256": "af5eddaa94412c29049ba14c7ec3c53032acbf9cd39fcb52604036379ce6b66f"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/TicketGuard_charts.pptx",
+      "bytes": 17215756,
+      "sha256": "e2d8eba8a0e2d75e09590e4eff15afd235468687ce0030f4760abc67b7450666"
+    },
+    {
+      "path": "archive/presentation-final-hq/build/TicketGuard_quality.pptx",
+      "bytes": 17215795,
+      "sha256": "9a8bd793b14f6437a47eced25077d8f0c1404313c64a89a713ee2dd9dbdc262b"
+    },
+    {
+      "path": "archive/presentation-final-hq/deliverables/TicketGuard_HQ.pdf",
+      "bytes": 10202033,
+      "sha256": "9b1f8994f2aee4cb8a1bf3deb34f55300de11b6bc8e8f6a112bf923b7d17c12a"
+    },
+    {
+      "path": "archive/presentation-final-hq/deliverables/TicketGuard_HQ.pptx",
+      "bytes": 17215795,
+      "sha256": "9a8bd793b14f6437a47eced25077d8f0c1404313c64a89a713ee2dd9dbdc262b"
+    },
+    {
+      "path": "archive/presentation-final-hq/deliverables/아키텍처_확인.png",
+      "bytes": 245874,
+      "sha256": "621f91dbc8980a971cf430c75178a5ccb50abcb51e0692a30f24a064ba7e9f53"
+    },
+    {
+      "path": "archive/presentation-final-hq/deliverables/표_정렬_확인.png",
+      "bytes": 170962,
+      "sha256": "b7d7bd271a365531c614d0bb477e34090f1d367c44f746db2a6d4cb117d66832"
+    },
+    {
+      "path": "archive/presentation-final-hq/review/pdf-table.png",
+      "bytes": 110502,
+      "sha256": "b1a76cc059decc7ea6793b0371fd35deef8edada1c63494e2391d675e294bc71"
+    },
+    {
+      "path": "archive/presentation-final-hq/review/slide-01.png",
+      "bytes": 134238,
+      "sha256": "3441a76d9a0e66622f4695b9f5587a250c4fae195156afdad0b8888da7011547"
+    },
+    {
+      "path": "archive/presentation-final-hq/review/slide-02.png",
+      "bytes": 154895,
+      "sha256": "a541f542205ffbfa665e65418f9fd6e97446ad8b2e3651e9e27627a5b82d3d21"
+    },
+    {
+      "path": "archive/presentation-final-hq/review/slide-03.png",
+      "bytes": 179635,
+      "sha256": "726af58d74b64aac95380dfbac99cf6d4055cb3a89a913a98c9855198bac04d0"
+    },
+    {
+      "path": "archive/presentation-final-hq/review/slide-04-final.png",
+      "bytes": 259138,
+      "sha256": "99e32a7cdf7bf0564f09e0137869a6fea21bf1b68308457bbdf07d56e40abb28"
+    },
+    {
+      "path": "archive/presentation-final-hq/review/slide-04.png",
+      "bytes": 261062,
+      "sha256": "25520d45e62a3d1ab25a7be57adef6f4477251658b0515d73f66187b90478607"
+    },
+    {
+      "path": "archive/presentation-final-hq/review/slide-05.png",
+      "bytes": 166130,
+      "sha256": "f0c0db7de88120eb89fdf8acbc5b79a6548c9fb8a2fa5cff8e29a2caa6c6886e"
+    },
+    {
+      "path": "archive/presentation-final-hq/review/slide-06.png",
+      "bytes": 181506,
+      "sha256": "2274eedea786481a945c7b4d55a816adf607dd795d332c42086eb711b9284b45"
+    },
+    {
+      "path": "archive/presentation-final-hq/review/slide-07.png",
+      "bytes": 247395,
+      "sha256": "8df7676a88caa197ba102735e03db7a82375b6dd5e2cccb94222311bffadb0e6"
+    },
+    {
+      "path": "archive/presentation-final-hq/review/slide-08.png",
+      "bytes": 226918,
+      "sha256": "6e83b5d7dd49a0e1f47ab2f08821a1aab8ef2bd6baf1a2b55c1accda69047e4a"
+    },
+    {
+      "path": "archive/presentation-final-hq/review/slide-09.png",
+      "bytes": 473913,
+      "sha256": "d1b40276858b8cb6dec9ba4b6368faa51ce8f58c4f80601352527bbbaec37b7d"
+    },
+    {
+      "path": "archive/presentation-final-hq/review/slide-10.png",
+      "bytes": 178921,
+      "sha256": "c44b53e5e83fad99490d15940eef4f210c01c0b070b399a167f16c63985312d9"
+    },
+    {
+      "path": "archive/presentation-final-hq/review/slide-11.png",
+      "bytes": 185913,
+      "sha256": "e122f8ba3511cc3413e3130d1e81540f2480b1d0859db76ef452166cc1849464"
+    },
+    {
+      "path": "archive/presentation-final-hq/review/slide-12.png",
+      "bytes": 196872,
+      "sha256": "65952752c2977e96d9975c7d1d095eede4af3bb5bd33c327059a3ce1f3a73e3e"
+    },
+    {
+      "path": "archive/presentation-final-hq/review/slide-13.png",
+      "bytes": 184254,
+      "sha256": "4dc8a3ba0e8eda097254abcd4931a813924c946b3a0ef2f1530856ec0e9a6512"
+    },
+    {
+      "path": "archive/presentation-final-hq/review/slide-14.png",
+      "bytes": 192826,
+      "sha256": "8ee58c2653bcf9dc9ad32f4e0ff1bac4f0aea077afe4b4d17144e8eeedca0da3"
+    },
+    {
+      "path": "archive/presentation-final-hq/review/slide-15.png",
+      "bytes": 144864,
+      "sha256": "e2253a8a66a3619032907bf5e2c5211726aca6f33b7045838481c4570b18a74c"
+    },
+    {
+      "path": "archive/presentation-final-hq/review/slide-16.png",
+      "bytes": 158019,
+      "sha256": "28fd5c8275a327f5007b789bf703b845bbace6e48a119294268b8058b6929fbe"
+    },
+    {
+      "path": "archive/presentation-final-hq/review/slide-17.png",
+      "bytes": 156328,
+      "sha256": "c6dd2e9019e670ecc7af68d130c161bcc59ec088185643207e2a9fa5eaadb058"
+    },
+    {
+      "path": "archive/presentation-final-hq/review/slide-18.png",
+      "bytes": 255871,
+      "sha256": "67c004c8e8f3540131811d93c5c745a3432e60e88ea2462d2a4209af463cecc8"
+    },
+    {
+      "path": "archive/presentation-final-hq/review/slide-19.png",
+      "bytes": 181857,
+      "sha256": "0788a5e98182e16e70153ac21569a911d8cc9abd1194e41c0353c833ba16c9b2"
+    },
+    {
+      "path": "archive/presentation-final-hq/review/slide-20.png",
+      "bytes": 161140,
+      "sha256": "dadb5161369a01ac8205222f8abd0d7cce583107d42debfc64143f222fc8a045"
+    },
+    {
+      "path": "archive/presentation-final-hq/review/slide-21.png",
+      "bytes": 720760,
+      "sha256": "74b4ca0625e0c2bda158d915636b6eaebcf32dd7180118920ffbf45155d9bd30"
+    },
+    {
+      "path": "archive/presentation-rebuild/assets/erd-overview.png",
+      "bytes": 493906,
+      "sha256": "36c0550cdbc62e97daf5840ca2643c1c0756ecd426c90c2dc9dd497f1021423e"
+    },
+    {
+      "path": "archive/presentation-rebuild/assets/erd-raw.png",
+      "bytes": 251443,
+      "sha256": "95e7303fc5d346526b3c711ccd0122e993d1b833c84001f2e8fbe35e1547d537"
+    },
+    {
+      "path": "archive/presentation-rebuild/assets/erd-web.png",
+      "bytes": 256539,
+      "sha256": "266c0307a0c7566d082e65ea0ab909c2a67fe8990698e257d9956f05ee70a770"
+    },
+    {
+      "path": "archive/presentation-rebuild/assets/pipeline-input.png",
+      "bytes": 278407,
+      "sha256": "18278f129a134024d7aa4a66abeb8355cd8495744c517938c0f217ed69a333f0"
+    },
+    {
+      "path": "archive/presentation-rebuild/assets/pipeline-main.png",
+      "bytes": 424923,
+      "sha256": "2eae502a3fbef001d25d840d8ba79a6e74a5e6b8c415430ce678df7b0c6c7bb9"
+    },
+    {
+      "path": "archive/presentation-rebuild/assets/pipeline-output.png",
+      "bytes": 209708,
+      "sha256": "c11071ed1b6087088ec5f334ea790b32e5c8631d1d4a20656b73efc1553530f0"
+    },
+    {
+      "path": "archive/presentation-rebuild/assets/pipeline-process.png",
+      "bytes": 449900,
+      "sha256": "84c6af35a243cca443eef68f998b9786c1a85b4b5dfa6af6996ed88f57b32988"
+    },
+    {
+      "path": "archive/presentation-rebuild/assets/qa-workflow.png",
+      "bytes": 81035,
+      "sha256": "cd5a19047be6e796e064a4da167229b99b8094222d435de4b259a18afd06ab43"
+    },
+    {
+      "path": "archive/presentation-rebuild/assets/system-readme.png",
+      "bytes": 159407,
+      "sha256": "9013a9c84bdb1d84152cff9811bb15e3ee09453d90f7396ace99fdb89e320af9"
+    },
+    {
+      "path": "archive/presentation-rebuild/assets/web-relations.png",
+      "bytes": 60904,
+      "sha256": "190024dae731dfca5f045781e16f64cb2578a86f962be2cb773b89f7aeddd2bc"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/build.log",
+      "bytes": 318,
+      "sha256": "0e0116e1bdc0800530ed11bbc109f13b97f6ee25cf3dab9480e6ce08cb3bc5f5"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/build.mjs",
+      "bytes": 17467,
+      "sha256": "2b04f9b0f89e9ab10b7bda2dacca58c84771345bc041c1cb785452e497ebb356"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/chart-snapshot.json",
+      "bytes": 1306,
+      "sha256": "111998a65b028ad68559cc8d0e6fc2b15958e1e2284d5842402e15c48ae53812"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/chart-snapshot.log",
+      "bytes": 1120,
+      "sha256": "50d1298c8b86b30df9a77d1bb29863e234559d0968fba8b00f92e6dcc523ef63"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/finalize.log",
+      "bytes": 5099,
+      "sha256": "a0e2c796c0b719394e338231a7bcbc784ef8a7d115defc19dfad31546de31e2d"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/finalize.mjs",
+      "bytes": 1365,
+      "sha256": "62afdf31197429d43c61263ef9a15c4af570a8f37fcefa83d6493e58bdeb8389"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/package.py",
+      "bytes": 4020,
+      "sha256": "1b37fba5df36a7a776bfd6d3d8badffe1ab2343d02ff6b44f548de32498c54ff"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/pdf-check.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/pdf-check.png",
+      "bytes": 166362,
+      "sha256": "0a530c5c6814c5cb0cca4bd94091c44691e812c5f522a8ca27e07b2090914447"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/slide-01.png",
+      "bytes": 39782,
+      "sha256": "5310dafeb778d0bc381bc5838330ee99719b196eb96031a6691ad237f59d530e"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/slide-02.png",
+      "bytes": 36169,
+      "sha256": "faeb88b350a44f9e0c476c28e3dedf4b8664d0e09c95c109fe061e0d233d80d1"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/slide-03.png",
+      "bytes": 39362,
+      "sha256": "089f6b770aee1420bac17b09734b0de920be0288af5f7e7cbc056aa269d31407"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/slide-04.png",
+      "bytes": 112618,
+      "sha256": "9798263c39f1a2d76e7d599748618ea1a410e90f6f78bf136a0060480754c861"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/slide-05.png",
+      "bytes": 38664,
+      "sha256": "dca7fc4118002e79a808e6d5ada461f9f479ee8990be1d75db9547ecd1eeada4"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/slide-06.png",
+      "bytes": 51004,
+      "sha256": "a328242775fb272b2190f7b01f59d21a5ab1b141df9092432f56ba6993afcc5b"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/slide-07.png",
+      "bytes": 73839,
+      "sha256": "2fdb35975249794eb390db08f07e56bc832f11b2ee4944d35f7a070b7cb75d50"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/slide-08.png",
+      "bytes": 75163,
+      "sha256": "8c04cc3336ee233d69c27b976864bd2a841124376d08573acaf5195a823bc272"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/slide-09.png",
+      "bytes": 257764,
+      "sha256": "b0e6db2ecff904e352194c1434a695205e8a66dd15a641218be51e0a343c9856"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/slide-10.png",
+      "bytes": 38932,
+      "sha256": "d37c70d3128937597a2c870838e5ba9f882af2eb06f25e8c93e75334df6819d1"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/slide-11.png",
+      "bytes": 41078,
+      "sha256": "6bc2372eeddb3379bf1ce241da71629252cad17c07895e8f0911040bd0807694"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/slide-12.png",
+      "bytes": 63948,
+      "sha256": "f2a6ac800189152e726270a0e16c2a98d489ff8531cab9856136c483d4a3a101"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/slide-13.png",
+      "bytes": 40399,
+      "sha256": "c0a36a8ee5fa45b709893d4405d1c97d74649bf7af5da0d45e7c70a711d19d7c"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/slide-14.png",
+      "bytes": 42423,
+      "sha256": "bf1bc05a69eae7d00bfda8f8735e7bfe687704b0c38a08bd50cbdc51ce5067ea"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/slide-15.png",
+      "bytes": 37437,
+      "sha256": "f3127c9387b680f43ab35322abc9830a094a480165dd84b90f6c2780e9e9da5e"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/slide-16.png",
+      "bytes": 40023,
+      "sha256": "9d23bdc28ddb49747a7d8c12e23d9ab96a1795d9ad6101df56969b70343e9c43"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/slide-17.png",
+      "bytes": 35164,
+      "sha256": "a123b7de873605036f282b060d6a29d5d74b460d7d5e955ab27c6254ec8a9b74"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/slide-18.png",
+      "bytes": 53157,
+      "sha256": "b143acb954453775a571844e213cc42431e82b7f348c791e59321de2a159210e"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/slide-19.png",
+      "bytes": 78443,
+      "sha256": "9e61886e3eafcc8d58d41b4a6fdf1202f8f974997c3985ae0475d318a078731b"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/slide-20.png",
+      "bytes": 55615,
+      "sha256": "0946ae13e21c9dc2f2ce44d371f7a3dccc11e8cb0124e0b07b635a3a43a44e90"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/slide-21.png",
+      "bytes": 452065,
+      "sha256": "c1df5ecd82f11294aec347e1513e1086c06cb91ffac48deeb00818548f669aa1"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/slides.json",
+      "bytes": 13928,
+      "sha256": "c47514f262a6c88b6926f153b14b57b4ff1d722e5ae78609cd89fd92a9497147"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/TicketGuard_15min.validation.json",
+      "bytes": 6703,
+      "sha256": "e0f491d15062c2a984f59b516722cdf934a5262512f3ea608e696aee6881a540"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/TicketGuard_candidate.pptx",
+      "bytes": 8307271,
+      "sha256": "968bd8886122de75b021596d630032c98125696dd99c4185209f5405a75b4492"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/TicketGuard_candidate.pptx.inspect.ndjson",
+      "bytes": 113910,
+      "sha256": "297821281b8685b47e279a5123688d8400cb8317f5451868121856f7782a1d2b"
+    },
+    {
+      "path": "archive/presentation-rebuild/build/TicketGuard_charts.pptx",
+      "bytes": 8258740,
+      "sha256": "ce93c295f37847e04717b8517002def43464d4c3197da6550b71bf144232e21d"
+    },
+    {
+      "path": "archive/presentation-rebuild/deliverables/TicketGuard_rebuilt.pdf",
+      "bytes": 1989364,
+      "sha256": "b36eb37f0bf9b9a654106a4e2e4a24f70efd56ef227c1d570582f8398a795507"
+    },
+    {
+      "path": "archive/presentation-rebuild/deliverables/TicketGuard_rebuilt.pptx",
+      "bytes": 8258740,
+      "sha256": "ce93c295f37847e04717b8517002def43464d4c3197da6550b71bf144232e21d"
+    },
+    {
+      "path": "archive/presentation-rebuild/deliverables/TicketGuard_rebuilt_preview.png",
+      "bytes": 408773,
+      "sha256": "ce1899f7b80092e8bddd848cff389151f59c4c9df6a90a0048988da61cc63e54"
+    },
+    {
+      "path": "archive/presentation-rebuild/deliverables/자료반영표.md",
+      "bytes": 2379,
+      "sha256": "1379e9542af2bb833e15a0eaddb3be3537cc793ea03e37403817e7d7a711067d"
+    },
+    {
+      "path": "archive/presentation-rebuild/review/DB 전체 구조.pdf.selected.txt",
+      "bytes": 14520,
+      "sha256": "0ab848dd7e238bec9d0f9851156f25a72ef64eaec56baa52bfca71bede606390"
+    },
+    {
+      "path": "archive/presentation-rebuild/review/kakfa-spark 파이프라인.pdf.selected.txt",
+      "bytes": 32444,
+      "sha256": "789072a44198a11694be3dc45214e860c3cfba9064dabc099d80682b5bc9525a"
+    },
+    {
+      "path": "archive/presentation-rebuild/review/source-0.png",
+      "bytes": 242200,
+      "sha256": "4727a62616b235ae93110a92b9492072ce8bb3a585790f0d85ed60886519102d"
+    },
+    {
+      "path": "archive/presentation-rebuild/review/source-1.png",
+      "bytes": 122377,
+      "sha256": "e85561ed00063c47b0a0568886c7dee5bffda9a9cf87cf81235ba341152490f4"
+    },
+    {
+      "path": "archive/presentation-rebuild/review/source-2.png",
+      "bytes": 336421,
+      "sha256": "a2e739e3f15f18c152ae769584ed6a5fc5a9dfee22e1441cea61a66da76fa1a8"
+    },
+    {
+      "path": "archive/presentation-rebuild/review/source-3.png",
+      "bytes": 214579,
+      "sha256": "3a82d85a1de61c6b24c362cfc1ecca2ce72149d1397fe4768606f285de6b6efb"
+    },
+    {
+      "path": "archive/presentation-rebuild/review/source-4.png",
+      "bytes": 1124494,
+      "sha256": "cb4d33543c3b86a14422d5e1117435fb401f2e092a580a77c34c6e276afe5015"
+    },
+    {
+      "path": "archive/presentation-rebuild/review/source-5.png",
+      "bytes": 1236326,
+      "sha256": "6623be6d6c0b9cfb447e96a6c4719a9195cc7b02f2aa424018d4378d05c34009"
+    },
+    {
+      "path": "archive/presentation-rebuild/review/source-6.png",
+      "bytes": 1181152,
+      "sha256": "286afc201ef3b55a8d9717d8c1a55a35286a05875f1c59203705d3380eb18e3c"
+    },
+    {
+      "path": "archive/presentation-rebuild/review/TicketGuard_QA구현결과보고.pdf.selected.txt",
+      "bytes": 34806,
+      "sha256": "b5ce4b6448ac5788ff4046c864d9f6ffe4e7f7fe5da9bd627e59430f4c60cbb1"
+    },
+    {
+      "path": "archive/presentation-stage/.chart-data-edz0zM/candidate.pptx",
+      "bytes": 7948503,
+      "sha256": "0d92d8fed3ee83bef5ac8553feaa5e902900f6985b68768fed0ffa66b8ec2e09"
+    },
+    {
+      "path": "archive/presentation-stage/.chart-data-edz0zM/chart-data-snapshot.json",
+      "bytes": 1306,
+      "sha256": "e301c6a1f81f7152a901bc5bbbf2289297efe4709b90a9b94f9396f0b04c9d7d"
+    },
+    {
+      "path": "archive/presentation-stage/.chart-data-XAxzA8/candidate.pptx",
+      "bytes": 7948540,
+      "sha256": "f5b58767de5e93cc77edcdbfe02f74d44f7e678b514541de3e31f9385870c62e"
+    },
+    {
+      "path": "archive/presentation-stage/.chart-data-XAxzA8/chart-data-snapshot.json",
+      "bytes": 1306,
+      "sha256": "6223cc67a2f36fb2d70330503469a94890be24696361197fbb2f56a349bf9a12"
+    },
+    {
+      "path": "archive/presentation-stage/build/final-v2-validation.json",
+      "bytes": 7606,
+      "sha256": "4afdf36ba9cf1d3c585cec71556128e38176bb015303bc40b3aaf43306cb9fd5"
+    },
+    {
+      "path": "archive/presentation-stage/build/final-validation.json",
+      "bytes": 7606,
+      "sha256": "5c6834920cb23074db91c879c061605237b89254cfc8814b1a62e1c760dc00c8"
+    },
+    {
+      "path": "archive/presentation-stage/build/intent-poster.png",
+      "bytes": 266483,
+      "sha256": "ba7bf04a03c2b3c4ac44af1cf5ab81bce8931bb79ffc03586f95da8d86769ea0"
+    },
+    {
+      "path": "archive/presentation-stage/build/motion-candidate.pptx",
+      "bytes": 7944821,
+      "sha256": "b2c4797ebb8d61fb16e2ff1af043a1af6a9618f333101c2ada0a8a43b319c396"
+    },
+    {
+      "path": "archive/presentation-stage/build/motion-manifest.json",
+      "bytes": 523,
+      "sha256": "394cd9358cb1a717dc2d4bbfb77e58cc2b8282c92de94b58c3ab921f4b8b8009"
+    },
+    {
+      "path": "archive/presentation-stage/build/opening-poster.png",
+      "bytes": 60366,
+      "sha256": "daeca7b5d3baf70de76faa3d7305e58a5940876383a92b375b48ff87fe8cb8ca"
+    },
+    {
+      "path": "archive/presentation-stage/build/overview.png",
+      "bytes": 277250,
+      "sha256": "1e1bad1628dc65bd15cc7b84f29981d6f12e015953f0e7309fb7419fdd7ad55a"
+    },
+    {
+      "path": "archive/presentation-stage/build/slide-01.png",
+      "bytes": 145485,
+      "sha256": "7879e8b5bbf7f252b9c107fdcd2fb859e09fcbe7b26fe7fadeed4a106fdbbbfa"
+    },
+    {
+      "path": "archive/presentation-stage/build/slide-02.png",
+      "bytes": 566151,
+      "sha256": "0e1dc394f93a1cc7b247741aa3ff466810d6b998bb12110f32a752464755ca0e"
+    },
+    {
+      "path": "archive/presentation-stage/build/slide-03.png",
+      "bytes": 39792,
+      "sha256": "cc42e91a6319670ea91ca2295742b89f8e645d64cd0e1a6b233757ffe66c47d2"
+    },
+    {
+      "path": "archive/presentation-stage/build/slide-04.png",
+      "bytes": 307927,
+      "sha256": "6ab61d53b643382fed44bdec1a6c19457996b7759f7ed0f00672325ea245db1a"
+    },
+    {
+      "path": "archive/presentation-stage/build/slide-05.png",
+      "bytes": 48100,
+      "sha256": "93f40bbced27b9dee6b964ec9f4b0fe7afe58427f7016c751f6f80cac09040b1"
+    },
+    {
+      "path": "archive/presentation-stage/build/slide-06.png",
+      "bytes": 33496,
+      "sha256": "b4bbf5f5bc1c448d8fe7cd9beccc48ff32127275c38501667d5dafad70168a01"
+    },
+    {
+      "path": "archive/presentation-stage/build/slide-07.png",
+      "bytes": 40561,
+      "sha256": "f915ac174901622ddf423666cf9f2868e675b3718c9919ea85f9345fba87ff5e"
+    },
+    {
+      "path": "archive/presentation-stage/build/slide-08.png",
+      "bytes": 41475,
+      "sha256": "455b262bf0f9d9c6aa598bf65a5af4a6c63441e9d0f1a79b3ce7b63c08a67183"
+    },
+    {
+      "path": "archive/presentation-stage/build/slide-09.png",
+      "bytes": 157645,
+      "sha256": "5ecedd78e9fd9a86e58a2133771717ef76d15c724ab394fa9447e91e3e38fb67"
+    },
+    {
+      "path": "archive/presentation-stage/build/slide-10.png",
+      "bytes": 34309,
+      "sha256": "053a4dc172e615a4667d56f12b73fe49d3748735d6209257140e60517a7869e7"
+    },
+    {
+      "path": "archive/presentation-stage/build/slide-11.png",
+      "bytes": 92691,
+      "sha256": "6895ed676b985664986ff4a5ead0a1408f2c61f0c37d615330fd8d31394c2e02"
+    },
+    {
+      "path": "archive/presentation-stage/build/slide-12.png",
+      "bytes": 39035,
+      "sha256": "8545f10f69b8ce16173be620693a86cf9dea3d64f241c2fc28e6e404a6e33217"
+    },
+    {
+      "path": "archive/presentation-stage/build/slide-13.png",
+      "bytes": 36546,
+      "sha256": "e3f55c5234cc3b504fe1978774dc2673827778b6fdfbd1d79cf8d3adb0877afb"
+    },
+    {
+      "path": "archive/presentation-stage/build/slide-14.png",
+      "bytes": 35839,
+      "sha256": "db0bd25f81f64f5508eb8a9181bcc531a1734b4f2b6a905b10b928e32a41e05b"
+    },
+    {
+      "path": "archive/presentation-stage/build/slide-15.png",
+      "bytes": 45286,
+      "sha256": "89c6f39c962d9a980b1b08316e95fa79aaf4e5eeb29afe6d531cb7cb388a1e79"
+    },
+    {
+      "path": "archive/presentation-stage/build/slide-16.png",
+      "bytes": 43883,
+      "sha256": "451a1e655cead6d2186690cebf38aef9ad62c7282f50923904f223f7ed986236"
+    },
+    {
+      "path": "archive/presentation-stage/build/slide-17.png",
+      "bytes": 40873,
+      "sha256": "a29cd61ca4757ff443623b512801f3b362e51a4d55bc08322f5da71203363adb"
+    },
+    {
+      "path": "archive/presentation-stage/build/slides.json",
+      "bytes": 17535,
+      "sha256": "7c64fc0cdbc5c899d1c7b9f8649c6d6228fba684358935fe7adc8773699ac651"
+    },
+    {
+      "path": "archive/presentation-stage/build/static-candidate.pptx",
+      "bytes": 629402,
+      "sha256": "05269a99e683f7d335972d8512133870a5002d3f22899ca50e6845a3b974944e"
+    },
+    {
+      "path": "archive/presentation-stage/build/static-candidate.pptx.inspect.ndjson",
+      "bytes": 90171,
+      "sha256": "31c57374eee8dbf8fdb6d1a1e3f0179aade361bb462e6ffac8eec0647ad928df"
+    },
+    {
+      "path": "archive/presentation-stage/deliverables/TicketGuard_15min_Final.pptx",
+      "bytes": 7948503,
+      "sha256": "0d92d8fed3ee83bef5ac8553feaa5e902900f6985b68768fed0ffa66b8ec2e09"
+    },
+    {
+      "path": "archive/presentation-stage/deliverables/TicketGuard_15min_Presentation.pptx",
+      "bytes": 7948540,
+      "sha256": "f5b58767de5e93cc77edcdbfe02f74d44f7e678b514541de3e31f9385870c62e"
+    },
+    {
+      "path": "archive/presentation-stage-team/.chart-data-OQKnvU/candidate.pptx",
+      "bytes": 7954036,
+      "sha256": "5c7b2e723203953d2a409d278d7448ef031ea2c2e4baef4cbbbf71248253d3c2"
+    },
+    {
+      "path": "archive/presentation-stage-team/.chart-data-OQKnvU/chart-data-snapshot.json",
+      "bytes": 1306,
+      "sha256": "33f89aa2c42e75b9f1d9b6d6d777651c8c3f523d896e8d5c9b9a4135f4ff0869"
+    },
+    {
+      "path": "archive/presentation-template/build/animated-candidate.pptx",
+      "bytes": 6653991,
+      "sha256": "1bf4db824b04320d89c6d375d39fd8bd21fd4ece4c5fe744e582669ee992ab98"
+    },
+    {
+      "path": "archive/presentation-template/build/animated-cover-preview.png",
+      "bytes": 5359,
+      "sha256": "7caa6f18e6c93c373f1ab226a2055fa1fee6127960aa00eb1ef0b4c6f99b41d6"
+    },
+    {
+      "path": "archive/presentation-template/build/animated-validation.json",
+      "bytes": 3723,
+      "sha256": "2b856f6ae237e9123fe5f1981c90d5e78bd2b09c50355f0d7699f3ee0ebc882c"
+    },
+    {
+      "path": "archive/presentation-template/build/build.mjs",
+      "bytes": 8417,
+      "sha256": "294ebe0866fb12cd17ece831be85704546e0d48c64b6db9f0331f8013c6088df"
+    },
+    {
+      "path": "archive/presentation-template/build/candidate.pptx",
+      "bytes": 92080,
+      "sha256": "05822a327c0fd3e533b6cb793173a05f20a2200867574f759cc45b5df85dd0a4"
+    },
+    {
+      "path": "archive/presentation-template/build/candidate.pptx.inspect.ndjson",
+      "bytes": 76474,
+      "sha256": "f9eebc3efb5abf7e4a093f9cf8857a6816999fabcd21269772c6e6023177712a"
+    },
+    {
+      "path": "archive/presentation-template/build/finalize_animated.mjs",
+      "bytes": 1776,
+      "sha256": "9a228615eb74a82be6e84484fa16a96d31f77f5cc26b67464da8c98991577368"
+    },
+    {
+      "path": "archive/presentation-template/build/finalize_layered.mjs",
+      "bytes": 1458,
+      "sha256": "c15a716d4a4c5c5cd03cafc0b83d07291e5deae3e5cef7bc5cac08fce4772fcf"
+    },
+    {
+      "path": "archive/presentation-template/build/insert_intro.py",
+      "bytes": 4084,
+      "sha256": "7e07e4562464f6d0f5177463d51244fbb48347ca4361f5222c1b1e6b20844521"
+    },
+    {
+      "path": "archive/presentation-template/build/layered-candidate.pptx",
+      "bytes": 2843905,
+      "sha256": "9f2be2c9f1db031e9dd6becdfa76a1c2fe64b39c400cf24b45a62805a3d15667"
+    },
+    {
+      "path": "archive/presentation-template/build/layered-validation.json",
+      "bytes": 3723,
+      "sha256": "e01be24cb657b61e8a783f5933b05a56037a7ed0997081606b31642bd938826e"
+    },
+    {
+      "path": "archive/presentation-template/build/layered_logo.py",
+      "bytes": 4230,
+      "sha256": "122005659291942c4317e54723556bbf88dc3cc29349119ff5304a39b04bef7d"
+    },
+    {
+      "path": "archive/presentation-template/build/make_intro.py",
+      "bytes": 3887,
+      "sha256": "0520d54e9386e67e0c384ddd79c35e3d2188fe725296e14197fe54b2525d45e8"
+    },
+    {
+      "path": "archive/presentation-template/build/preview_animated.mjs",
+      "bytes": 672,
+      "sha256": "78718602571751bcc9be63cddd732d6ffdb55d00d33df0736c48d7218368e711"
+    },
+    {
+      "path": "archive/presentation-template/build/slide-01.png",
+      "bytes": 31156,
+      "sha256": "5faa0950fa6a4aa4d27b4be445c429f404e9befa812e313a4260c3fa9b1de3fc"
+    },
+    {
+      "path": "archive/presentation-template/build/slide-02.png",
+      "bytes": 40475,
+      "sha256": "ef1128b68179faec663a4dbca8ec3bf17bf1f7c156e46013da3ef450bf52520d"
+    },
+    {
+      "path": "archive/presentation-template/build/slide-03.png",
+      "bytes": 40494,
+      "sha256": "a3ac7f6a60de5f7aba4bcbf3f07cc1c2aaf1794168e93b92fde2bfc44f43e0ff"
+    },
+    {
+      "path": "archive/presentation-template/build/slide-04.png",
+      "bytes": 38317,
+      "sha256": "ce6b8307b86f9664442cb45ad0aeddd0df2c4ff70342cd8591de8d38982335ac"
+    },
+    {
+      "path": "archive/presentation-template/build/slide-05.png",
+      "bytes": 39839,
+      "sha256": "dd73041d7b51643c625f3f400785b1c302d9cfb6759bd7b790fe7068410f900a"
+    },
+    {
+      "path": "archive/presentation-template/build/slide-06.png",
+      "bytes": 38167,
+      "sha256": "a7ed41323efdb38b193bdaecc8e04f0176d6b2b600df8ef33c56a818d73d93e6"
+    },
+    {
+      "path": "archive/presentation-template/build/slide-07.png",
+      "bytes": 41416,
+      "sha256": "c2058eae6d973b604720ba505af59a5eb604ab9d77d4f92ca425534119824081"
+    },
+    {
+      "path": "archive/presentation-template/build/slide-08.png",
+      "bytes": 37691,
+      "sha256": "72ad5ce19a7d293f5cf9bbbbb0c44b13c0206a6749a0c7b0f1651a4a0916a0eb"
+    },
+    {
+      "path": "archive/presentation-template/build/slide-09.png",
+      "bytes": 38537,
+      "sha256": "318f8fcf0014d10493a9efa1561b9a47a034b17536d6e64beb15e2b39545db3c"
+    },
+    {
+      "path": "archive/presentation-template/build/slide-10.png",
+      "bytes": 38176,
+      "sha256": "26858bfa3285ef97d4c50166ca752026dd9f02ff78f7abf4af3e67bdaf3d6e1f"
+    },
+    {
+      "path": "archive/presentation-template/build/slide-11.png",
+      "bytes": 39020,
+      "sha256": "687f215498fbf53ba7e6506271e38c43d30df9bafde1fea8ecd2262dcee1e838"
+    },
+    {
+      "path": "archive/presentation-template/build/slide-12.png",
+      "bytes": 39376,
+      "sha256": "184b9ae7bc923fccdbe5d5507421aea25bb67b61853e5ea593907ea12ce83d4d"
+    },
+    {
+      "path": "archive/presentation-template/build/slide-13.png",
+      "bytes": 36693,
+      "sha256": "53e902f34f32176950c8f1e68fe91fe403c715f77d4ee54165a500b47fe28db3"
+    },
+    {
+      "path": "archive/presentation-template/build/slide-14.png",
+      "bytes": 38900,
+      "sha256": "7e2fb4d8e81ef3371e76cdb1db1f2b46dcce10b7d0364e68d8d2e367e5de3759"
+    },
+    {
+      "path": "archive/presentation-template/build/slide-15.png",
+      "bytes": 37768,
+      "sha256": "e83ba75eb1b3f00097bb98253aeb903615899ca1f61aef35b2e28adc691e88ea"
+    },
+    {
+      "path": "archive/presentation-template/build/slide-16.png",
+      "bytes": 40757,
+      "sha256": "ecd2e34155747f25dee0955ebb24fc10049800c91f98cdcb4ef56f983c85fd24"
+    },
+    {
+      "path": "archive/presentation-template/build/slide-17.png",
+      "bytes": 41758,
+      "sha256": "68ae9e0b64d58d8b77f9a2d4912959abbd2805a2ddd5eddddeb4ebcf07665da0"
+    },
+    {
+      "path": "archive/presentation-template/build/slides.json",
+      "bytes": 3941,
+      "sha256": "e4673d1899c51575f4a0cc9827c69938c2943d1e8d21e849eb45a7278096b492"
+    },
+    {
+      "path": "archive/presentation-template/build/smooth_intro.py",
+      "bytes": 2571,
+      "sha256": "7c6aa05b9ea1307d2b71b49821f6c8e5a1c890e933557bbdfbff0bfc68808638"
+    },
+    {
+      "path": "archive/presentation-template/build/validation.json",
+      "bytes": 3721,
+      "sha256": "696263f0cd40ef7079b9a42827a9f975dc202eb99b1b9fe2fbaac2926cf43809"
+    },
+    {
+      "path": "archive/presentation-template/deliverables/TicketGuard_template.pptx",
+      "bytes": 92080,
+      "sha256": "05822a327c0fd3e533b6cb793173a05f20a2200867574f759cc45b5df85dd0a4"
+    },
+    {
+      "path": "archive/presentation-template/deliverables/TicketGuard_template_animated.pptx",
+      "bytes": 6653991,
+      "sha256": "1bf4db824b04320d89c6d375d39fd8bd21fd4ece4c5fe744e582669ee992ab98"
+    },
+    {
+      "path": "archive/presentation-template/deliverables/TicketGuard_template_layered.pptx",
+      "bytes": 2843905,
+      "sha256": "9f2be2c9f1db031e9dd6becdfa76a1c2fe64b39c400cf24b45a62805a3d15667"
+    },
+    {
+      "path": "archive/presentation-template/deliverables/템플릿_사용안내.md",
+      "bytes": 1609,
+      "sha256": "217f054785df70cf254dde4dc821fdb7ff57f62493755b5478f744fe5acc4827"
+    },
+    {
+      "path": "assets/intro-animation/intro-01.png",
+      "bytes": 281602,
+      "sha256": "0983103c479cc9ce0c2138450b03149639951cfae3cf51e9da31caeab277b3e8"
+    },
+    {
+      "path": "assets/intro-animation/intro-02.png",
+      "bytes": 220358,
+      "sha256": "dec3ba780120714ae6f69c918a8c98e3787370126c6e24b4ef535a9522e1595c"
+    },
+    {
+      "path": "assets/intro-animation/intro-03.png",
+      "bytes": 48566,
+      "sha256": "437392b6c45074f5e448365c5e7fe431e4f378cd7242eb22d38c2c66dddeb312"
+    },
+    {
+      "path": "assets/intro-animation/smooth-transition-preview.png",
+      "bytes": 319356,
+      "sha256": "cef7851d069912e67bae5e11fede734555780167272fd58dda2428ccebfdc77f"
+    },
+    {
+      "path": "assets/intro-animation/TicketGuard_intro_layered_once.gif",
+      "bytes": 2786284,
+      "sha256": "35177e8d7dc74901866b5c1c0f823492b59915570ead8f2a5f6762f88bf5def1"
+    },
+    {
+      "path": "assets/intro-animation/TicketGuard_intro_loop.gif",
+      "bytes": 292763,
+      "sha256": "3ca3f8920a72a1be99a28a3cb15af3e1c38f775e2dd6f67da1b9a15f51cc44d1"
+    },
+    {
+      "path": "assets/intro-animation/TicketGuard_intro_once.gif",
+      "bytes": 292744,
+      "sha256": "86250093cee2fd0fa957a2211e84bd9ff6c9587987613221c4372ecc1142c795"
+    },
+    {
+      "path": "assets/intro-animation/TicketGuard_intro_smooth_loop.gif",
+      "bytes": 7645434,
+      "sha256": "3ba9a55f0fc2962c275bdb2138b328dfeb21c6344e3a6e48ab00e0fe4435edfe"
+    },
+    {
+      "path": "assets/intro-animation/TicketGuard_intro_smooth_once.gif",
+      "bytes": 6672063,
+      "sha256": "94d28a3691abb384795e2cebae1bc5946881ac197d5d30fd68c5a84d217a25f5"
+    },
+    {
+      "path": "assets/intro-animation/TicketGuard_layered_logo_final.png",
+      "bytes": 104116,
+      "sha256": "9baf12e694dd30145a5a01d8ad0daa2750f7b53b1db7aa76d193509d46dbd158"
+    },
+    {
+      "path": "assets/intro-animation/TicketGuard_layered_logo_loop.gif",
+      "bytes": 806074,
+      "sha256": "af03b35875587d1e49ec01afcad7d49c1687d54696b2661200a326f2ead74800"
+    },
+    {
+      "path": "assets/intro-animation/TicketGuard_layered_logo_motion.png",
+      "bytes": 100138,
+      "sha256": "e531e07eb65ba7db270b8c4733d04aad42df61fffe46193e0a5b7684c3e5bbd8"
+    },
+    {
+      "path": "assets/intro-animation/TicketGuard_layered_logo_once.gif",
+      "bytes": 636884,
+      "sha256": "09355ff74fec2b158dccc076caa6202057f4978c6c0b9ec2ab080eadadb73d3e"
+    },
+    {
+      "path": "assets/intro-animation/TicketGuard_logo_premium.png",
+      "bytes": 1400067,
+      "sha256": "36d5f3c801a38f29403ffad4a57f5ca2815042ba81f9535494d4ea12db75409e"
+    },
+    {
+      "path": "assets/intro-animation/사용안내.txt",
+      "bytes": 694,
+      "sha256": "beaca067a7c62dd48ed53893c43d34e81f92b5c66ba74c6fe51bed0db0bfe163"
+    },
+    {
+      "path": "assets/news-scraps/01_연합뉴스_매크로암표_20260311.jpg",
+      "bytes": 25312,
+      "sha256": "c272c90b31b59727855cd97008c7945bc7e4be64f255a38b7ae3f31c81b57038"
+    },
+    {
+      "path": "assets/news-scraps/02_정부합동보도자료_매크로예방_20260512.jpg",
+      "bytes": 87956,
+      "sha256": "9b335952ca70c613b26096fc1224b9f1926932d99976cc22fdb25ff59e17cc6b"
+    },
+    {
+      "path": "assets/intro-animation/logo-layers/Z.png",
+      "bytes": 35432,
+      "sha256": "5fcbcae0a25cf38cfc9db712290c3506c87969670b92941e5f6aa07aff697852"
+    },
+    {
+      "path": "assets/intro-animation/logo-layers/z3.png",
+      "bytes": 40006,
+      "sha256": "3c1d2862ec43404caa834e0dcdbd1b8d2c9eb1fc575ba3de455c6df3ed8808a3"
+    },
+    {
+      "path": "assets/intro-animation/logo-layers/z4.png",
+      "bytes": 32621,
+      "sha256": "d3093881095e75fc4ce056b9b8785d87585dc4aef599c649eb26b397c93c4c28"
+    }
+  ],
+  "remaining_locked_file": "C:\\workspace\\Ticket_Guard\\output\\presentation-beginner\\deliverables\\TicketGuard_beginner_draft_v2.pptx",
+  "original_file_count": 391,
+  "originals_deleted": false,
+  "active_build_scripts_rebased": true
+}

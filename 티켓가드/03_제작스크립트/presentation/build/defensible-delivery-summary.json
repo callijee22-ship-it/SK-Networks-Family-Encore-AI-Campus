@@ -1,0 +1,13 @@
+{
+  "main_slides": 19,
+  "appendix_slides": 11,
+  "speech_seconds": 800,
+  "transition_seconds": 60,
+  "total_planned_seconds": 860,
+  "questions": 36,
+  "motions_team_preserved": true,
+  "previous_chart_data_preserved": true,
+  "file": "C:\\workspace\\Ticket_Guard\\output\\presentation\\TicketGuard_발표자료_최종구성.pptx",
+  "bytes": 14323229,
+  "sha256": "e986571933b2a6b0e2212e725556821ab55a3a9635a3a79e68ac827118894103"
+}

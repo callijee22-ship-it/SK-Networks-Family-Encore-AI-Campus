@@ -1,0 +1,31 @@
+commit 6df9c63e2caa6ebfb9a409066ce1a0987592cbf8
+Author:     류지예 <callijee22@gmail.com>
+AuthorDate: Fri Nov 6 11:43:40 2026 +0900
+Commit:     류지예 <callijee22@gmail.com>
+CommitDate: Fri Nov 6 11:43:40 2026 +0900
+
+    [설호현] MongoDB 로컬 포트 환경변수화
+
+diff --git a/.env.example b/.env.example
+index 0f75b2c..cdda121 100644
+--- a/.env.example
++++ b/.env.example
+@@ -24,6 +24,8 @@ MONGO_ROOT_PASSWORD=CHANGE_ME_ADMIN_PASSWORD
+ MONGO_WRITER_USERNAME=CHANGE_ME_WRITER_USERNAME
+ MONGO_WRITER_PASSWORD=CHANGE_ME_WRITER_PASSWORD
+ MONGO_DATABASE=ticketguard
++# Local host port for Compass; Docker-internal MongoDB remains on 27017.
++MONGO_HOST_PORT=27017
+ 
+ # Spark only: explicit profile and ticket-guard-workspace-pipeline project.
+ SPARK_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+diff --git a/mongo/compose.local.yml b/mongo/compose.local.yml
+index 8cce1f6..9f04c31 100644
+--- a/mongo/compose.local.yml
++++ b/mongo/compose.local.yml
+@@ -2,4 +2,4 @@
+ services:
+   mongo:
+     ports:
+-      - "127.0.0.1:27017:27017"
++      - "127.0.0.1:${MONGO_HOST_PORT:-27017}:27017"

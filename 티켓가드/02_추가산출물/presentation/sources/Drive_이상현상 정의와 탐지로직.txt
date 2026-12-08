@@ -1,0 +1,660 @@
+P R OJ E C T 0 3 / T E C H N I C A L S P E C I F I C AT I O N
+이상 현상 정의와
+탐지 로직
+예매 과정의 반복 위반과 행동 이상을
+코드·데이터·처리 결과로 연결한 기준 문서
+예매 기회의 공정성과 예매 절차의 정합성을 보호하기 위해 반복 위반을 즉시 제한하고, 요청·구매 행동의 이상 신호를 분
+석해 판단 근거와 처리 결과를 추적한다.
+작성 기준 내용
+저장소 seoloo/Ticket_Guard
+브랜치 main
+커밋 f02a7757b3df3da4fab85a39a03d4c6049510874
+작성일 2026년 11월 27일
+문서 용도 시뮬레이션 실험의 현상 정의·기대 결과·관측 기록 기준
+읽는 순서
+목적과 구조 → 정책·규칙 목록 → 규칙별 정의와 코드 → 절차 위반 → 판정 상태와 집계 단위 → 시뮬레이션 확인 항목 →
+코드 참조
+TicketGuard · 이상 현상 정의와 탐지 로직 01T I C K E TG U A R D / CO D E R E F E R E N C E
+01 · 구현 목적과 설계 기준
+공연 예매에서는 한정된 좌석과 짧은 판매 시간 안에서 요청이 경쟁한다. TicketGuard는 반복 위반 요청을 업무 처리 시
+점에 제한하고, 요청과 구매 결과를 연결하여 운영자가 의심 행동의 근거를 확인하도록 구성한다.
+구현 목표 코드에서의 역할 연결되는 결과
+예매 절차 보호 페이지 소유권·단계·보안문자·선택 조건 검사 접근·확정 요청 거절, 시도 취소
+반복 위반 대응 서버 Policy가 횟수·시간창·구매 원장 평가 5분 제한과 제한 중 요청 거절
+행동 관계 분석 서버 요청 구간·시도·페이지·구매 결과 상관 규칙별 이상 신호와 참조 이벤트
+판단 근거 추적 식별자·정책 버전·관측값·시간 기록 같은 요청의 평가·탐지·조치 연결
+독립 비교 QA 전용 정답표와 시스템 결과 대조 행동 재현·탐지·조치의 기대 결과 비교
+이상 현상의 정의
+예매 과정에서 정해진 절차·횟수·수량 조건을 위반하거나, 동일 계정과 예매 시도의 요청·구매 관계가 설정된 시간·중첩·빈
+도 기준을 충족하는 현상이다.
+정책 위반은 업무 규칙에 대한 판정이고, 행동 이상은 검토할 신호이다. 예를 들어 다른 페이지의 구매 요청과 빠른 완료는
+관측 패턴을 설명한다. 규칙의 출력만으로 사용자 의도나 자동화 사용 여부를 확정하지 않는다.
+세 종류의 출력
+출력 질문 예
+탐지 조건을 충족했는가? prevention_detected, overlap
+조치 서버가 무엇을 수행했는가? prevention_applied, 요청 거절
+근거 어떤 입력과 기준으로 판단했는가? ruleVersion, observed, evidence
+TicketGuard · 이상 현상 정의와 탐지 로직 02T I C K E TG U A R D / CO D E R E F E R E N C E
+02 · 데이터 처리와 탐지·조치 구조
+Kafka 이후 Raw Consumer와 Spark는 병렬로 소비한다. Raw Consumer는 원문과 source·topic·partition·offset
+을 보관하고 저장 확인 후 소비 위치를 커밋한다. flow·network는 자신의 Kafka 입력을 저장된 원본과 대조한다. 도식의
+QA 화살표는 저장 결과 조회·검증 관계를 나타내며, QA 정답을 분석 입력으로 전달한다는 뜻은 아니다.
+구성 탐지 목적에 대한 기여
+예매 웹 실제 업무 상태를 기준으로 접근·선택·구매를 검사하고 즉시 제한한다.
+Kafka / Raw 사건을 전달하고 원문·전송 위치를 남겨 분석 입력의 근거를 보존한다.
+Spark ingest 정제·격리, 최소 관측 투영, 6개 행동 이상 규칙과 clean 판정 갱신.
+Spark flow 사용자 흐름, 확정 요청 과다 관찰, 서버 탐지·조치와 단계별 집계.
+MongoDB / 관리자 상태·근거·공개 결과를 저장하고 기준 시각·버전에 맞는 지표를 조회한다.
+독립 QA Run·정답표·봇 버전을 별도로 보관하고 관측된 시스템 결과와 비교한다.
+예매 웹 · 즉시 정책
+업무 상태 + Outbox
+Kafka 공통 이벤트
+Raw Consumer
+원문·전송 위치 보관
+Spark 분석
+ingest / flow / network
+MongoDB 원본·분석·근거
+공개 버전·health
+독립 QA · 정답표 대조 관리자 대시보드
+TicketGuard · 이상 현상 정의와 탐지 로직 03T I C K E TG U A R D / CO D E R E F E R E N C E
+03 · 정책·분석 규칙 전체 목록
+ID 코드 식별자 핵심 조건 출력
+S1 login_repeated_failure 인증 실패 누적 ≥ 5 계정 제한
+S2 not_open_repeat 오픈 전 2초 내 ≥ 10 예매 범위 제한
+S3 reentry_repeat 집계 대상 새 시도 2초 내 ≥ 10 예매 범위 제한
+S4 selection_repeat 지정 선택 오류 5초 내 ≥ 10 예매 범위 제한
+S5 purchase_limit_attempt 유효 구매량 + 요청량 > 4 구매 제한
+E1 confirm-receipt-count-v1 기본 3초 내 확정 수신 ≥ 10 관찰
+A1 overlap 요청 관측 구간의 양의 중첩 분석 신호
+A2 retry 동일 시도의 후속 요청 간격 ≤
+T
+분석 신호
+A3 pages 다른 페이지 요청 간격 ≤ T 분석 신호
+A4 fast 대기열 → 구매 성공 시간 < T 분석 신호
+A5 purchases T초 내 고유 구매 건수 > 1 분석 신호
+A6 limit 최근 1시간 구매 수량 > L 분석 신호
+S1-S5는 서버의 300초 일시 제한 정책이다. E1은 flow의 관찰 전용 규칙이며 시간창·횟수를 설정할 수 있다. A1-A6는
+ingest에서 평가하는 행동 이상 규칙으로, 설정이 없는 규칙은 평가하지 않는다.
+DUPLICATE_PAGE 등 접근·절차 오류는 별도 검증 조건으로 다음 장에서 다룬다. 서버에서 이미 발생한 거절 사건을
+Spark가 집계한 것을 새로운 독립 탐지 알고리즘으로 중복 집계하지 않는다.
+TicketGuard · 이상 현상 정의와 탐지 로직 04T I C K E TG U A R D / CO D E R E F E R E N C E
+04 · S1 반복 로그인 실패
+login_repeated_failure
+실제 인증 실패가 계정별로 누적되어 5회에 도달하는 현상. 반복적인 잘못된 인증을 제한한다.
+설명 항목 코드 기준
+입력 데이터 인증 함수의 성공/실패, username, isSimulation. 정책 이벤트에는
+ruleId·observed·observationRequestId를 기록한다.
+판정 범위 계정과 실제/시뮬레이션. 브라우저나 세션을 바꾸어도 같은 계정 범위를 사용한다.
+판정 조건 시간창 없음. 실패 누적값 ≥ 5. 성공 시 실패 카운터를 삭제한다.
+예외·중복 처리 제한 중에는 인증보다 policy.check()가 먼저 실행된다. 만료 시 잠금을 제거하지만 실패 카운터를 자동
+초기화하는 코드는 없다. 성공 인증이 초기화 조건이다.
+처리 결과 300초 계정 제한. 제한 중 요청은 LOGIN_LOCKED/429. 5번째 실패의 응답 표현과 이후 거절을 구분한
+다.
+원본 코드 발췌 · web/prevention.py L203-210
+203 if success:
+204 policy.state['counts'].pop('login_repeated_failure', None)
+205 policy.save()
+206 policy.event('prevention_evaluated', 'login_repeated_failure', observed=0, 
+loginSucceeded=True)
+207 return True, False
+208 return False, policy.count('login_repeated_failure')
+209 except (OSError, PyMongoError) as storage_error:
+210 logger.warning('policy_storage_failed errorClass=%s code=%s', type(storage_error).__name__, 
+getattr(storage_error, 'code', None))
+설명용 의사코드
+if success: failures = 0
+else: failures += 1
+if failures >= 5: apply_restriction(300)
+경계 사례
+실패 4회는 미탐지, 5회는 탐지. 실패 4회 → 성공 → 실패 1회는 누적 1회.
+코드 연결: Policy.count / detect / check · Repository.start / confirm
+TicketGuard · 이상 현상 정의와 탐지 로직 05T I C K E TG U A R D / CO D E R E F E R E N C E
+04 · S2 오픈 전 반복 요청
+not_open_repeat
+예매가 열리기 전에 시작 요청을 짧은 시간에 반복하는 현상. 오픈 전 반복 접근을 제어한다.
+설명 항목 코드 기준
+입력 데이터 start() 호출, opens_at, 서버 시각, 요청 식별자.
+판정 범위 계정·공연·회차·실제/시뮬레이션.
+판정 조건 now < opens_at인 시작 요청을 [now-2, now]에서 집계. 10회 이상.
+예외·중복 처리 같은 식별자는 시간창 내 한 번 센다. 예매가 열리면 not_open_repeat 카운터와 잠금을 해제한다. 다른
+정책 제한은 그대로 유지한다.
+처리 결과 임계 도달 시 300초 제한을 기록한다. 해당 시작 호출은 NOT_OPEN/409를 반환하며, 이후 제한 검사는
+429로 거절한다. 오픈 시 조기 해제 가능.
+원본 코드 발췌 · web/services.py L188-190
+188 if self.opens_at(user, show_id) > time.time():
+189 policy.count('not_open_repeat')
+190 raise FlowError('아직 예매 시작 전이에요.', 'NOT_OPEN', 409)
+설명용 의사코드
+if now < opens_at:
+ n = distinct_requests(now-2 <= t <= now)
+ if n >= 10: apply_restriction(300)
+ reject("NOT_OPEN")
+경계 사례
+2초 안의 9회는 미탐지, 10회는 탐지. 오픈 후 start는 이 오류 카운터에 추가하지 않는다.
+코드 연결: Policy.count / detect / check · Repository.start / confirm
+TicketGuard · 이상 현상 정의와 탐지 로직 06T I C K E TG U A R D / CO D E R E F E R E N C E
+04 · S3 반복 진입
+reentry_repeat
+집계 대상인 새 예매 시도가 2초 내 10개에 도달하는 현상. 새로운 attemptId 생성의 반복을 관찰·제한한다.
+설명 항목 코드 기준
+입력 데이터 새 attemptId, predecessorAttemptId, 서버가 보관한 이전 시도의 상태, entryCause.
+판정 범위 계정·공연·회차·자료 구분. 개별 카운트의 identity는 attemptId.
+판정 조건 집계 가능한 새 시도를 [now-2, now]에 모아 ≥ 10이면 탐지한다.
+예외·중복 처리 connection_expired와 unconfirmed 원인은 제외한다. initial·user_cancel·completed는 집계 대
+상이므로 최초 진입도 포함된다. 같은 활성 시도를 반환하는 요청은 새 시도 생성이 아니다.
+처리 결과 prevention_detected/applied 기록, queue_enter·queue_register 기록 후 임계 도달 호출을
+TEMPORARILY_RESTRICTED/429로 거절한다.
+원본 코드 발췌 · web/services.py L221-223
+221 detected = policy.count('reentry_repeat', identity=a['id'],
+222 excluded=cause in ('connection_expired', 'unconfirmed'),
+223 predecessorAttemptId=previous_id, entryCause=cause)
+설명용 의사코드
+if new_attempt:
+ if cause not in {"connection_expired", "unconfirmed"}:
+ add_unique(attempt_id, now)
+ if count_last_2_seconds >= 10: restrict(300)
+경계 사례
+최초 1회 + 취소 후 새 진입 9회가 2초 안이면 10개다. 연결 만료 복구로 분류된 진입은 카운트에서 제외한다.
+코드 연결: Policy.count / detect / check · Repository.start / confirm
+TicketGuard · 이상 현상 정의와 탐지 로직 07T I C K E TG U A R D / CO D E R E F E R E N C E
+04 · S4 반복된 잘못된 선택
+selection_repeat
+수량 범위·중복 좌석·유효하지 않은 좌석 등 지정된 선택 오류가 반복되는 현상. 단일 입력 실수와 반복 오류를 구분한다.
+설명 항목 코드 기준
+입력 데이터 confirm()의 selection_error: quantity_range, duplicate_seat, invalid_seat. 요청 식별자
+·attemptId.
+판정 범위 정책 범위는 계정·공연·회차·자료 구분, 카운터는 현재 attemptId별.
+판정 조건 [now-5, now]의 고유 오류 요청 수 ≥ 10. 새 시도로 바뀌면 이전 시도의 선택 카운터를 제거한다.
+예외·중복 처리 SEAT_SOLD와 INSUFFICIENT_STOCK는 excluded=True이며 증가시키지 않는다. 정상 선택의
+observed=0 이벤트는 카운터 초기화 코드가 아니다.
+처리 결과 300초 제한을 적용한다. 임계 도달 요청은 원래 선택 오류를 반환할 수 있고 후속 요청은 제한으로 거절
+된다.
+원본 코드 발췌 · web/services.py L374-376
+374 if selection_error:
+375 policy.count('selection_repeat', selectionError=selection_error)
+376 requested = (len(seats) if isinstance(seats, list) and all(isinstance(s, str) for s 
+in seats)
+설명용 의사코드
+if selection_error in designated_errors:
+ n = unique_errors(same_attempt, last_5_seconds)
+ if n >= 10: restrict(300)
+elif error in {"SEAT_SOLD", "INSUFFICIENT_STOCK"}:
+ record_excluded()
+경계 사례
+5초 내 지정 오류 9회/10회 비교. 좌석 경쟁 실패가 10회 발생해도 이 규칙의 누적 대상은 아니다.
+코드 연결: Policy.count / detect / check · Repository.start / confirm
+TicketGuard · 이상 현상 정의와 탐지 로직 08T I C K E TG U A R D / CO D E R E F E R E N C E
+04 · S5 구매 한도 초과 시도
+purchase_limit_attempt
+이미 유효하게 구매한 수량과 현재 요청 수량의 합이 4매를 초과하는 현상. 동일 계정의 회차별 수량 한도를 보호한다.
+설명 항목 코드 기준
+입력 데이터 purchases 원장의 quantity-released, requestedQuantity, 공연·회차와 판매 cycle.
+판정 범위 계정·공연·회차·자료 구분. cycle이 있으면 해당 판매 주기 원장으로 제한한다.
+판정 조건 purchased + requested > 4. 합계 4는 허용하고 5부터 위반이다.
+예외·중복 처리 확정된 취소·환불 조정은 released로 반영한다. 동일 시도 재응답은 기존 구매를 반환하고 다시 차감하
+지 않는다. 범위 오류로 4매 초과 요청이 먼저 거절돼도 quota를 추가 평가할 수 있다.
+처리 결과 탐지·300초 제한과 PURCHASE_LIMIT/429. 선택 오류와 중복 평가되는 경로는 원래 선택 오류 응답을
+보존한다.
+원본 코드 발췌 · web/prevention.py L144-148
+144 if purchased + quantity > 4:
+145 self.detect('purchase_limit_attempt', purchased + quantity,
+146 purchasedQuantity=purchased, requestedQuantity=quantity)
+147 from .services import FlowError
+148 raise FlowError('이 회차는 계정당 총 4매까지 구매할 수 있어요.', 'PURCHASE_LIMIT', 429)
+설명용 의사코드
+effective = sum(quantity - released, same_scope_cycle)
+if effective + requested > 4:
+ record_detection_and_restriction(300)
+ reject_purchase()
+경계 사례
+유효 3매 + 요청 1매는 허용. 유효 3매 + 요청 2매는 위반. 구매 4매 중 1매가 확정 해제됐다면 유효량은 3매.
+코드 연결: Policy.count / detect / check · Repository.start / confirm
+TicketGuard · 이상 현상 정의와 탐지 로직 09T I C K E TG U A R D / CO D E R E F E R E N C E
+05 · E1 확정 요청 과다 관찰
+confirm-receipt-count-v1 / mode=observe
+서버에 도착한 확정 요청이 같은 예매 시도에서 짧은 시간 동안 반복되는 현상이다. 구매 업무 검사를 통과하기 전의 요청
+수신량을 관찰한다.
+항목 정의
+입력 source=server, eventType=ticketing_action_received, action=confirm
+필수 식별 request·user·attempt·show·schedule와 명시된 simulation
+기본 조건 EARLY_MONITOR_ENABLED=1, seconds=3, count=10
+시간창 [현재 요청 시각-3초, 현재 요청 시각], 양 끝 포함
+중복 제거 request ID별 중복 제거. 동일 identity의 다른 내용은 충돌
+처리 결과 기준을 만족한 요청마다 신호 생성. 이 규칙으로 즉시 제한하지 않는다.
+원본 코드 발췌 · pipeline/early_monitor/metrics.py L95-104
+ 95 while window and window[0]['time'] < row['time'] - policy.seconds:
+ 96 window.popleft()
+ 97 window.append(row)
+ 98 if len(window) >= policy.count:
+ 99 # 기준을 만족한 요청마다 1개. 에피소드 수나 계정 수와 합산하지 않는다.
+100 identity = hashlib.sha256(f'{policy.version()}:{row["id"]}'.encode()).hexdigest()
+101 hits.append(dict(id=identity, eventId=row['id'], at=row['time'], user=row['user'],
+102 attempt=row['attempt'], scope=scope(row), observed=len(window),
+103 threshold=policy.count, seconds=policy.seconds, 
+ruleVersion=policy.version(),
+104 mode='observe', evidence=[r['id'] for r in list(window)[-
+policy.count:]]))
+설명용 의사코드
+window = unique_requests(same_user_attempt_scope, last_T_seconds)
+if len(window) >= N: emit_observation_signal()
+예시와 집계
+3초 안에 11개 요청이 있으면 10번째·11번째에서 신호 2건, 고유 감지 시도 1개가 된다. 이전 9개와 마지막 요청의 간격이
+정확히 3초면 탐지하고 3.00001초면 이전 9개가 빠진다.
+contextKnown이 true가 아닌 수신 사건은 예매 문맥을 비워 탐지 그룹에서 제외한다. heartbeat·브라우저 사건·누락
+식별 자료를 확정 요청으로 채우지 않는다. 기준값은 환경 설정으로 변경할 수 있다.
+TicketGuard · 이상 현상 정의와 탐지 로직 10T I C K E TG U A R D / CO D E R E F E R E N C E
+06 · 행동 이상 분석의 공통 계약
+ingest는 정규화된 서버 이벤트를 최소 관측으로 투영하여 분석한다. 일반 page_enter, 로그인, heartbeat와 브라우저가
+주장한 판정은 이 6개 규칙의 입력으로 사용하지 않는다.
+공통 요소 실제 동작
+입력 종류 server_request, queue_enter, queue_register, booking_confirm_request,
+booking_confirm_success, booking_confirm_fail
+분석 범위 user·show·schedule·simulation별 분리. user/show/schedule이 없으면 해당 그룹 평가를 건너뛴
+다.
+문맥 보완 동일 attempt의 유일한 서버 문맥이 있을 때만 누락 공연·회차 등을 보완. 모순된 문맥은 임의 선택하지
+않는다.
+정렬·중복 eventId와 fingerprint로 충돌 확인 후 (time, id) 순 정렬. 같은 입력 재전달은 한 번 평가.
+요청 관측 /api/action/의 confirm만 사용. start는 occurredAt에서 observationDurationMs를 뺀 값.
+성공 구매 result=success, bookingId 존재, 양의 정수 quantity가 있는 사건만 구매로 인정.
+설정 각 ANOMALY_* 설정이 없으면 해당 규칙은 미평가. overlap은 값 1일 때 활성.
+설정 변수 허용 값
+ANOMALY_OVERLAP_ENAB
+LED
+1 활성 / 0 또는 빈 값 미설정
+ANOMALY_RETRY_SECON
+DS / PAGES_SECONDS
+양의 유한 초, 최대 3600
+ANOMALY_FAST_SECONDS
+/ PURCHASE_SECONDS
+양의 유한 초, 최대 3600
+ANOMALY_ACCOUNT_LIMI
+T
+양의 정수, 최대 10000
+임계값과 활성 규칙을 직렬화한 해시가 ruleVersion이다. 설정을 바꾸면 같은 입력에서도 다른 규칙 버전의 이력을 구분
+한다. 아래 수치 예시는 조건을 설명하기 위한 실험 설정 예시다.
+TicketGuard · 이상 현상 정의와 탐지 로직 11T I C K E TG U A R D / CO D E R E F E R E N C E
+06 · A1 서버 요청 처리 구간 중첩
+overlap
+동일 예매 시도의 서로 다른 구매 요청에서 서버 관측 구간이 실제로 겹치는 현상. 앞선 처리와 다음 처리가 중첩되는 요청
+관계를 찾는다.
+설명 항목 코드 기준
+입력 데이터 server_request: details.requestId, timing.observationDurationMs, occurredAt, attempt와
+scope.
+판정 범위 same scope + same attempt. requestId가 필요하며 동일 요청은 한 번만 센다.
+판정 조건 max(start₁,start₂) < min(end₁,end₂). 경계만 닿으면 미탐지.
+예외·중복 duration이 유효하지 않거나 없으면 중첩 평가 대상이 아니다. 같은 requestId의 start/status 충돌은
+거부한다.
+처리 결과 관측값은 겹친 시간(초). phase=pre. 여러 겹침 중 직전 일치 관측과 현재 관측을 근거로 남긴다.
+원본 코드 발췌 · pipeline/anomaly/rules.py L148-150
+148 overlaps = [r for r in requests if r['attempt'] == row['attempt'] and
+149 max(r['start'], row['start']) < min(r['time'], row['time'])]
+150 if overlaps:
+설명용 의사코드
+if same_attempt and max(a.start,b.start) < min(a.end,b.end):
+ hit("overlap", observed=overlap_seconds)
+조건 충족 / 비충족 예시
+요청 A=[0,2], B=[1,3]이면 1초 중첩. A=[0,2], B=[2,3]은 0초이므로 미탐지.
+공통 출력은 anomaly_events의 신호와 clean_events의 판정 필드이며, 이 분석 함수는 예매 요청을 직접 차단하지 않
+는다.
+TicketGuard · 이상 현상 정의와 탐지 로직 12T I C K E TG U A R D / CO D E R E F E R E N C E
+06 · A2 동일 시도의 빠른 재요청
+retry
+같은 예매 시도에서 업무 단계 검사를 통과한 확정 요청이 설정 시간 이내 반복되는 현상. 실패 원인이 확인된 정상 재시도
+는 구분한다.
+설명 항목 코드 기준
+입력 데이터 booking_confirm_request, booking_confirm_fail; time·attempt·error·scope.
+판정 범위 same scope + same attempt. 서버 수신 사건 전체가 아니라 booking_confirm_request 사이 간격
+이다.
+판정 조건 현재 요청-선행 요청 ≤ ANOMALY_RETRY_SECONDS. 동일 시각 요청도 포함.
+예외·중복 두 요청 사이 같은 시도에서 SEAT_SOLD/INSUFFICIENT_STOCK 실패가 있으면 해당 선행 요청을 후
+보에서 제외. 지연 도착한 예외도 재계산한다.
+처리 결과 phase=pre, observed=요청 간격(초). 근거는 선행 요청과 현재 요청.
+원본 코드 발췌 · pipeline/anomaly/rules.py L161-168
+161 if rule == 'retry':
+162 matches = [r for r in matches if not any(
+163 failure['kind'] == 'booking_confirm_fail' and failure['attempt'] == 
+row['attempt'] and
+164 failure['error'] in ('SEAT_SOLD', 'INSUFFICIENT_STOCK') and r['time'] <= 
+failure['time'] <= row['time']
+165 for failure in group)]
+166 if matches:
+167 hit(rule, row, [matches[-1], row], row['time']-matches[-1]['time'])
+168 confirms.append(row)
+설명용 의사코드
+if same_attempt and current.time - previous.time <= T:
+ if not stock_failure_between(previous,current):
+ hit("retry")
+조건 충족 / 비충족 예시
+T=2초일 때 2초 간격은 탐지, 2.001초는 미탐지. 그 사이 좌석 경쟁 실패가 있으면 해당 쌍 제외.
+공통 출력은 anomaly_events의 신호와 clean_events의 판정 필드이며, 이 분석 함수는 예매 요청을 직접 차단하지 않
+는다.
+TicketGuard · 이상 현상 정의와 탐지 로직 13T I C K E TG U A R D / CO D E R E F E R E N C E
+06 · A3 다른 페이지의 구매 요청
+pages
+동일 계정·공연·회차에서 서로 다른 pageInstanceId의 구매 요청이 짧은 시간에 관측되는 현상. 여러 페이지의 확정 시도
+를 근거로 연결한다.
+설명 항목 코드 기준
+입력 데이터 booking_confirm_request의 pageInstanceId, time, user/show/schedule/simulation.
+판정 범위 같은 scope. 두 요청의 page가 모두 존재하고 서로 달라야 한다. 현재 요청의 attempt도 필요하지만 이
+전과 같을 필요는 없다.
+판정 조건 현재 요청-선행 요청 ≤ ANOMALY_PAGES_SECONDS 및 page₁ ≠ page₂.
+예외·중복 page_enter나 탭을 여는 행위 자체는 입력이 아니다. 페이지 식별자가 없으면 pages 평가에서 제외한
+다. retry의 재고 실패 제외 조건을 pages에 자동 적용하지 않는다.
+처리 결과 phase=pre, observed=요청 간격. 화면 카드는 고유 계정 단위.
+원본 코드 발췌 · pipeline/anomaly/rules.py L159-160
+159 matches = [r for r in confirms if row['time']-r['time'] <= threshold and
+160 (r['attempt'] == row['attempt'] if rule == 'retry' else r['page'] and 
+r['page'] != row['page'])]
+설명용 의사코드
+if same_scope and previous.page and current.page:
+ if previous.page != current.page and delta <= T:
+ hit("pages")
+조건 충족 / 비충족 예시
+T=5초, 페이지 P1/P2가 4초 간격으로 요청하면 탐지. 같은 P1에서 4초 간격이면 pages는 미탐지.
+공통 출력은 anomaly_events의 신호와 clean_events의 판정 필드이며, 이 분석 함수는 예매 요청을 직접 차단하지 않
+는다.
+TicketGuard · 이상 현상 정의와 탐지 로직 14T I C K E TG U A R D / CO D E R E F E R E N C E
+06 · A4 빠른 예매 완료
+fast
+동일 예매 시도의 대기열 진입부터 구매 성공까지의 관측 시간이 설정값보다 짧은 현상. 전체 예매 진행의 짧은 완료 시간
+을 확인한다.
+설명 항목 코드 기준
+입력 데이터 queue_enter 또는 queue_register, booking_confirm_success;
+attempt·time·bookingId·quantity.
+판정 범위 same scope + same attempt. 정렬된 관측에서 시도별 첫 대기열 사건을 시작으로 사용.
+판정 조건 구매 성공 시각-대기열 진입 시각 < ANOMALY_FAST_SECONDS.
+예외·중복 시작 사건이 없으면 이 규칙을 평가하지 않는다. 동일 bookingId 성공 재전달은 새 구매로 세지 않는다.
+함수 durationMs를 사용자 완료 시간으로 쓰지 않는다.
+처리 결과 phase=post, observed=완료 시간(초), 근거=시작 사건+성공 사건.
+원본 코드 발췌 · pipeline/anomaly/rules.py L177-181
+177 if policy.fast is not None and row['attempt'] in starts:
+178 eligible[row['id']].add('fast')
+179 start = starts[row['attempt']]
+180 if row['time']-start['time'] < policy.fast:
+181 hit('fast', row, [start, row], row['time']-start['time'])
+설명용 의사코드
+if purchase_success and matching_start_exists:
+ if purchase.time - start.time < T:
+ hit("fast")
+조건 충족 / 비충족 예시
+T=10초일 때 9.9초는 탐지, 정확히 10초는 미탐지. 성공만 있고 대기열 사건이 없으면 미평가.
+공통 출력은 anomaly_events의 신호와 clean_events의 판정 필드이며, 이 분석 함수는 예매 요청을 직접 차단하지 않
+는다.
+TicketGuard · 이상 현상 정의와 탐지 로직 15T I C K E TG U A R D / CO D E R E F E R E N C E
+06 · A5 단시간 복수 구매
+purchases
+동일 계정·공연·회차에서 서로 다른 구매가 설정 시간 안에 2건 이상 성공한 현상. 반복 요청과 구분하여 실제 구매 건수를
+본다.
+설명 항목 코드 기준
+입력 데이터 성공한 booking_confirm_success, bookingId, quantity, time, scope.
+판정 범위 same scope. 시도가 달라도 고유 bookingId별 구매를 함께 본다.
+판정 조건 현재 구매 시각 기준 T초 이내 구매 건수 > 1. T=ANOMALY_PURCHASE_SECONDS.
+예외·중복 동일 bookingId는 중복 제거. 동일 구매에서 quantity/attempt가 다르면 충돌. 기존 구매 재응답은 새
+성공 입력이 아니다.
+처리 결과 phase=post, observed=고유 구매 건수. 근거=시간창 안 구매 성공들.
+원본 코드 발췌 · pipeline/anomaly/rules.py L182-186
+182 if policy.purchases is not None:
+183 eligible[row['id']].add('purchases')
+184 recent = [r for r in bookings.values() if row['time']-r['time'] <= policy.purchases]
+185 if len(recent) > 1:
+186 hit('purchases', row, recent, len(recent))
+설명용 의사코드
+recent = distinct_booking_ids(within=T)
+if len(recent) > 1:
+ hit("purchases", observed=len(recent))
+조건 충족 / 비충족 예시
+T=10초: B1 2매와 B2 1매가 5초 간격이면 관측값은 2건. B1 이벤트만 두 번 전달되면 1건으로 미탐지.
+공통 출력은 anomaly_events의 신호와 clean_events의 판정 필드이며, 이 분석 함수는 예매 요청을 직접 차단하지 않
+는다.
+TicketGuard · 이상 현상 정의와 탐지 로직 16T I C K E TG U A R D / CO D E R E F E R E N C E
+06 · A6 관측 구매 수량 한도 초과
+limit
+최근 1시간에 관측된 성공 구매의 수량 합계가 설정 한도를 넘는 현상. 구매 결과에서 누적 수량을 점검한다.
+설명 항목 코드 기준
+입력 데이터 성공 구매의 bookingId·quantity·time·scope.
+판정 범위 same scope. 현재 구매를 포함한 최근 3600초 고유 구매를 합산.
+판정 조건 Σ quantity > ANOMALY_ACCOUNT_LIMIT. 시간창은 경계를 포함한다.
+예외·중복 서버의 quantity-released 원장을 재사용하지 않는다. 이 규칙은 관측 성공 수량 합계이며 취소·환불 차
+감이나 전체 기간 누적 한도로 확대하지 않는다.
+처리 결과 phase=post, observed=구매 수량 합계. 관련 성공 이벤트들을 근거로 남긴다.
+원본 코드 발췌 · pipeline/anomaly/rules.py L188-192
+188 if policy.limit is not None:
+189 eligible[row['id']].add('limit')
+190 quantity = sum(r['quantity'] for r in bookings.values() if row['time']-r['time'] <= 
+3600)
+191 if quantity > policy.limit:
+192 hit('limit', row, [r for r in bookings.values() if row['time']-r['time'] <= 3600], 
+quantity)
+설명용 의사코드
+quantity = sum(unique_bookings.quantity, last_3600_seconds)
+if quantity > L:
+ hit("limit", observed=quantity)
+조건 충족 / 비충족 예시
+L=4: B1=2매, B2=2매면 4로 미탐지. B3=1매가 시간창 안에 추가되면 5로 탐지.
+공통 출력은 anomaly_events의 신호와 clean_events의 판정 필드이며, 이 분석 함수는 예매 요청을 직접 차단하지 않
+는다.
+TicketGuard · 이상 현상 정의와 탐지 로직 17T I C K E TG U A R D / CO D E R E F E R E N C E
+07 · 예매 절차·접근 조건 위반
+절차 검사는 개별 요청이 현재 업무 상태에서 허용되는지를 판단한다. 반복 횟수 조건과 별개이며, Spark는 서버가 남긴
+사건을 다시 읽어 단계별 탐지·조치를 집계한다.
+오류 입력·조건 / 범위 처리·연결
+DUPLICATE_PAGE start: 진행 중 예매의 page_id ≠ 요청 page_id.
+owned: 소유 페이지 불일치 또는 요청 페이지 누
+락.
+409 거절. pages는 서로 다른 페이지의 확정 요청
+관측이므로 별도 의미.
+ACTIVE_ATTEMPT start: 기존 시도가 활성이고 같은 페이지에서 다른
+show_id로 시작.
+409 거절. 기존 시도 보호.
+INVALID_STEP 예매 화면 접근에서 현재 stage와 허용 화면 불일
+치.
+booking_access_rejected 기록 후 올바른 화면
+으로 이동.
+NOT_VERIFIED confirm에서 구매 재응답 경로가 아니며 stage
+≠ select.
+403 거절. 업무 확정 요청 이벤트 생성 전 검사.
+CAPTCHA_LIMIT 시도별 보안문자 오답 wrong ≥ 5. captcha_limit_reached 기록.
+stage=cancelled, captcha 비움, 409.
+SELECTION_LIMIT 좌석 1-4개·중복 없음·유효 좌석 또는 일반 수량 정
+수 1-4 조건 위반.
+선택 실패. 지정 오류 반복은 S4와 연결, 수량 초과
+는 S5도 평가 가능.
+원본 코드 발췌 · web/services.py L272-275
+272 if a['wrong'] >= 5:
+273 
+emit(user,'captcha_limit_reached',a,result='failure',errorCode='CAPTCHA_LIMIT',details=counts)
+274 a['stage'], a['captcha'] = 'cancelled', ''
+275 raise FlowError('입력 가능 횟수를 초과했어요. 대기열에 다시 입장해 주세요.', 'CAPTCHA_LIMIT', 
+409, '/detail/' + a['show_id'] + '/')
+설명용 의사코드
+if request_page != owned_page: reject("DUPLICATE_PAGE")
+if stage != "select": reject("NOT_VERIFIED")
+if wrong_captcha >= 5: cancel_attempt()
+예: 보안문자 4회 오답은 재시도 가능, 5회 오답은 시도 취소. 잘못된 좌석 1회는 선택 실패이며, 5초 내 지정 오류 10회가
+되면 S4의 5분 제한이 추가된다.
+TicketGuard · 이상 현상 정의와 탐지 로직 18T I C K E TG U A R D / CO D E R E F E R E N C E
+08 · 사건 식별과 결과 연결
+식별자 역할 혼동하면 안 되는 값
+eventId 하나의 이벤트, 재전달 중복 확인 요청 한 번에서 여러 eventId 생성 가능
+observationRequestId 서버 수신·업무·정책 사건의 요청 연결 anomaly server_request 투영은
+details.requestId 사용
+bookingAttemptId 대기열부터 구매까지 하나의 시도 계정 하나에 여러 시도 가능
+pageInstanceId 브라우저 페이지 문맥 계정·브라우저 기기 식별과 동일하지 않음
+bookingId 실제 구매 결과 중복 제거 성공 이벤트 전달 횟수와 다름
+restrictionId 제한 적용·거절·해제 연결 거절 요청마다 새 제한 생성 아님
+ruleVersion 판정에 사용한 정책 버전 서버 고정 버전과 분석 설정 해시 구분
+서버 정책 결과 연결
+평가 → 조건 충족 → 제한 적용 → 제한 중 요청 거절 → 해제 순서로 사건을 남긴다. detect()는 같은 활성 제한이 있으면
+중복 적용하지 않는다. check()는 만료된 잠금을 해제하며 제한 중 요청 때문에 expiresAt을 늘리지 않는다.
+원본 코드 발췌 · web/prevention.py L100-106
+100 event_id = self.event('prevention_detected', rule, observed=observed, restrictionId=identity, 
+**context)
+101 self.state['locks'][rule] = {'id': identity, 'at': self.now, 'until': self.now + SECONDS}
+102 if self.attempt is not None:
+103 self.attempt['policy_restricted_until'] = max(self.now + SECONDS, 
+self.attempt.get('policy_restricted_until', 0))
+104 self.event('prevention_applied', rule, observed=observed, restrictionId=identity,
+105 appliedAt=self.now, expiresAt=self.now + SECONDS, evidence=[event_id], **context)
+106 self.save()
+저장 경로
+업무 상태와 정책·구매 원장 및 Outbox를 트랜잭션으로 연결한다. Kafka 전송 이후 Raw는 원문을 보존하고, ingest는
+clean/quarantine과 이상 관측을 저장한다. flow는 서버 정책 메타데이터의 버전·임계값·기간·식별자를 검증한 뒤 탐지
+와 조치를 분리 집계한다.
+행동 이상 저장은 anomaly_events → clean 판정 → anomaly_public → anomaly_health=ready 순서다. 처리 실패
+시 blocked로 전환하고 재처리한다. 지연된 재고 실패로 취소된 신호는 삭제 대신 retracted로 이력을 정정한다.
+TicketGuard · 이상 현상 정의와 탐지 로직 19T I C K E TG U A R D / CO D E R E F E R E N C E
+08 · 판정 상태와 집계 단위
+상태 isAnomaly 의미
+evaluated true 적용 규칙에서 이상 조건을 충족.
+evaluated false evaluatedRules의 평가 가능 규칙에서 비해당.
+pending null 비해당 관측이 최근 300초 유예 안에 있어 지연 근
+거 대기.
+unavailable null 정책 미설정 또는 평가에 필요한 근거 부족.
+unsupported null 6개 분석 규칙이 지원하지 않는 이벤트.
+context_only null 2시간 판정 범위 이전의 추가 300초 비교 근거.
+outside_window / future null 초기 적재에서 계산 범위 밖 또는 미래 관측 분류.
+retracted false 기존 신호가 추가 근거로 철회됨.
+anomaly_events 이력.
+이상 조건이 이미 충족되면 유예 중에도 true가 가능하다. 비해당 관측은 유예가 지나고 평가 가능한 규칙이 있어야 false
+가 된다. 초기 적재는 미래 판정에 now+30초 기준을 쓰고, 재계산 evaluate는 now 이후 관측을 입력에서 제외한다.
+재계산은 최근 2시간과 비교 유예 300초를 읽고, 판정 저장은 최근 2시간에 적용한다. 화면은 최근 1시간을 공개한다. 개
+별 limit 규칙의 구매 합산 시간창은 그대로 1시간이다.
+수치 단위와 의미
+E1 signalCount /
+signalAttempts
+조건 충족 요청별 신호 / 고유 예매 시도
+overlap·retry 카드 고유 감지 예매 시도
+pages·사후 규칙 카드 고유 감지 계정
+분당 이상 추이 규칙 신호 이벤트 수. 미관측 구간은 null.
+구매 건수 / 수량 고유 bookingId 개수 / quantity 합계
+적용 / 거절 / 해제 제한 identity / 제한 중 요청 / 해제 사건
+TicketGuard · 이상 현상 정의와 탐지 로직 20T I C K E TG U A R D / CO D E R E F E R E N C E
+09 · 시뮬레이션 설계 기준
+실험은 목표 행동을 만들고, 서버 사건에서 조건 충족을 확인한 뒤, 탐지·조치·저장·공개 결과를 연결하는 순서로 설계한다.
+QA 정답은 시스템의 판정 결과를 복사하지 않고 사전에 정의한다.
+재현 경로 목적 기대 결과의 범위
+웹·API 시나리오 실제 업무 검사와 수집·전달·분석·조회 연결 서버 정책, 절차 거절, 관측·게시
+통제된 서버 이벤트 재생 특정 규칙의 시간·중첩·예외·역순 조건 분리 정해진 입력에서 분석 결과와 근거
+정상·이상 혼합 좌석 경쟁 재시도 등 유사 행동 구분 규칙별 탐지/비탐지, 계정·시도 분리
+서버의 앞선 보호 정책이 후속 사건을 차단할 수 있다. 예를 들어 다중 페이지는 소유권 검사에서 거절되어 pages 입력인
+booking_confirm_request까지 도달하지 않을 수 있다. 이 경우 웹 경로의 기대 결과는 소유권 거절이고, pages의 조건
+식 검증은 통제된 서버 이벤트 재생으로 분리한다.
+구매 한도를 초과한 성공 결과도 서버가 막을 수 있다. S5는 실제 웹 요청으로 제한을 검증하고 A6는 구매 성공 관측을 구
+성해 분석을 검증한다. 두 경로를 같은 성공 조건으로 합치지 않는다.
+사전 고정 항목 기록 내용
+코드·정책 커밋, 서버 정책 버전, ANOMALY_*와 EARLY_MONITOR_* 설정
+재현 조건 행동 순서·시각·간격·동시성·계정·공연·회차·시도·페이지
+기대 정답 규칙별 조건 충족 여부, 기대 신호 수·고유 대상 수·조치
+대조 키 Run/사례 ID와 eventId·requestId·attemptId·bookingId 연결
+검토 시점 유예 전/후, 지연 근거 도착 전/후, 공개 버전·기준 시각
+TicketGuard · 이상 현상 정의와 탐지 로직 21T I C K E TG U A R D / CO D E R E F E R E N C E
+09 · 규칙별 시뮬레이션 확인표
+대상 재현할 행동 기대 탐지 기대 조치 확인 기록
+S1 실패 4→5회, 중간 성
+공
+5회에 탐지 계정 제한 evaluated/detected/
+applied, 성공 초기화
+S2 오픈 전 2초 내 9→10
+회
+10회 탐지 제한, 오픈 후 해제 NOT_OPEN,
+restrictionId,
+released
+S3 새 시도 9→10개, 만료
+복구 혼합
+집계 가능한 10개 탐지 예매 제한 entryCause,
+predecessorAttempt
+Id
+S4 5초 내 지정 오류
+9→10회, 재고 실패 대
+조
+지정 오류만 탐지 제한·후속 거절 selectionError,
+excluded
+S5 유효량+요청량 4와 5
+비교
+5에서 탐지 구매 제한 purchased/
+requestedQuantity,
+원장
+E1 3초 내 9·10·11개 수신 0·1·2 신호 관찰 전용 requestId,
+signalCount/
+Attempts
+A1 양의 중첩 / 경계 접촉 중첩만 탐지 신호 저장 start/end, observed,
+evidence
+A2 간격 T / T+ε, 사이 재
+고 실패
+T 포함, 예외 제외 신호·지연 철회 실패 eventId,
+retracted
+A3 다른 page / 같은 page 다른 page만 탐지 신호 저장 page, scope,
+evidence
+A4 완료 시간 T-ε / T T 미만만 탐지 신호 저장 시작·성공 사건과
+elapsed
+A5 B1+B2 / B1 재전달 고유 구매 2건 탐지 신호 저장 bookingId,
+observed=2
+A6 1시간 수량 L / L+1 L 초과만 탐지 신호 저장 quantity 합계, 시간 경
+계
+T와 L은 실험에서 명시하는 규칙 임계값, ε는 경계를 구분하는 작은 양수다. 모든 분석 사례는 동일 scope를 기본으로 하
+고, 계정·시도·공연·회차·simulation을 바꾼 분리 대조군을 추가한다.
+공통 추가 사례: 동일 입력 재전달, 동일 ID의 다른 내용, 역순·지연 입력, 부분 저장 후 재시도, 새 정책 버전, 근거 없는 자
+료. 기대 결과에는 중복 신호 없음·충돌 거부·결측 유지·기존 신호 철회 여부를 명시한다.
+TicketGuard · 이상 현상 정의와 탐지 로직 22T I C K E TG U A R D / CO D E R E F E R E N C E
+09 · 절차 검사와 결과 판독
+대상 재현할 행동 기대 처리 확인할 기록
+DUPLICATE_PAGE 활성 시도를 다른 페이지에서 접
+근
+409 거절 booking_access/
+confirm_rejected와 요청 ID
+ACTIVE_ATTEMPT 같은 페이지의 활성 예매 중 다
+른 공연 시작
+409 거절 ACTIVE_ATTEMPT와 현재 시
+도
+INVALID_STEP 현재 stage와 맞지 않는 예매 화
+면 접근
+정상 단계 화면으로 이동 booking_access_rejected,
+page action
+NOT_VERIFIED select 단계 전 confirm 호출 403 거절 업무 요청 전 거절 사건
+CAPTCHA_LIMIT 시도별 오답 4회와 5회 비교 5회에 시도 취소 wrongCount, cancelled,
+CAPTCHA_LIMIT
+SELECTION_LIMIT 중복 좌석·범위 밖 수량·무효 좌
+석
+선택 실패 오류 코드 및 selectionError
+미탐지 원인 분류
+목표 행동이 실행됐는지 → 서버가 어떤 사건을 생성했는지 → 규칙 입력 필드가 갖춰졌는지 → 같은 범위와 시간창인지
+→ 예외 조건인지 → 판정 저장과 공개가 완료됐는지 순서로 대조한다. 각 단계에서 식별자로 연결하면 행동 생성 실패·수
+집 누락·조건 비충족·게시 실패를 구분할 수 있다.
+기대 결과 기록 예
+설명용 의사코드
+case: E1-11-requests
+scope: account U / attempt A / show S / schedule R / simulation true
+input: 11 distinct confirm receipts within 3 seconds
+expected: signalCount=2, signalAttempts=1
+expected_action: no restriction caused by E1
+evidence: request IDs 1..11, policy version, publication time
+이 문서의 확인표는 이후 실행 결과를 채울 기준이다. 결과표는 입력 조건, 기대값, 관측값, 일치 여부, 관련 이벤트 링크를
+한 행에 남기는 형식으로 구성한다.
+TicketGuard · 이상 현상 정의와 탐지 로직 23T I C K E TG U A R D / CO D E R E F E R E N C E
+10 · 코드 참조와 경계값 근거
+모든 링크는 앞부분에 명시한 동일 커밋을 가리킨다. 원본 발췌는 파일의 실제 행을 그대로 옮겼으며, 설명용 의사코드는
+데이터 구조와 호출을 축약했다.
+코드 파일 관련 함수·역할
+web/prevention.py Policy.count/detect/check/quota, login_attempt, booking_policy
+web/services.py Repository.start/owned/verify/confirm
+web/views.py 예매 화면 단계 검사와 오류 사건
+web/prevention_store.py Session.purchased/purchase/release, 트랜잭션·Outbox
+web/booking_store.py MongoBookingMixin.unit_of_work, 영속 업무 상태
+web/events.py build_event/emit, 업무 사건 구성
+web/observation.py 서버 요청 관측과 문맥
+pipeline/anomaly/rules.py Policy.load, project, evaluate
+pipeline/anomaly/store.py observe, refresh, publication
+pipeline/early_monitor/events.py project, scope
+pipeline/early_monitor/metrics.py Policy.load, findings, actions, calculate
+pipeline/early_monitor/server_policies.py validate_policy, decisions, metrics
+pipeline/early_monitor/stage_detections.py SERVER_RULES, calculate
+pipeline/early_monitor/store.py 관측 저장·검증·공개
+pipeline/ingestion/mongo_writer.py write_partition/write_batch 및 초기 판정 상태
+raw_consumer/main.py flush: 저장 확인 후 커밋
+qa/src/ticket_guard_qa/system_targets/live_mongo_reader.py 시스템 판정·지연 조회
+관련 테스트에서 확인한 설계 의도
+web/test_prevention.py: 누적 실패 초기화, 9/10회 경계, 제한 만료 연장 방지, 만료 복구 제외, 선택·재고 오류 구분,
+구매 원장·재응답·조정·동시성.
+test_early_monitor.py: 9/10/11개 요청, 3초 포함 경계, 문맥 분리, 신호·조치 단위, 지연 재계산.
+test_anomaly.py: 미설정·근거 부족, 유예, 요청 중첩, 구매 중복, 페이지 관측, 재고 실패 지연 철회.
+TicketGuard · 이상 현상 정의와 탐지 로직 24

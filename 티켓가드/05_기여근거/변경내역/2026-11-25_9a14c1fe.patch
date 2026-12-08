@@ -1,0 +1,797 @@
+commit 9a14c1fe40eca8657315a43727739dde338d6704
+Author:     류지예 <callijee22@gmail.com>
+AuthorDate: Wed Nov 25 16:28:21 2026 +0900
+Commit:     류지예 <callijee22@gmail.com>
+CommitDate: Wed Nov 25 16:28:21 2026 +0900
+
+    [류지예]공연별 예매 오픈·좌석 초기화 구현 및 카테고리 재분류
+
+diff --git a/compose.yml b/compose.yml
+index db07ace..002fd14 100644
+--- a/compose.yml
++++ b/compose.yml
+@@ -25,6 +25,8 @@ services:
+       QUEUE_WAIT_SECONDS: ${QUEUE_WAIT_SECONDS:-12}
+       BOOKING_ADMISSION_BATCH_SIZE: ${BOOKING_ADMISSION_BATCH_SIZE:-40}
+       BOOKING_ADMISSION_INTERVAL_SECONDS: ${BOOKING_ADMISSION_INTERVAL_SECONDS:-5}
++      # Catalogue order: :00, :05, :10, ...; each show resets one hour later.
++      BOOKING_OPENS_AT: ${BOOKING_OPENS_AT:-1970-01-01T00:00:00+09:00}
+       QA_TEST_ACCOUNT_COUNT: ${QA_TEST_ACCOUNT_COUNT:-0}
+       QA_TEST_ACCOUNT_PASSWORD: ${QA_TEST_ACCOUNT_PASSWORD:-}
+       QA_CAPTCHA_FIXED_ANSWER: ${QA_CAPTCHA_FIXED_ANSWER:-}
+diff --git a/config/settings.py b/config/settings.py
+index 7ef9194..605a054 100644
+--- a/config/settings.py
++++ b/config/settings.py
+@@ -40,6 +40,9 @@ SHOW_SCENARIOS = DEBUG and os.environ.get('SHOW_SCENARIOS', '1') == '1'
+ QUEUE_WAIT_SECONDS = max(int(os.environ.get('QUEUE_WAIT_SECONDS') or 12), 0) if DEBUG else 12
+ BOOKING_ADMISSION_BATCH_SIZE = max(1, int(os.environ.get('BOOKING_ADMISSION_BATCH_SIZE') or 40))
+ BOOKING_ADMISSION_INTERVAL_SECONDS = max(1, int(os.environ.get('BOOKING_ADMISSION_INTERVAL_SECONDS') or 5))
++# Empty keeps the legacy workflow; Compose enables hourly staggered sales.
++# A future anchor waits until that time. Always include the timezone.
++BOOKING_OPENS_AT = os.environ.get('BOOKING_OPENS_AT', '')
+ QA_TEST_ACCOUNT_COUNT = min(max(int(os.environ.get('QA_TEST_ACCOUNT_COUNT') or 0), 0), 9999) if DEBUG else 0
+ QA_TEST_ACCOUNT_PASSWORD = os.environ.get('QA_TEST_ACCOUNT_PASSWORD', '') if DEBUG else ''
+ QA_CAPTCHA_FIXED_ANSWER = os.environ.get('QA_CAPTCHA_FIXED_ANSWER', '').strip().upper() if DEBUG else ''
+diff --git a/config/urls.py b/config/urls.py
+index fffe861..9806753 100644
+--- a/config/urls.py
++++ b/config/urls.py
+@@ -15,6 +15,7 @@ urlpatterns = [
+     path('health/', views.health),
+     path('dev/errors/<int:status>/', error_views.preview),  # DEBUG에서만 에러 페이지 미리보기
+     path('api/action/', views.action),
++    path('api/shows/<str:identifier>/availability/', views.availability),
+     path('api/events/', views.events),
+     path('api/capture/', capture),
+     path('captcha.png', views.captcha),
+diff --git a/docs/booking-schedule.md b/docs/booking-schedule.md
+new file mode 100644
+index 0000000..fe9b350
+--- /dev/null
++++ b/docs/booking-schedule.md
+@@ -0,0 +1,80 @@
++# 공연별 예매 오픈과 좌석 초기화
++
++Compose로 실행하는 웹은 한국 시간 매시 정각부터 공연 목록 순서대로 5분 간격으로
++새 예매를 시작한다. 각 공연의 좌석은 그 공연의 오픈 시각에서 정확히 1시간 뒤
++초기 상태가 되고, 즉시 다음 예매 주기가 시작된다. 매진되더라도 초기화 시각은
++앞당겨지지 않는다.
++
++| 공연 | 매시간 오픈·초기화 시각 (한국 시간) |
++|---|---|
++| 겨울밤의 재즈 | 00분 |
++| 첫눈의 선율 | 05분 |
++| 11월의 마지막 밤 | 10분 |
++| 겨울의 왈츠 | 15분 |
++| 마음을 녹이는 밤 | 20분 |
++| 온기 (`blue-hour`) | 25분 |
++| 겨울의 문턱 (`open-air`) | 30분 |
++| 입동의 소리 (`spring-concert`) | 35분 |
++| 온기 (`city-night`) | 40분 |
++| 겨울의 문턱 (`starlight`) | 45분 |
++| 입동의 소리 (`summer-rhythm`) | 50분 |
++
++순서는 `web.services.SHOWS`의 등록 순서를 따른다. 지정석은 100석 전체를 다시
++선택할 수 있고, 자유석은 기존 초기 수량인 28명으로 복구한다. 진행 중인 이전
++주기의 대기·보안 확인·좌석 선택은 만료된다. 완료된 예매 내역과 구매 원장은
++보존하며, 이전 완료 요청을 재시도하면 기존 예매를 반환한다. 계정당 4매 한도는
++각 주기에 새로 계산한다. 계정 인증과 나머지 방어 정책은 유지한다.
++
++## 배포 설정
++
++`compose.yml`은 웹에 다음 기본값을 전달한다. 과거 정각을 기준점으로 사용하므로
++서버를 재시작해도 매시간의 오픈·초기화 시각이 달라지지 않는다.
++
++```text
++BOOKING_OPENS_AT=1970-01-01T00:00:00+09:00
++```
++
++첫 오픈 전 대기를 두려면 `.env`에서 시간대가 포함된 ISO 시각을 지정한다.
++예를 들어 아래 값이면 첫 공연은 해당 날짜 14:00, 두 번째 공연은 14:05에
++처음 열리고, 그 뒤 매시간 반복한다.
++
++```text
++BOOKING_OPENS_AT=2026-12-01T14:00:00+09:00
++```
++
++새 설정을 적용하려면 기존 배포 절차로 웹 컨테이너를 다시 생성한다.
++코드만 동기화하고 실행 중인 프로세스를 유지하면 설정은 반영되지 않는다.
++Compose 없이 직접 Python으로 실행할 때는 같은 환경변수를 별도로 설정한다.
++Python 설정에서 값이 비어 있으면 기존 상시 예매 동작을 사용한다.
++
++기능을 처음 켜면 기존 주기 정보가 없는 좌석 재고는 새 주기의 초기 상태로
++바뀌고, 진행 중인 기존 예매는 만료된다. 완료 내역은 삭제하지 않는다.
++
++## 동기화와 검증
++
++좌석 화면은 기존 heartbeat를 2초 간격으로 호출해 다른 사용자가 확정한 좌석을
++비활성화하고, 선택 중이던 좌석이 판매되면 선택에서 제외하고 안내한다.
++자유석 잔여 수량도 갱신한다. 최종 구매 판단은 MongoDB 트랜잭션 안에서 하므로
++화면 갱신 전에 구매가 경합해도 같은 좌석을 두 번 판매하지 않는다.
++
++상세 화면은 `/api/shows/<show_id>/availability/`에서 서버 시각과 오픈·초기화
++시각을 받아 카운트다운을 보정한다. 다른 브라우저의 시계에 구매 권한을 맡기지 않는다.
++
++초기화는 별도 타이머 작업으로 데이터를 삭제하는 방식이 아니다. 서버 시각으로
++현재 주기를 계산하고, 재고를 읽거나 예매할 때 MongoDB 트랜잭션 안에서 재고를
++전환한다. 접속자가 없는 동안 여러 시간이 지나도 다음 요청은 현재 주기의 빈
++재고를 보며, 주기의 종료 시각을 다음 요청 시점부터 다시 계산하지 않는다.
++한 트랜잭션에서는 같은 기준 시각을 사용해 시간 경계에서 서로 다른 주기의
++구매·재고가 섞이지 않게 한다.
++
++테스트:
++
++```powershell
++$env:TEST_MONGO_URI = 'mongodb://127.0.0.1:27029/test?directConnection=true'
++python manage.py test web.test_booking_schedule -v 2
++node tests/booking-inventory.cjs
++python manage.py test web -v 1
++```
++
++MongoDB는 `compose.state-test.yml`의 격리 복제 세트를 사용한다.
++테스트 주소에 운영·QA DB를 지정하지 않는다.
+diff --git a/static/app.js b/static/app.js
+index d025368..111938d 100644
+--- a/static/app.js
++++ b/static/app.js
+@@ -218,17 +218,46 @@
+     if (selected) expandFeaturedCard(selected);
+   });
+ 
++  let serverOffset = Number($('#countdown')?.dataset.serverTime || Date.now()) - Date.now();
+   function countdown() {
+     const el = $('#countdown');
+     if (!el) return;
+-    const seconds = Math.max(0, Math.ceil((Number(el.dataset.opensAt) - Date.now()) / 1000));
++    const now = Date.now() + serverOffset;
++    const seconds = Math.max(0, Math.ceil((Number(el.dataset.opensAt) - now) / 1000));
+     el.hidden = seconds === 0;
+     el.textContent = '예매 시작까지 ' + String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+     $('#start-booking').disabled = seconds > 0;
+     $('#start-booking').textContent = seconds > 0 ? '예매 오픈 예정' : '예매하기 →';
++    const resetsAt = Number(el.dataset.resetsAt);
++    if (resetsAt) {
++      const left = Math.max(0, Math.ceil((resetsAt - now) / 1000));
++      $('#sale-reset').textContent = seconds > 0 ? '오픈 후 1시간마다 좌석이 초기화되고 새 예매가 시작돼요.'
++        : '좌석 초기화까지 ' + String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
++    }
+   }
+   countdown();
+   if ($('#countdown')) setInterval(countdown, 1000);
++  let availabilityInFlight = false;
++  async function refreshAvailability() {
++    if (screen !== 'detail' || availabilityInFlight || moving) return;
++    availabilityInFlight = true;
++    const controller = new AbortController();
++    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
++    try {
++      const response = await fetch('/api/shows/' + encodeURIComponent(showId) + '/availability/', {signal: controller.signal});
++      if (!response.ok) return;
++      const result = await response.json();
++      serverOffset = result.server_time - Date.now();
++      $('#countdown').dataset.opensAt = result.opens_at;
++      $('#countdown').dataset.resetsAt = result.resets_at || '';
++      countdown();
++    } catch (_) { /* Keep the last schedule; the booking endpoint remains authoritative. */ }
++    finally { clearTimeout(timer); availabilityInFlight = false; }
++  }
++  if (screen === 'detail') {
++    refreshAvailability();
++    setInterval(refreshAvailability, 2000);
++  }
+   $('#start-booking')?.addEventListener('click', async e => {
+     e.currentTarget.disabled = true;
+     try {
+@@ -272,6 +301,7 @@
+         $('#queue-bar').style.width = Math.max(5, 100 / Math.max(1, result.rank)) + '%';
+       }
+       setOnline();
++      if (screen === 'select') updateInventory(result);
+       if (result.stage !== screen) go(result.redirect);
+     } catch (error) {
+       if (isConnectionError(error) && screen === 'queue') {
+@@ -354,6 +384,21 @@
+     } finally { button.disabled = blocked || offline; }
+   });
+ 
++  function updateInventory(result) {
++    let lostSelection = false;
++    if (Array.isArray(result.sold)) document.querySelectorAll('[data-seat]').forEach(el => {
++      const sold = result.sold.includes(el.dataset.seat);
++      el.disabled = sold;
++      el.classList.toggle('sold', sold);
++      if (sold && chosen.delete(el.dataset.seat)) lostSelection = true;
++    });
++    if (result.remaining !== undefined) {
++      remaining = result.remaining;
++      if ($('#remaining')) $('#remaining').textContent = remaining;
++    }
++    if (lostSelection) fieldError('#selection-error', '선택한 좌석이 먼저 판매되어 선택에서 제외했어요. 다른 좌석을 선택해 주세요.');
++    renderSelection();
++  }
+   function renderSelection() {
+     if (screen !== 'select') return;
+     document.querySelectorAll('[data-seat]').forEach(el => {
+@@ -465,7 +510,7 @@
+       if (!blocked && !moving) {
+         storage.setItem('tg-active', JSON.stringify({id: attemptId, pageId}));
+         refreshCaptcha();
+-        setInterval(heartbeat, screen === 'queue' ? 1000 : 10000);
++        setInterval(heartbeat, screen === 'queue' ? 1000 : screen === 'select' ? 2000 : 10000);
+       }
+     } else {
+       const active = JSON.parse(storage.getItem('tg-active') || 'null');
+diff --git a/templates/page.html b/templates/page.html
+index 33b8f62..b44a218 100644
+--- a/templates/page.html
++++ b/templates/page.html
+@@ -314,7 +314,8 @@
+           <br />
+         {{ show.time }} · {{ show.venue }}</strong>
+       </div>
+-      <p id="countdown" class="warning" data-opens-at="{{ opens_at }}" hidden></p>
++      <p id="countdown" class="warning" data-opens-at="{{ opens_at }}" data-resets-at="{{ resets_at }}" data-server-time="{{ server_time }}" hidden></p>
++      <p id="sale-reset" class="fine-print" aria-live="polite"></p>
+       <button id="start-booking" class="button full">
+         예매하기 <span>→</span>
+       </button>
+diff --git a/tests/booking-inventory.cjs b/tests/booking-inventory.cjs
+new file mode 100644
+index 0000000..00fc62b
+--- /dev/null
++++ b/tests/booking-inventory.cjs
+@@ -0,0 +1,55 @@
++// Exercise the production UI functions with a small DOM, without a live server.
++const assert = require('node:assert/strict');
++const fs = require('node:fs');
++const vm = require('node:vm');
++const source = fs.readFileSync('static/app.js', 'utf8');
++const element = (seat) => ({
++  dataset: {seat}, disabled: false, textContent: '', hidden: true, attributes: {},
++  classes: new Set(), setAttribute(key, value) { this.attributes[key] = value; },
++  classList: {toggle() {}},
++});
++const seats = ['A1', 'A2'].map(element);
++const fields = Object.fromEntries([
++  '#selected-count', '#selected-label', '#total-amount', '#confirm-booking',
++  '#quantity-value', '#quantity-minus', '#quantity-plus', '#remaining',
++  '#countdown', '#start-booking', '#sale-reset',
++].map(key => [key, element()]));
++const notices = [];
++const context = vm.createContext({
++  document: {querySelectorAll: () => seats}, $: key => fields[key],
++  screen: 'select', chosen: new Set(['A1', 'A2']), reserved: true,
++  remaining: 28, quantity: 1, price: 55000, blocked: false, busy: false, offline: false,
++  storage: {setItem() {}}, attemptId: 'test',
++  fieldError: (...args) => notices.push(args), serverOffset: 0,
++});
++vm.runInContext(source.slice(source.indexOf('  function updateInventory('),
++  source.indexOf("  if (screen === 'select') {", source.indexOf('  function updateInventory('))), context);
++context.updateInventory({sold: ['A1'], remaining: 28});
++assert.equal(seats[0].disabled, true);
++assert.equal(context.chosen.has('A1'), false);
++assert.equal(context.chosen.has('A2'), true);
++assert.equal(fields['#total-amount'].textContent, '55,000원');
++assert.equal(notices.length, 1);
++context.updateInventory({sold: ['A1', 'A2'], remaining: 28});
++assert.equal(fields['#confirm-booking'].disabled, true);
++context.updateInventory({sold: [], remaining: 28});
++assert.equal(seats[0].disabled, false);
++assert.equal(seats[0].attributes['aria-label'], 'A열 1번 선택 가능');
++context.reserved = false;
++context.quantity = 4;
++context.updateInventory({sold: [], remaining: 2});
++assert.equal(fields['#remaining'].textContent, 2);
++assert.equal(fields['#confirm-booking'].disabled, true);
++context.quantity = 2;
++context.renderSelection();
++assert.equal(fields['#confirm-booking'].disabled, false);
++
++vm.runInContext(source.slice(source.indexOf('  function countdown()'), source.indexOf('\n  countdown();')), context);
++fields['#countdown'].dataset = {opensAt: Date.now() + 60000, resetsAt: Date.now() + 3660000};
++context.countdown();
++assert.equal(fields['#start-booking'].disabled, true);
++fields['#countdown'].dataset.opensAt = Date.now() - 1000;
++context.countdown();
++assert.equal(fields['#start-booking'].disabled, false);
++assert.match(fields['#sale-reset'].textContent, /좌석 초기화까지/);
++console.log('Seat updates, lost selections, stock changes and opening countdown passed.');
+diff --git a/web/booking_schedule.py b/web/booking_schedule.py
+new file mode 100644
+index 0000000..e070784
+--- /dev/null
++++ b/web/booking_schedule.py
+@@ -0,0 +1,30 @@
++"""Server-owned hourly sales windows, staggered in catalogue order."""
++import time
++from datetime import datetime
++from contextvars import ContextVar
++from django.conf import settings
++from django.core.exceptions import ImproperlyConfigured
++
++WINDOW_SECONDS = 3600
++STAGGER_SECONDS = 300
++transaction_time = ContextVar('booking_schedule_time', default=None)
++
++
++def window(show_id, now=None):
++    from .services import SHOWS
++    configured = settings.BOOKING_OPENS_AT
++    if not configured:
++        return None  # Explicit legacy mode for existing integrations/tests.
++    try:
++        anchor = datetime.fromisoformat(configured)
++        if anchor.utcoffset() is None:
++            raise ValueError('timezone required')
++    except (ValueError, TypeError) as exc:
++        raise ImproperlyConfigured('BOOKING_OPENS_AT must be an ISO datetime with timezone') from exc
++    first = anchor.timestamp() + list(SHOWS).index(show_id) * STAGGER_SECONDS
++    if now is None:
++        now = transaction_time.get()
++        if now is None: now = time.time()
++    opened = first if now < first else first + int((now - first) // WINDOW_SECONDS) * WINDOW_SECONDS
++    return dict(cycle=str(int(opened)), opens_at=opened, resets_at=opened + WINDOW_SECONDS,
++                is_open=now >= first)
+diff --git a/web/booking_store.py b/web/booking_store.py
+index d4c03ee..b880f5f 100644
+--- a/web/booking_store.py
++++ b/web/booking_store.py
+@@ -3,6 +3,7 @@ import copy
+ import json
+ import logging
+ import sys
++import time
+ from collections.abc import MutableMapping
+ from contextlib import contextmanager
+ from threading import RLock, local
+@@ -100,7 +101,9 @@ class MongoBookingMixin:
+             try:
+                 store._prepare_booking()
+                 with store.transaction() as session:
++                    from .booking_schedule import transaction_time
+                     token = prevention.active.set(session)
++                    clock_token = transaction_time.set(time.time())
+                     self.depth = 1
+                     try:
+                         self._load(session)
+@@ -115,6 +118,7 @@ class MongoBookingMixin:
+                     finally:
+                         self.depth = 0
+                         prevention.active.reset(token)
++                        transaction_time.reset(clock_token)
+             except PyMongoError as exc:
+                 from .services import FlowError
+                 logger.warning('booking_storage_failed errorClass=%s code=%s', type(exc).__name__, getattr(exc, 'code', None))
+@@ -147,11 +151,17 @@ class MongoBookingMixin:
+ 
+     def inventory(self, show_id):
+         from .services import SHOWS, INITIAL_SOLD
++        from .booking_schedule import window
+         key = SHOWS[show_id]['schedule_id']
+-        try: return self.inventories[key]
++        sale = window(show_id)
++        try:
++            inventory = self.inventories[key]
+         except KeyError:
+-            self.inventories[key] = dict(show_id=show_id, sold=sorted(INITIAL_SOLD), remaining=28)
+-            return self.inventories[key]
++            inventory = None
++        if inventory is None or (sale and inventory.get('cycle') != sale['cycle']):
++            self.inventories[key] = dict(show_id=show_id, sold=[] if sale else sorted(INITIAL_SOLD),
++                                        remaining=28, cycle=sale['cycle'] if sale else None)
++        return self.inventories[key]
+ 
+     def sold_for(self, show_id):
+         with self.lock:
+diff --git a/web/poster_catalog.py b/web/poster_catalog.py
+index b0be532..055ade4 100644
+--- a/web/poster_catalog.py
++++ b/web/poster_catalog.py
+@@ -15,7 +15,7 @@ WINTER_SHOWS = {
+         description='첫눈의 선율. 바이올린, 첼로, 피아노로 만나는 클래식 공연입니다.'),
+     'november-last-night': dict(
+         id='november-last-night', title='11월의 마지막 밤', english='NOVEMBER LAST NIGHT',
+-        genre='콘서트', venue='온기 라이브클럽', date='2026.11.30', time='20:00',
++        genre='페스티벌', venue='온기 라이브클럽', date='2026.11.30', time='20:00',
+         poster='03-november-indie.png',
+         tagline='INDIE LIVE',
+         description='11월의 마지막 밤, 온기 라이브클럽에서 열리는 인디 라이브 공연입니다.'),
+diff --git a/web/prevention.py b/web/prevention.py
+index 2ccb78e..fe361f0 100644
+--- a/web/prevention.py
++++ b/web/prevention.py
+@@ -137,7 +137,8 @@ class Policy:
+         return False
+ 
+     def quota(self, quantity):
+-        purchased = self.session.purchased(self.target)
++        cycle = self.attempt.get('cycle') if self.attempt else None
++        purchased = self.session.purchased(self.target, cycle) if cycle else self.session.purchased(self.target)
+         self.event('prevention_evaluated', 'purchase_limit_attempt', observed=purchased + quantity,
+                    purchasedQuantity=purchased, requestedQuantity=quantity)
+         if purchased + quantity > 4:
+@@ -161,13 +162,17 @@ def transaction(method):
+                 user = args[0] if args else kwargs.get('user')
+                 attempt_before = copy.deepcopy(self.attempts.get(user))
+                 sold_before, remaining_before = self.sold.copy(), self.remaining
++                cycles_before = copy.deepcopy(self.cycle_inventories)
+                 try:
+                     with store.transaction() as session:
++                        from .booking_schedule import transaction_time
+                         token = active.set(session)
++                        clock_token = transaction_time.set(time.time())
+                         try:
+                             return method(self, *args, **kwargs)
+                         finally:
+                             active.reset(token)
++                            transaction_time.reset(clock_token)
+                 except Exception as exc:
+                     if not (hasattr(exc, 'code') and hasattr(exc, 'status')):
+                         changed = self.attempts.get(user)
+@@ -178,6 +183,7 @@ def transaction(method):
+                         else:
+                             self.attempts[user] = attempt_before
+                         self.sold, self.remaining = sold_before, remaining_before
++                        self.cycle_inventories = cycles_before
+                     raise
+         except (OSError, PyMongoError) as storage_error:
+             logger.warning('policy_storage_failed errorClass=%s code=%s', type(storage_error).__name__, getattr(storage_error, 'code', None))
+@@ -219,9 +225,15 @@ def login_attempt(username, authenticate):
+ 
+ def booking_policy(repo, user, show_id, attempt=None):
+     from .services import SHOWS
++    from .booking_schedule import window
+     schedule = SHOWS[show_id]['schedule_id']
+     simulated = (bool(attempt.get('scenario')) if attempt else bool(repo.scenarios.get((user, show_id)))) or simulated_account(user)
+     policy = Policy(active.get(), scope(user, show_id, schedule, simulated), attempt)
++    sale = window(show_id)
++    if sale and policy.state.get('booking_cycle') != sale['cycle']:
++        policy.release('purchase_limit_attempt', reason='expired')
++        policy.state['booking_cycle'] = sale['cycle']
++        policy.save()
+     if repo.opens_at(user, show_id) <= policy.now:
+         policy.release('not_open_repeat')
+     policy.check()
+diff --git a/web/prevention_store.py b/web/prevention_store.py
+index bf0e07b..b330589 100644
+--- a/web/prevention_store.py
++++ b/web/prevention_store.py
+@@ -107,8 +107,10 @@ class Session:
+     def enqueue(self, event):
+         self.db.outbox.insert_one({'_id': event['eventId'], 'payload': event, 'created': time.time()}, session=self.session)
+ 
+-    def purchased(self, scope):
+-        return sum(row['quantity'] - row['released'] for row in self.db.purchases.find({'scope': scope}, session=self.session))
++    def purchased(self, scope, cycle=None):
++        query = {'scope': scope}
++        if cycle is not None: query['payload.cycle'] = cycle
++        return sum(row['quantity'] - row['released'] for row in self.db.purchases.find(query, session=self.session))
+ 
+     def replay(self, attempt):
+         row = self.db.purchases.find_one({'_id': attempt}, session=self.session)
+@@ -118,7 +120,7 @@ class Session:
+         existing = self.replay(attempt)
+         if existing:
+             return existing
+-        if self.purchased(scope) + booking['quantity'] > 4:
++        if self.purchased(scope, booking.get('cycle')) + booking['quantity'] > 4:
+             raise ValueError('Purchase must be checked inside the same transaction')
+         self.db.purchases.insert_one(dict(_id=attempt, scope=scope, booking=booking['id'],
+             quantity=booking['quantity'], released=0, payload=booking), session=self.session)
+diff --git a/web/services.py b/web/services.py
+index 966ad4f..a2883ef 100644
+--- a/web/services.py
++++ b/web/services.py
+@@ -14,6 +14,7 @@ from django.utils.crypto import salted_hmac
+ from .events import emit
+ from .poster_catalog import WINTER_SHOWS
+ from . import prevention
++from .booking_schedule import window
+ 
+ SHOWS = {
+     'blue-hour': dict(id='blue-hour', title='온기', english='WARM FREQUENCIES',
+@@ -31,15 +32,15 @@ SHOWS = {
+         kind='reserved', kind_label='지정석', poster='november.png', tagline='11월을 채우는 인디 라이브 사운드.',
+         description='입동의 소리 — INDIE LIVE / NOVEMBER. 올림픽공원 올림픽홀에서 열리는 인디 라이브 공연입니다.')
+     , 'city-night': dict(id='city-night', title='온기', english='WARM FREQUENCIES',
+-        genre='콘서트', venue='세빛섬 컨벤션홀', date='2026.11.28', time='20:00', price=48000,
++        genre='페스티벌', venue='세빛섬 컨벤션홀', date='2026.11.28', time='20:00', price=48000,
+         kind='reserved', kind_label='지정석', poster='warm.png', tagline='11월의 차가운 공기를 감싸는 따뜻한 라이브.',
+         description='WARM FREQUENCIES — 온기. 세빛섬 컨벤션홀에서 만나는 11월 라이브 세션입니다.')
+     , 'starlight': dict(id='starlight', title='겨울의 문턱', english='NOVEMBER LIVE',
+-        genre='콘서트', venue='서울숲 야외무대', date='2026.11.29', time='18:30', price=42000,
++        genre='뮤지컬', venue='서울숲 야외무대', date='2026.11.29', time='18:30', price=42000,
+         kind='general', kind_label='자유석', poster='winter.png', tagline='가을과 겨울 사이, 음악으로 만나는 11월.',
+         description='겨울의 문턱 — NOVEMBER LIVE. 서울숲 야외무대에서 만나는 11월 라이브 공연입니다.')
+     , 'summer-rhythm': dict(id='summer-rhythm', title='입동의 소리', english='INDIE LIVE / NOVEMBER',
+-        genre='콘서트', venue='잠실실내체육관', date='2026.11.30', time='19:30', price=58000,
++        genre='연극', venue='잠실실내체육관', date='2026.11.30', time='19:30', price=58000,
+         kind='reserved', kind_label='지정석', poster='november.png', tagline='11월을 채우는 인디 라이브 사운드.',
+         description='입동의 소리 — INDIE LIVE / NOVEMBER. 잠실실내체육관에서 열리는 인디 라이브 공연입니다.')
+ }
+@@ -79,6 +80,7 @@ class MockRepository:
+         self.admission_count = 0
+         self.opens = {}
+         self.scenarios = {}
++        self.cycle_inventories = {}
+ 
+     def active_users(self):
+         return list(self.attempts)
+@@ -87,31 +89,59 @@ class MockRepository:
+         return self.attempts.values()
+ 
+     def sold_for(self, show_id):
++        if window(show_id):
++            return self.cycle_inventory(show_id)['sold']
+         return self.sold
+ 
+     def remaining_for(self, show_id):
++        if window(show_id):
++            return self.cycle_inventory(show_id)['remaining']
+         return self.remaining
+ 
++    def cycle_inventory(self, show_id):
++        sale = window(show_id)
++        inventory = self.cycle_inventories.get(show_id)
++        if inventory is None or inventory['cycle'] != sale['cycle']:
++            inventory = dict(cycle=sale['cycle'], sold=set(), remaining=28)
++            self.cycle_inventories[show_id] = inventory
++        return inventory
++
+     def sell(self, show_id, seats, quantity):
++        if window(show_id):
++            inventory = self.cycle_inventory(show_id)
++            if SHOWS[show_id]['kind'] == 'reserved': inventory['sold'].update(seats)
++            else: inventory['remaining'] -= quantity
++            return
+         if SHOWS[show_id]['kind'] == 'reserved': self.sold.update(seats)
+         else: self.remaining -= quantity
+ 
+     def set_remaining(self, show_id, quantity):
++        if window(show_id):
++            self.cycle_inventory(show_id)['remaining'] = quantity
++            return
+         self.remaining = quantity
+ 
+     def current(self, user, required=True):
+         a = self.attempts.get(user)
++        sale = window(a['show_id']) if a else None
++        if a and sale and a['stage'] not in ('complete', 'expired', 'cancelled') and a.get('cycle') != sale['cycle']:
++            a['stage'], a['captcha'] = 'expired', ''
++            a['reset_expired'] = True
+         if a and a['stage'] not in ('complete', 'expired', 'cancelled'):
+             if time.time() - a['heartbeat'] > settings.ATTEMPT_TIMEOUT_SECONDS:
+                 a['stage'], a['captcha'] = 'expired', ''
+                 emit(user, 'connection_timeout', a, result='failure', errorCode='EXPIRED', details={'reason':'heartbeat_expired','elapsedMs':round((time.time()-a['heartbeat'])*1000,2)})
+         if required and (not a or a['stage'] in ('expired', 'cancelled')):
+             show_id = a['show_id'] if a else 'blue-hour'
++            if a and a.get('reset_expired'):
++                raise FlowError('새 예매가 시작되어 좌석이 초기화되었어요. 다시 입장해 주세요.',
++                                'EXPIRED', 409, '/detail/' + show_id + '/')
+             raise FlowError('입장 권한이 만료되었어요. 대기열에 다시 입장해 주세요.', 'EXPIRED', 409, '/detail/' + show_id + '/')
+         return a
+ 
+     def opens_at(self, user, show_id):
+-        return self.opens.get((user, show_id), 0)
++        sale = window(show_id)
++        return max(self.opens.get((user, show_id), 0), sale['opens_at'] if sale else 0)
+ 
+     def advance_queue(self):
+         """Global FIFO admission: at most one batch per interval, no saved slots."""
+@@ -171,6 +201,8 @@ class MockRepository:
+             a = dict(id=str(uuid4()), show_id=show_id, page_id=page_id, stage='queue',
+                      entered=time.time(), heartbeat=time.time(), rank=self.queue_counter,
+                      wrong=0, captcha='', sequence=0, booking_id=None, scenario=self.scenarios.get((user,show_id)))
++            sale = window(show_id)
++            if sale: a['cycle'] = sale['cycle']
+             a['is_simulation'] = prevention.simulated_account(user)
+             self.attempts[user] = a
+             policy.attempt = a
+@@ -328,6 +360,7 @@ class MockRepository:
+                          created_at=datetime.now(timezone.utc).isoformat(),
+                          page_id=page_id, schedule_id=show['schedule_id'], is_simulation=policy.simulation,
+                          booking_attempt_id=a['id'], scenario=a.get('scenario'))
++                if a.get('cycle'): b['cycle'] = a['cycle']
+                 policy.session.purchase(policy.target, a['id'], b)
+                 policy.session.put('entry:' + policy.target, {'attempt': a['id'], 'status': 'complete'})
+                 self.sell(show['id'], seats, quantity)
+diff --git a/web/test_booking_schedule.py b/web/test_booking_schedule.py
+new file mode 100644
+index 0000000..7408f06
+--- /dev/null
++++ b/web/test_booking_schedule.py
+@@ -0,0 +1,122 @@
++"""Hourly boundary, cross-worker inventory, quota and historical replay regressions."""
++from concurrent.futures import ThreadPoolExecutor
++from datetime import datetime
++from unittest.mock import patch
++
++from django.test import Client, SimpleTestCase, override_settings
++
++from .booking_schedule import window
++from .services import SHOWS, MongoRepository, FlowError
++
++ANCHOR = '2026-11-25T14:00:00+09:00'
++START = datetime.fromisoformat(ANCHOR).timestamp()
++FIRST, SECOND = list(SHOWS)[:2]
++
++
++@override_settings(BOOKING_OPENS_AT=ANCHOR, EVENT_PUBLISHER='mock', CAPTURE_ENABLED=False,
++                   QA_CAPTCHA_FIXED_ANSWER='QA123')
++class BookingScheduleTests(SimpleTestCase):
++    def ready(self, user, show=FIRST):
++        repo = MongoRepository()
++        attempt = repo.start(user, show, 'page-' + user)
++        answer = repo.challenge(user, attempt['page_id'], attempt['id'])
++        repo.verify(user, attempt['page_id'], attempt['id'], answer)
++        return repo, attempt
++
++    def confirm(self, repo, attempt, user, seats=None, quantity=1):
++        return repo.confirm(user, attempt['page_id'], attempt['id'], 1, seats or ['A1'], quantity)
++
++    def test_exact_open_reset_and_five_minute_stagger(self):
++        self.assertFalse(window(FIRST, START - .001)['is_open'])
++        self.assertTrue(window(FIRST, START)['is_open'])
++        self.assertFalse(window(SECOND, START + 299.999)['is_open'])
++        self.assertTrue(window(SECOND, START + 300)['is_open'])
++        self.assertEqual(window(FIRST, START + 3599.999)['opens_at'], START)
++        self.assertEqual(window(FIRST, START + 3600)['opens_at'], START + 3600)
++        self.assertEqual(window(SECOND, START + 3600)['opens_at'], START + 300)
++        self.assertEqual(window(SECOND, START + 3900)['opens_at'], START + 3900)
++
++    def test_server_rejects_early_start_even_when_called_directly(self):
++        with patch('time.time', return_value=START + 299):
++            with self.assertRaises(FlowError) as error:
++                MongoRepository().start('early', SECOND, 'page')
++            self.assertEqual(error.exception.code, 'NOT_OPEN')
++        with patch('time.time', return_value=START + 300):
++            self.assertEqual(MongoRepository().start('early', SECOND, 'page')['show_id'], SECOND)
++
++    def test_inventory_resets_once_across_workers_and_old_attempt_expires(self):
++        with patch('time.time', return_value=START + 3500):
++            repo, attempt = self.ready('waiting')
++            other, other_attempt = self.ready('buyer')
++            booking = self.confirm(other, other_attempt, 'buyer')
++            self.assertIn('A1', repo.sold_for(FIRST))
++        with patch('time.time', return_value=START + 3600):
++            self.assertEqual(MongoRepository().sold_for(FIRST), set())
++            with self.assertRaises(FlowError) as error:
++                self.confirm(repo, attempt, 'waiting')
++            self.assertEqual(error.exception.code, 'EXPIRED')
++            new_repo, new = self.ready('new-buyer')
++            self.confirm(new_repo, new, 'new-buyer')
++            self.assertEqual(MongoRepository().sold_for(FIRST), {'A1'})
++            self.assertEqual([b['id'] for b in repo.history('buyer')], [booking['id']])
++            # A retry of an old committed purchase returns its original booking,
++            # without reserving seats or consuming this cycle's quota again.
++            self.assertEqual(self.confirm(other, other_attempt, 'buyer')['id'], booking['id'])
++            self.assertEqual(MongoRepository().sold_for(FIRST), {'A1'})
++
++    def test_each_show_resets_at_its_own_opening(self):
++        with patch('time.time', return_value=START + 3500):
++            repo, attempt = self.ready('second-buyer', SECOND)
++            self.confirm(repo, attempt, 'second-buyer')
++        with patch('time.time', return_value=START + 3600):
++            self.assertEqual(MongoRepository().sold_for(SECOND), {'A1'})
++        with patch('time.time', return_value=START + 3900):
++            self.assertEqual(MongoRepository().sold_for(SECOND), set())
++
++    def test_quota_is_available_again_in_next_cycle(self):
++        with patch('time.time', return_value=START + 100):
++            repo, attempt = self.ready('repeat-buyer')
++            old = self.confirm(repo, attempt, 'repeat-buyer', ['A1', 'A2', 'A3', 'A4'])
++        with patch('time.time', return_value=START + 3700):
++            repo, attempt = self.ready('repeat-buyer')
++            new = self.confirm(repo, attempt, 'repeat-buyer', ['A1', 'A2', 'A3', 'A4'])
++            self.assertNotEqual(old['cycle'], new['cycle'])
++            self.assertEqual(len(repo.history('repeat-buyer')), 2)
++
++    def test_general_stock_reset_and_empty_hours_do_not_extend_window(self):
++        show = next(key for key, show in SHOWS.items() if show['kind'] == 'general')
++        opening = window(show, START)['opens_at']
++        with patch('time.time', return_value=opening + 100):
++            repo, attempt = self.ready('general', show)
++            self.confirm(repo, attempt, 'general', quantity=4)
++            self.assertEqual(repo.remaining_for(show), 24)
++        with patch('time.time', return_value=opening + 3 * 3600 + 1):
++            self.assertEqual(MongoRepository().remaining_for(show), 28)
++            self.assertEqual(window(show)['resets_at'], opening + 4 * 3600)
++
++    def test_two_workers_cannot_sell_same_seat_after_reset(self):
++        with patch('time.time', return_value=START + 3601):
++            one, a = self.ready('one')
++            two, b = self.ready('two')
++            def buy(args):
++                try:
++                    return self.confirm(*args)['id']
++                except FlowError as error:
++                    return error.code
++            with ThreadPoolExecutor(max_workers=2) as pool:
++                results = list(pool.map(buy, [(one, a, 'one'), (two, b, 'two')]))
++            self.assertEqual(results.count('SEAT_SOLD'), 1)
++            self.assertEqual(MongoRepository().sold_for(FIRST), {'A1'})
++
++    def test_availability_reports_server_clock_and_latest_inventory(self):
++        with patch('time.time', return_value=START + 1):
++            repo, attempt = self.ready('visible')
++            self.confirm(repo, attempt, 'visible')
++            response = Client().get('/api/shows/' + FIRST + '/availability/')
++            self.assertEqual(response.status_code, 200)
++            self.assertEqual(response.json()['sold'], ['A1'])
++            self.assertEqual(response.json()['resets_at'], int((START + 3600) * 1000))
++            self.assertEqual(response.json()['server_time'], int((START + 1) * 1000))
++            self.assertIn('no-store', response.headers['Cache-Control'])
++        with patch('time.time', return_value=START + 3600):
++            self.assertEqual(Client().get('/api/shows/' + FIRST + '/availability/').json()['sold'], [])
+diff --git a/web/test_poster_catalog.py b/web/test_poster_catalog.py
+index 0ee9d1a..8b8b56a 100644
+--- a/web/test_poster_catalog.py
++++ b/web/test_poster_catalog.py
+@@ -36,6 +36,13 @@ class PosterCatalogTests(SimpleTestCase):
+         for genre, show_id in (('클래식', 'first-snow-classics'), ('무용', 'winter-waltz')):
+             response = self.client.get('/', {'genre': genre})
+             self.assertEqual([s['id'] for s in response.context['shows']], [show_id])
++        for genre, show_ids in (
++            ('페스티벌', {'city-night', 'november-last-night'}),
++            ('뮤지컬', {'starlight'}),
++            ('연극', {'summer-rhythm'}),
++        ):
++            response = self.client.get('/', {'genre': genre})
++            self.assertEqual({s['id'] for s in response.context['shows']}, show_ids)
+         response = self.client.get('/', {'q': '노을 뮤직홀'})
+         self.assertEqual([s['id'] for s in response.context['shows']], ['warm-soul'])
+ 
+@@ -62,7 +69,8 @@ class PosterCatalogTests(SimpleTestCase):
+             with self.subTest(show=show['id']):
+                 self.assertEqual((show['title'], show['english']), poster_titles[show['poster']])
+                 self.assertTrue(show['date'].startswith('2026.11.'))
+-                self.assertEqual(show['genre'], '콘서트')
++                expected_genres = {'city-night': '페스티벌', 'starlight': '뮤지컬', 'summer-rhythm': '연극'}
++                self.assertEqual(show['genre'], expected_genres.get(show['id'], '콘서트'))
+                 response = self.client.get('/detail/' + show['id'] + '/')
+                 self.assertContains(response, show['title'])
+                 self.assertContains(response, show['english'])
+diff --git a/web/views.py b/web/views.py
+index 6d67f4e..d8d59dc 100644
+--- a/web/views.py
++++ b/web/views.py
+@@ -17,6 +17,7 @@ from django.views.decorators.http import require_POST, require_GET
+ from django.views.decorators.cache import never_cache
+ from PIL import Image, ImageDraw, ImageFont
+ from .services import repo, SHOWS, FlowError
++from .booking_schedule import window
+ from .events import emit, publisher, CLIENT_EVENTS, build_event, event_request_context
+ from .event_schema import EventValidationError, timestamp, validate_event, validate_details
+ from .telemetry import TELEMETRY_EVENTS, sanitize
+@@ -48,6 +49,19 @@ def snapshot(a):
+                 wrong=a['wrong'], sequence=a['sequence'], sold=sorted(repo.sold_for(a['show_id'])), remaining=repo.remaining_for(a['show_id']))
+ 
+ 
++@require_GET
++@never_cache
++def availability(request, identifier):
++    if identifier not in SHOWS:
++        raise Http404
++    with repo.lock:
++        sale = window(identifier)
++        return JsonResponse(dict(server_time=int(time.time() * 1000),
++            opens_at=int(repo.opens_at(request.session.get('user'), identifier) * 1000),
++            resets_at=int(sale['resets_at'] * 1000) if sale else None,
++            sold=sorted(repo.sold_for(identifier)), remaining=repo.remaining_for(identifier)))
++
++
+ @never_cache
+ @ensure_csrf_cookie
+ def page(request, screen, identifier=None):
+@@ -72,7 +86,9 @@ def page(request, screen, identifier=None):
+             elif screen == 'detail':
+                 if identifier not in SHOWS:
+                     raise Http404
+-                context.update(show=SHOWS[identifier], opens_at=int(repo.opens_at(user, identifier)*1000))
++                sale = window(identifier)
++                context.update(show=SHOWS[identifier], opens_at=int(repo.opens_at(user, identifier)*1000),
++                               resets_at=int(sale['resets_at']*1000) if sale else '', server_time=int(time.time()*1000))
+             elif screen in ('queue', 'captcha', 'select'):
+                 a = repo.current(user)
+                 repo.advance_queue()

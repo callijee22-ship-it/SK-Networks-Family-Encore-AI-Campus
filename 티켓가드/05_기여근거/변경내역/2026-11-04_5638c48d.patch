@@ -1,0 +1,97 @@
+commit 5638c48d23e5c00c79fdf54a50c24d1fa40650d3
+Author:     류지예 <callijee22@gmail.com>
+AuthorDate: Wed Nov 4 12:08:58 2026 +0900
+Commit:     류지예 <callijee22@gmail.com>
+CommitDate: Wed Nov 4 12:08:58 2026 +0900
+
+    Add signup page shell
+
+diff --git a/static/app.css b/static/app.css
+index 82f7c80..371bde2 100644
+--- a/static/app.css
++++ b/static/app.css
+@@ -18,6 +18,7 @@
+ .login-links a{padding:0 14px}
+ .login-links a+a{border-left:1px solid #d8e0eb}
+ .login-links a:hover{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
++.signup-note{margin:18px 0 0;color:#748097;font-size:11px;line-height:1.7}
+ 
+ 
+ /* Typography: Pretendard first, with the existing Korean fallback preserved. */
+diff --git a/templates/page.html b/templates/page.html
+index b3bc64b..dbcd418 100644
+--- a/templates/page.html
++++ b/templates/page.html
+@@ -51,7 +51,7 @@
+         <nav class="login-links" aria-label="계정 지원 메뉴">
+           <a href="#">아이디 찾기</a>
+           <a href="#">비밀번호 찾기</a>
+-          <a href="#">회원가입</a>
++          <a href="/signup/">회원가입</a>
+         </nav>
+       </form>
+       <div class="demo-note">
+@@ -62,6 +62,32 @@
+       </div>
+     </div>
+   </section>
++{% elif screen == "signup" %}
++  <section class="login-layout signup-layout">
++    <div class="login-visual">
++      <div class="eyebrow light">TICKET GUARD</div>
++      <h1>새로운 무대를<br />만나보세요<span class="accent-line"></span></h1>
++      <p>간단한 정보만 입력하고<br />티켓가드를 시작해요.</p>
++      <div class="visual-foot">CONCERT · LIVE · FESTIVAL</div>
++    </div>
++    <div class="login-form-wrap">
++      <span class="eyebrow">CREATE ACCOUNT</span>
++      <h2>회원가입</h2>
++      <p class="muted">아이디와 비밀번호를 입력해 주세요.</p>
++      <form id="signup-form">
++        <label for="signup-username">아이디</label>
++        <input id="signup-username" name="username" autocomplete="username" placeholder="아이디를 입력해 주세요" maxlength="100" required />
++        <label for="signup-password">비밀번호</label>
++        <div class="password-wrap">
++          <input id="signup-password" type="password" name="password" autocomplete="new-password" placeholder="비밀번호를 입력해 주세요" maxlength="200" required />
++          <button type="button" id="toggle-signup-password" aria-label="비밀번호 표시" aria-pressed="false">보기</button>
++        </div>
++        <p class="signup-note">가입 기능은 서버 계정 저장 단계에서 연결됩니다.</p>
++        <button class="button full" type="submit">회원가입 <span aria-hidden="true">→</span></button>
++        <nav class="login-links" aria-label="계정 메뉴"><a href="/login/">로그인으로 돌아가기</a></nav>
++      </form>
++    </div>
++  </section>
+ {% elif screen == "shows" %}
+   <div class="shows-search-row">
+     <form class="search-form" method="get">
+@@ -78,7 +104,7 @@
+     </form>
+     <nav class="shows-account-links" aria-label="계정 메뉴">
+       <a href="/login/">로그인</a>
+-      <a href="#">회원가입</a>
++      <a href="/signup/">회원가입</a>
+     </nav>
+   </div>
+   <div class="featured-layout"><section class="hero" id="featured-hero" style="--hero-image:url('/static/images/hero.png')"><div class="hero-blur" aria-hidden="true"></div><div class="hero-art" aria-hidden="true"></div>
+diff --git a/web/views.py b/web/views.py
+index d6561a5..9efa2a5 100644
+--- a/web/views.py
++++ b/web/views.py
+@@ -40,14 +40,14 @@ def snapshot(a):
+ @never_cache
+ @ensure_csrf_cookie
+ def page(request, screen, identifier=None):
+-    if screen not in {'login', 'shows', 'detail', 'queue', 'captcha', 'select', 'complete', 'history'}:
++    if screen not in {'login', 'signup', 'shows', 'detail', 'queue', 'captcha', 'select', 'complete', 'history'}:
+         raise Http404
+     user = request.session.get('user')
+     # The show listing is the public landing page.  Guests can browse it;
+     # starting a booking and all subsequent steps still require a login.
+-    if not user and screen not in {'login', 'shows'}:
++    if not user and screen not in {'login', 'signup', 'shows'}:
+         return redirect('/login/')
+-    if user and screen == 'login':
++    if user and screen in {'login', 'signup'}:
+         return redirect(ADMIN_HOME_URL if request.session.get('role') == 'admin' else '/')
+     context = dict(screen=screen, user=user, scenarios=settings.SHOW_SCENARIOS,
+                    demo_user=settings.DEMO_USERNAME, genres=['전체', '콘서트', '뮤지컬', '연극', '페스티벌'])

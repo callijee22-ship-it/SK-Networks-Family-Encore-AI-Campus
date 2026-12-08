@@ -1,0 +1,502 @@
+commit a387a0a42a95b5218034199c36eb0fc0e401cb85
+Author:     류지예 <callijee22@gmail.com>
+AuthorDate: Tue Nov 24 17:31:35 2026 +0900
+Commit:     류지예 <callijee22@gmail.com>
+CommitDate: Tue Nov 24 17:31:35 2026 +0900
+
+    [류지예] 회원가입 이벤트 생성
+
+diff --git a/admin_dashboard/src/ticket_guard_admin/templates/monitor_preview.html b/admin_dashboard/src/ticket_guard_admin/templates/monitor_preview.html
+index a15960c..f2bcc6b 100644
+--- a/admin_dashboard/src/ticket_guard_admin/templates/monitor_preview.html
++++ b/admin_dashboard/src/ticket_guard_admin/templates/monitor_preview.html
+@@ -7,7 +7,6 @@
+ <head>
+   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+   <title>DB 대시보드 시안 · 사용자 흐름 | 티켓가드</title>
+-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+   <link rel="stylesheet" href="{{ base_path }}/admin-static/theme_tokens.css">
+   <link rel="stylesheet" href="{{ base_path }}/admin-static/dashboard.css">
+   <link rel="stylesheet" href="{{ base_path }}/admin-static/shell.css">
+diff --git a/admin_dashboard/tests/test_published_flow.py b/admin_dashboard/tests/test_published_flow.py
+index 80bc0dd..e1b788d 100644
+--- a/admin_dashboard/tests/test_published_flow.py
++++ b/admin_dashboard/tests/test_published_flow.py
+@@ -125,16 +125,33 @@ def test_scope_contract_and_exact_combination(monkeypatch):
+ 
+ 
+ def test_actual_page_uses_db_data_never_sample(admin_settings,monkeypatch):
++    from ticket_guard_admin.network_status.reader import NetworkReadError
++    from ticket_guard_admin.anomaly.reader import AnomalyReadError
++    from ticket_guard_admin.early_monitor.reader import ObservationReadError
++
+     reader,client=configured_reader(monkeypatch)
+     admin_settings.mongo_uri=reader.uri
+     def reject(): pytest.fail('실제 화면에서 샘플 데이터 호출')
+     monkeypatch.setattr('ticket_guard_admin.pages.build_monitoring_preview',reject)
++    # 이 검사는 흐름 게시물만 제공한다. 다른 조회의 실패를 실제 DB 접속 없이 고정한다.
++    for name,error in (
++        ('read_network', NetworkReadError('network publication unavailable')),
++        ('read_anomaly', AnomalyReadError('anomaly publication unavailable')),
++        ('read_early', ObservationReadError('early publication unavailable')),
++    ):
++        def unavailable(*args, _error=error, **kwargs):
++            raise _error
++        monkeypatch.setattr('ticket_guard_admin.user_flow.pages.' + name, unavailable)
+     response=TestClient(create_admin_dashboard_app(admin_settings),headers={'X-Admin-User':'manager'}).get('/')
+     assert response.status_code==200 and response.headers['cache-control']=='no-store'
+     assert 'monitor-live-data' in response.text and 'monitor-preview-data' not in response.text
+     assert '샘플 데이터' not in response.text and '50.0' in response.text
+     assert '5.5초' in response.text and '브라우저 세션' in response.text
+-    assert '지표 미연결' in response.text and '구성 검토 중' in response.text
++    assert response.context['network_error'] is True
++    assert response.context['anomaly']['error'] == 'anomaly publication unavailable'
++    assert response.context['anomaly']['attempts'] is None
++    assert '지표 조회 실패' in response.text
++    assert 'early publication unavailable' in response.text
+     assert 'href="/admin/db"' in response.text
+ 
+ 
+diff --git a/docs/mongodb-state.md b/docs/mongodb-state.md
+new file mode 100644
+index 0000000..5095928
+--- /dev/null
++++ b/docs/mongodb-state.md
+@@ -0,0 +1,77 @@
++# MongoDB 상태 저장 설정
++
++웹 로그인 세션·예매 상태·정책 기록과 파이프라인의 복구 상태는
++`compose.state.yml`의 `mongo-state`에 저장한다. QA DB와 원본·집계 DB는
++기존 인스턴스와 연결을 유지한다.
++
++## 로컬 환경변수
++
++기존 루트 `.env`를 유지하고 아래 항목을 추가한다. 비밀번호는 계정마다
++서로 다른 값으로 정하고, 연결 URI의 사용자명·비밀번호는 URL 인코딩한다.
++아래 `CHANGE_ME`는 실행 전에 실제 값으로 교체한다.
++
++```dotenv
++STATE_MONGO_ROOT_USERNAME=state_admin
++STATE_MONGO_ROOT_PASSWORD=CHANGE_ME_ROOT
++WEB_STATE_MONGO_USERNAME=web_state
++WEB_STATE_MONGO_PASSWORD=CHANGE_ME_WEB
++PIPELINE_STATE_MONGO_USERNAME=pipeline_state
++PIPELINE_STATE_MONGO_PASSWORD=CHANGE_ME_PIPELINE
++WEB_STATE_MONGO_URI=mongodb://<REDACTED_USER>:<REDACTED_PASSWORD>@mongo-state:27017/ticketguard_web_state?authSource=ticketguard_web_state&replicaSet=state-rs
++PIPELINE_STATE_MONGO_URI=mongodb://<REDACTED_USER>:<REDACTED_PASSWORD>@mongo-state:27017/ticketguard_pipeline_state?authSource=ticketguard_pipeline_state&replicaSet=state-rs
++```
++
++`.env`는 Git에 포함하지 않는다. 기존 볼륨이 있는 환경에서는 해당 DB의
++현재 계정을 사용한다. 초기화 스크립트는 기존 계정의 비밀번호를 변경하지 않는다.
++
++## 웹·대시보드 실행
++
++저장소 루트에서 기존 게이트웨이·QA 구성에 `compose.state.yml`을 추가한다.
++관리자 대시보드가 사용하는 기존 시스템 MongoDB 네트워크도 실행되어 있어야 한다.
++
++```powershell
++docker compose --env-file .env -f compose.yml -f compose.state.yml -f compose.gateway.yml -f qa/compose.qa-db.yml config --quiet
++docker compose --env-file .env -f compose.yml -f compose.state.yml -f compose.gateway.yml -f qa/compose.qa-db.yml up -d --build --wait
++docker compose --env-file .env -f compose.yml -f compose.state.yml -f compose.gateway.yml -f qa/compose.qa-db.yml ps -a
++```
++
++`state-init`가 복제 세트의 primary 선출을 기다리고 DB별 계정을 준비한 뒤 웹이
++시작된다. 초기화 컨테이너의 `Exited (0)`은 정상 완료 상태다.
++웹 상태 DB는 내부 `state-backend` 네트워크만 사용하며 호스트 포트를 추가하지 않는다.
++
++로그인 세션 저장 방식이 바뀐 직후에는 기존 쿠키 대신 다시 로그인한다.
++이 구성은 기존 메모리·SQLite 상태를 자동으로 복사하지 않는다.
++기존 MongoDB·QA 볼륨을 삭제하거나 초기화할 필요는 없다.
++
++## 확인
++
++`/health/`뿐 아니라 일반 사용자 로그인·공연 상세·예매 진입과 관리자 로그인 후
++`/qa/`, `/admin/` 화면도 확인한다. `WEB_STATE_MONGO_URI` 누락은 Compose
++구성 검사에서 실패하며, 연결·권한 오류는 상태 저장소 로그와 함께 점검한다.
++
++테스트는 운영 상태 DB와 분리한다. 웹 테스트에는 `compose.state-test.yml`의
++임시 MongoDB 복제 세트와 `TEST_MONGO_URI`를 사용하며, 상태 저장 테스트는
++임시 DB를 생성·삭제한다. 웹·QA·운영 DB 주소를 테스트 주소로 사용하지 않는다.
++
++## 회원가입 계정과 이벤트
++
++`/signup/`은 `POST /api/action/`의 `action=signup`으로 계정을 생성한다.
++웹 상태 DB의 `accounts` 컬렉션에 소문자 아이디, Django 비밀번호 해시,
++생성 시각, 일반 사용자 역할을 저장한다. 아이디는 3~32자의 영문·숫자·밑줄·하이픈이며
++영문·숫자로 시작한다. 비밀번호는 8~128자다. 개발용·관리자·QA 계정 이름은 예약된다.
++
++`signup_requested`, `signup_success`, `signup_fail` 이벤트는 같은 DB의
++`account_events`에 기록한다. 계정과 성공 이벤트는 같은 MongoDB 트랜잭션에서
++저장되며, Kafka 전송은 기존 `outbox`로 이어진다. 이벤트에는 비밀번호·해시를 넣지 않는다.
++가입 뒤 자동 로그인하지 않고 로그인 화면으로 이동한다.
++
++기존 `raw-routing-v1`은 변경하지 않는다. 원본 적재기가 실행 중이면 새로운
++`signup_*` 종류는 기존 계약의 `unclassified_events`로 보존되며, `auth_events`의
++분류 변경은 원본 적재기의 버전 전환 작업으로 별도 진행한다. 계정과 가입 감사 기록은
++원본 적재기 실행 여부와 관계없이 웹 상태 MongoDB에 남는다.
++
++Kafka 장애 후 대기 이벤트는 기존 명령으로 재전송할 수 있다.
++
++```powershell
++docker compose --env-file .env -f compose.yml -f compose.state.yml -f compose.gateway.yml -f qa/compose.qa-db.yml exec -T web python manage.py drain_prevention_outbox
++```
+diff --git a/static/app.css b/static/app.css
+index dc38432..ddb98d0 100644
+--- a/static/app.css
++++ b/static/app.css
+@@ -139,3 +139,21 @@ body[data-screen="shows"] .board-list li{padding:12px 0;overflow-wrap:anywhere}
+ body[data-screen="shows"] .board-list li+li{border-top:1px solid var(--line,#e5e7eb)}
+ body[data-screen="shows"] .board-empty{margin:0;padding:32px 0;text-align:center;color:var(--muted,#69809d)}
+ @media(max-width:600px){body[data-screen="shows"] .notice-grid{grid-template-columns:1fr}}
++
++/* Compact poster cards: five performances per row on desktop. */
++.concert-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}
++.concert-grid .concert-card{display:flex;flex-direction:column;min-width:0;border-radius:18px}
++.concert-grid .poster-link{display:block;min-height:0;aspect-ratio:2/3;flex-shrink:0}
++.concert-grid .poster-link .poster{display:block;width:100%;height:100%;object-fit:cover}
++.concert-grid .poster-cta{padding:24px 12px 10px;font-size:10px}
++.concert-grid .concert-info{flex:1;min-width:0;padding:16px 14px}
++.concert-grid .concert-labels{gap:5px}
++.concert-grid .concert-info h3{font-size:17px;line-height:1.45;margin:10px 0;overflow-wrap:anywhere}
++.concert-grid .concert-info p{font-size:11px;overflow-wrap:anywhere}
++.concert-grid .card-bottom{gap:6px;padding-top:16px}
++.concert-grid .card-bottom strong{font-size:18px;white-space:nowrap}
++.concert-grid .round-arrow{width:30px;height:30px;font-size:18px;flex-shrink:0}
++@media(max-width:1199px){.concert-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}}
++@media(max-width:1000px){.concert-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
++@media(max-width:760px){.concert-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.concert-grid .concert-info{padding:14px 12px}.concert-grid .concert-info h3{font-size:16px}}
++@media(max-width:360px){.concert-grid{grid-template-columns:minmax(0,1fr)}}
+diff --git a/static/app.js b/static/app.js
+index a533f50..d025368 100644
+--- a/static/app.js
++++ b/static/app.js
+@@ -137,11 +137,19 @@
+       e.currentTarget.setAttribute('aria-pressed', String(visible));
+     });
+   });
+-  // No account storage yet: never let the browser submit the form natively.
+-  $('#signup-form')?.addEventListener('submit', e => {
++  $('#signup-form')?.addEventListener('submit', async e => {
+     e.preventDefault();
+-    $('#signup-password').value = '';
+-    fieldError('#signup-error', '회원가입은 아직 준비 중이에요. 개발용 계정으로 로그인해 주세요.');
++    const button = e.currentTarget.querySelector('[type=submit]');
++    button.disabled = true;
++    $('#signup-error').hidden = true;
++    try {
++      const result = await api('signup', {username: $('#signup-username').value.trim(), password: $('#signup-password').value});
++      $('#signup-password').value = '';
++      go(result.redirect);
++    } catch (error) {
++      $('#signup-password').value = '';
++      fieldError('#signup-error', error.error);
++    } finally { button.disabled = false; }
+   });
+   $('#login-form')?.addEventListener('submit', async e => {
+     e.preventDefault();
+diff --git a/templates/page.html b/templates/page.html
+index a17a00d..33b8f62 100644
+--- a/templates/page.html
++++ b/templates/page.html
+@@ -29,6 +29,7 @@
+         환영해요
+       </h2>
+       <p class="muted">로그인하고 다음 무대를 만나보세요.</p>
++      {% if request.GET.registered == "1" %}<p class="demo-note" role="status">회원가입이 완료됐어요. 가입한 아이디로 로그인해 주세요.</p>{% endif %}
+       <form id="login-form" method="post" action="/login/">{% csrf_token %}
+         <label for="username">아이디</label><input id="username"
+                                                 name="username"
+@@ -86,15 +87,15 @@
+       <h2>회원가입</h2>
+       <p class="muted">아이디와 비밀번호를 입력해 주세요.</p>
+       <form id="signup-form" method="post" action="/signup/">{% csrf_token %}
+-        <label for="signup-username">아이디</label>
+-        <input id="signup-username" name="username" autocomplete="username" placeholder="아이디를 입력해 주세요" maxlength="100" required />
++        <label for="signup-username">아이디 · 영문·숫자·밑줄·하이픈 3~32자</label>
++        <input id="signup-username" name="username" autocomplete="username" placeholder="아이디를 입력해 주세요" minlength="3" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9_-]{2,31}" required />
+         <label for="signup-password">비밀번호</label>
+         <div class="password-wrap">
+-          <input id="signup-password" type="password" name="password" autocomplete="new-password" placeholder="비밀번호를 입력해 주세요" maxlength="200" required />
++          <input id="signup-password" type="password" name="password" autocomplete="new-password" placeholder="8자 이상 입력해 주세요" minlength="8" maxlength="128" required />
+           <button type="button" id="toggle-signup-password" aria-label="비밀번호 표시" aria-pressed="false">보기</button>
+         </div>
+         <p id="signup-error" class="field-error" role="alert" hidden></p>
+-        <p class="signup-note">가입 기능은 서버 계정 저장 단계에서 연결됩니다.</p>
++        <p class="signup-note">아이디는 영문 소문자로 저장됩니다. 가입 후 로그인해 주세요.</p>
+         <button class="button full" type="submit">회원가입 <span aria-hidden="true">→</span></button>
+         <nav class="login-links" aria-label="계정 메뉴"><a href="/login/">로그인으로 돌아가기</a></nav>
+       </form>
+diff --git a/web/accounts.py b/web/accounts.py
+new file mode 100644
+index 0000000..9f03395
+--- /dev/null
++++ b/web/accounts.py
+@@ -0,0 +1,85 @@
++"""웹 전용 MongoDB 계정과 가입 감사 이벤트. QA·운영 지표 DB와 분리한다."""
++import logging
++import re
++from datetime import datetime, timezone
++
++from django.conf import settings
++from django.contrib.auth.hashers import check_password, make_password
++from pymongo.errors import DuplicateKeyError
++
++from .events import build_event
++from .prevention_store import Store
++
++USERNAME = re.compile(r'[a-z0-9][a-z0-9_-]{2,31}', re.ASCII)
++logger = logging.getLogger('ticketguard.accounts')
++
++
++class AccountError(ValueError):
++    def __init__(self, message, code, status=400):
++        super().__init__(message)
++        self.message, self.code, self.status = message, code, status
++
++
++def canonical_username(value):
++    return value.strip().lower() if isinstance(value, str) else ''
++
++
++def reserved_username(value):
++    reserved = {canonical_username(getattr(settings, key, '')) for key in
++                ('DEMO_USERNAME', 'DEMO_SECOND_USERNAME', 'DEMO_ADMIN_USERNAME')}
++    return value in reserved or value.startswith('qa-user-')
++
++
++def _record(session, event):
++    session.db.account_events.insert_one({'_id': event['eventId'], **event}, session=session.session)
++    session.enqueue(event)
++
++
++def _deliver(store):
++    try:
++        store.drain()
++    except Exception:
++        # DB에 저장한 이벤트는 기존 outbox 재전송 명령으로 다시 전송한다.
++        logger.warning('account_outbox_pending')
++
++
++def record_signup_event(kind, user=None, *, error_code=None):
++    event = build_event(user, kind, result='failure' if error_code else 'success', errorCode=error_code)
++    store = Store()
++    with store.transaction() as session:
++        _record(session, event)
++    _deliver(store)
++
++
++def create_account(username, password):
++    username = canonical_username(username)
++    if not USERNAME.fullmatch(username):
++        raise AccountError('아이디는 영문·숫자로 시작하는 3~32자의 영문·숫자·밑줄·하이픈으로 입력해 주세요.', 'INVALID_USERNAME')
++    if reserved_username(username):
++        raise AccountError('사용할 수 없는 아이디예요. 다른 아이디를 입력해 주세요.', 'USERNAME_RESERVED', 409)
++    if not isinstance(password, str) or not 8 <= len(password) <= 128:
++        raise AccountError('비밀번호는 8~128자로 입력해 주세요.', 'INVALID_PASSWORD')
++    account = {'_id': username, 'username': username, 'password_hash': make_password(password),
++               'role': 'customer', 'created_at': datetime.now(timezone.utc)}
++    event = build_event(username, 'signup_success')
++    store = Store()
++    try:
++        with store.transaction() as session:
++            session.db.accounts.insert_one(account, session=session.session)
++            _record(session, event)
++    except DuplicateKeyError:
++        raise AccountError('이미 사용 중인 아이디예요. 다른 아이디를 입력해 주세요.', 'USERNAME_TAKEN', 409) from None
++    _deliver(store)
++    return username
++
++
++def authenticate_account(username, password):
++    if not isinstance(username, str) or not isinstance(password, str):
++        return False
++    username = canonical_username(username)
++    if not USERNAME.fullmatch(username) or reserved_username(username):
++        return False
++    account = Store().db.accounts.find_one({'_id': username}, {'password_hash': 1, 'role': 1})
++    encoded = account.get('password_hash', '') if account else ''
++    valid = check_password(password, encoded)
++    return bool(valid and account.get('role') == 'customer')
+diff --git a/web/event_schema.py b/web/event_schema.py
+index a9734cd..a2c1952 100644
+--- a/web/event_schema.py
++++ b/web/event_schema.py
+@@ -13,6 +13,7 @@ CLIENT_EVENTS |= TELEMETRY_EVENTS - {'server_request'}
+ SERVER_EVENTS = {'login_success', 'login_fail', 'queue_enter', 'queue_register', 'queue_cancel', 'connection_timeout', 'captcha_success', 'captcha_wrong', 'booking_confirm_request', 'booking_confirm_success', 'booking_confirm_fail', 'queue_admitted', 'booking_access_rejected', 'booking_not_open', 'captcha_limit_reached', 'captcha_refresh', 'booking_confirm_rejected', 'booking_confirm_replayed', 'scenario_executed'}
+ SERVER_EVENTS.add('server_request')
+ SERVER_EVENTS.add('ticketing_action_received')
++SERVER_EVENTS.update({'signup_requested', 'signup_success', 'signup_fail'})
+ SERVER_EVENTS.update({'prevention_evaluated', 'prevention_detected', 'prevention_applied',
+                       'prevention_rejected', 'prevention_released'})
+ PAGES = {'login', 'shows', 'detail', 'queue', 'captcha', 'select', 'complete', 'history', 'signup'}
+diff --git a/web/test_accounts.py b/web/test_accounts.py
+new file mode 100644
+index 0000000..5556e05
+--- /dev/null
++++ b/web/test_accounts.py
+@@ -0,0 +1,115 @@
++"""실제 MongoDB 계정 생성·중복·해시·이벤트·로그인 권한 검사."""
++import json
++from concurrent.futures import ThreadPoolExecutor
++from unittest.mock import patch
++
++from django.conf import settings
++from django.contrib.auth.hashers import check_password
++from django.test import Client, SimpleTestCase, override_settings
++from pymongo.errors import AutoReconnect
++
++from .accounts import AccountError, create_account
++from .prevention_store import Store
++
++
++@override_settings(EVENT_PUBLISHER='mock', CAPTURE_ENABLED=False)
++class AccountTests(SimpleTestCase):
++    password = '<REDACTED>'
++
++    def action(self, action, **fields):
++        return self.client.post('/api/action/', json.dumps({'action': action, **fields}), content_type='application/json')
++
++    def signup(self, username='new-customer', **fields):
++        return self.action('signup', username=username, password=self.password, **fields)
++
++    def test_signup_persists_hash_and_success_event_then_logs_in(self):
++        response = self.signup('New-Customer', role='admin')
++        self.assertEqual(response.status_code, 201)
++        self.assertEqual(response.json()['redirect'], '/login/?registered=1')
++        db = Store().db
++        account = db.accounts.find_one({'_id': 'new-customer'})
++        self.assertEqual(account['role'], 'customer')
++        self.assertNotEqual(account['password_hash'], self.password)
++        self.assertTrue(check_password(self.password, account['password_hash']))
++        self.assertNotIn('password', account)
++        self.assertEqual([event['eventType'] for event in db.account_events.find().sort('occurredAt', 1)],
++                         ['signup_requested', 'signup_success'])
++        self.assertNotIn(self.password, str(list(db.account_events.find())))
++        self.assertNotIn('user', self.client.session)
++        self.assertEqual(self.action('login', username='NEW-CUSTOMER', password=self.password).status_code, 200)
++        self.assertEqual(self.client.session['user'], 'new-customer')
++        self.assertEqual(self.client.session['role'], 'customer')
++        self.assertEqual(self.client.get('/auth/check-admin/').status_code, 401)
++
++    def test_duplicate_cannot_overwrite_account_or_password(self):
++        self.assertEqual(self.signup().status_code, 201)
++        before = Store().db.accounts.find_one({'_id': 'new-customer'})
++        response = self.action('signup', username='NEW-CUSTOMER', password='<REDACTED>')
++        self.assertEqual((response.status_code, response.json()['code']), (409, 'USERNAME_TAKEN'))
++        self.assertEqual(Store().db.accounts.find_one({'_id': 'new-customer'}), before)
++        self.assertEqual(Store().db.account_events.count_documents({'eventType': 'signup_success'}), 1)
++        self.assertEqual(Store().db.account_events.find_one({'eventType': 'signup_fail'})['errorCode'], 'USERNAME_TAKEN')
++
++    def test_invalid_input_is_rejected_and_failure_recorded(self):
++        for username,password in ((None,self.password), ({'$gt':''},self.password),
++                                  ('ab',self.password),('with space',self.password),('a'*33,self.password),
++                                  ('valid-user','short'),('valid-user','x'*129),('valid-user',None)):
++            with self.subTest(username=username, password_type=type(password).__name__):
++                response = self.action('signup', username=username, password=password)
++                self.assertEqual(response.status_code, 400)
++        self.assertEqual(Store().db.accounts.count_documents({}), 0)
++        self.assertEqual(Store().db.account_events.count_documents({'eventType': 'signup_fail'}), 8)
++
++    def test_development_admin_and_qa_names_cannot_be_registered(self):
++        for username in (settings.DEMO_USERNAME, settings.DEMO_SECOND_USERNAME, 'qa-user-0001', 'qa-user-custom'):
++            with self.subTest(username=username):
++                self.assertEqual(self.signup(username).json()['code'], 'USERNAME_RESERVED')
++        with override_settings(DEMO_ADMIN_USERNAME='console-admin'):
++            self.assertEqual(self.signup('CONSOLE-ADMIN').json()['code'], 'USERNAME_RESERVED')
++        self.assertEqual(Store().db.accounts.count_documents({}), 0)
++
++    def test_password_check_and_logout_for_registered_account(self):
++        self.signup()
++        self.assertEqual(self.action('login', username='new-customer', password='<REDACTED>').status_code, 401)
++        self.assertEqual(self.action('login', username='new-customer', password=self.password).status_code, 200)
++        self.assertEqual(self.action('logout').status_code, 200)
++        self.assertNotIn('user', self.client.session)
++
++    def test_concurrent_signup_only_creates_one_account(self):
++        def register():
++            try:
++                create_account('concurrent-user', self.password)
++                return 'created'
++            except AccountError as error:
++                return error.code
++        with ThreadPoolExecutor(max_workers=2) as pool:
++            results = list(pool.map(lambda _: register(), range(2)))
++        self.assertCountEqual(results, ['created', 'USERNAME_TAKEN'])
++        self.assertEqual(Store().db.accounts.count_documents({}), 1)
++        self.assertEqual(Store().db.account_events.count_documents({'eventType': 'signup_success'}), 1)
++
++    def test_signup_csrf_is_enforced(self):
++        response = Client(enforce_csrf_checks=True).post('/api/action/',
++            json.dumps({'action': 'signup', 'username': 'csrf-user', 'password': self.password}),
++            content_type='application/json')
++        self.assertEqual(response.status_code, 403)
++        self.assertEqual(Store().db.accounts.count_documents({}), 0)
++
++    def test_storage_failure_does_not_report_signup_success(self):
++        with patch('web.accounts.Store', side_effect=AutoReconnect('storage unavailable')):
++            response = self.signup()
++        self.assertEqual((response.status_code, response.json()['code']), (503, 'STORAGE_UNAVAILABLE'))
++        self.assertEqual(Store().db.accounts.count_documents({}), 0)
++
++    def test_event_failure_rolls_back_account_creation(self):
++        with patch('web.accounts._record', side_effect=AutoReconnect('audit unavailable')):
++            with self.assertRaises(AutoReconnect):
++                create_account('rollback-user', self.password)
++        self.assertEqual(Store().db.accounts.count_documents({}), 0)
++
++    def test_kafka_outage_retains_success_event_and_account(self):
++        with patch.object(Store, 'drain', side_effect=RuntimeError('kafka unavailable')):
++            response = self.signup()
++        self.assertEqual(response.status_code, 201)
++        self.assertEqual(Store().db.accounts.count_documents({}), 1)
++        self.assertEqual(Store().db.outbox.count_documents({'payload.eventType':'signup_success'}), 1)
+diff --git a/web/views.py b/web/views.py
+index ffb03f6..6d67f4e 100644
+--- a/web/views.py
++++ b/web/views.py
+@@ -23,6 +23,8 @@ from .telemetry import TELEMETRY_EVENTS, sanitize
+ from .qa_test_hooks import is_test_account_login
+ from .login_guard import login_guard, login_client, issue_login_cookie
+ from .prevention import login_attempt
++from .accounts import AccountError, authenticate_account, canonical_username, create_account, record_signup_event, reserved_username
++from pymongo.errors import PyMongoError
+ 
+ ADMIN_HOME_URL = '/qa/'  # 팀 입구(nginx)가 QA 대시보드로 넘김
+ 
+@@ -152,10 +154,26 @@ def action(request):
+     try:
+         data = read_body(request)
+         command = data.get('action')
++        if command == 'signup':
++            try:
++                record_signup_event('signup_requested')
++                if request.session.get('user'):
++                    raise AccountError('로그아웃 후 회원가입을 진행해 주세요.', 'ALREADY_LOGGED_IN', 409)
++                create_account(data.get('username'), data.get('password'))
++            except AccountError as error:
++                record_signup_event('signup_fail', error_code=error.code)
++                return JsonResponse({'error': error.message, 'code': error.code}, status=error.status)
++            except PyMongoError:
++                emit(None, 'signup_fail', result='failure', errorCode='STORAGE_UNAVAILABLE')
++                return JsonResponse({'error': '계정 저장소에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.',
++                                     'code': 'STORAGE_UNAVAILABLE'}, status=503)
++            return JsonResponse({'redirect': '/login/?registered=1'}, status=201)
+         if command == 'login':
+             username, password = data.get('username', ''), data.get('password', '')
+             if not isinstance(username, str) or not isinstance(password, str):
+                 raise FlowError('아이디와 비밀번호를 확인해 주세요.')
++            if not reserved_username(canonical_username(username)):
++                username = canonical_username(username)
+             # Counted per browser, whatever usernames are tried. Locked = refused even with the right password.
+             client = login_client(request)
+             if login_guard.is_locked(client):
+@@ -166,7 +184,8 @@ def action(request):
+             is_admin = is_admin_login(username, password)
+             authenticated, account_locked = login_attempt(username, lambda:
+                 is_admin or (username in (settings.DEMO_USERNAME, settings.DEMO_SECOND_USERNAME)
+-                and secrets.compare_digest(password, settings.DEMO_PASSWORD)) or is_test_account_login(username, password))
++                and secrets.compare_digest(password, settings.DEMO_PASSWORD)) or is_test_account_login(username, password)
++                or authenticate_account(username, password))
+             if not authenticated:
+                 failures, locked_now = login_guard.fail(client)
+                 emit(None, 'login_fail', result='failure', errorCode='INVALID_CREDENTIALS',

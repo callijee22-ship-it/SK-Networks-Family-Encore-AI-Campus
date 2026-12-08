@@ -1,0 +1,691 @@
+PAGE 5
+TicketGuard · 데이터 파이프라인 설계서
+수집 · 원본 보관 · 검증 처리 · 지표 공개 · 화면 조회
+db / c9a8f39 · 코드 기준 · 실행 검증 미수행
+5
+1. 전체 구조와 처리 완료의 의미
+이벤트를 공통 토픽에 발행한 뒤 원본 보관과 세 가지 Spark 실행 경로가 각각 소비한다. 원본 DB가 모든 Spark 처리의 입
+력 DB인 구조는 아니다. ingest는 Kafka 메시지를 직접 정제하며, flow·network만 저장 원본과 대조한다. [P22 / P16 / P30
+/ P41]
+경로
+입력 · 역할 · 결과
+Raw Consumer
+Kafka → 종류별 원문·전송 메타데이터 → ticketguard_raw
+Spark ingest
+Kafka → 정규화·격리·이상 판정·집계 → ticketguard
+Spark flow
+Kafka + 원본 대조 → 흐름·사전 모니터링 검증 → URI의 지표 DB
+Spark network
+Kafka + 원본 대조 → 서버 요청 집계 → ticketguard
+단계별 성공은 서로 다른 계약이다. Kafka 발행 확인은 MongoDB 적재 완료가 아니고, DB에 결과가 존재하는 것과 공개
+포인터가 그 결과를 가리키는 것도 다르다. 사용자가 실제로 화면을 새로 조회한 시점은 다시 별개다.
+완료 표식
+보장 범위 / 보장하지 않는 것
+HTTP 202
+수신·발행 대기. broker 전달이나 DB 저장 완료를 보장하지 않음.
+delivered
+Kafka 모드에서는 해당 논리 이벤트의 모든 전송 레코드 delivery callback 성공. mock 모드도
+delivered를 반환하므로 발행 모드 확인 필요.
+원본 batch_saved
+MongoDB 쓰기·소유권·동기 offset commit 확인 후 출력. 이후 모든 분석 결과의 공개 완료를 뜻하지
+ 않음.
+Spark 배치 반환
+코드의 foreachBatch 처리 성공. 이미 부분 저장된 문서를 하나의 분산 트랜잭션으로 묶었다는 뜻은
+아님.
+공개 포인터 / health
+결과 계열별 게시 계약의 완료. 모든 scope·모든 결과 계열의 동시 원자성을 뜻하지 않음.
+화면 렌더링
+관리자 요청 시 reader가 받아들인 결과를 표시. 브라우저 자동 푸시 아님.
+종단 간 exactly-once·무손실·단일 트랜잭션을 선언하지 않는다. 중복 방지 ID와 검증·체크포인트는 서로 다른 실패 구간을 다루며, 수집 전에
+발생한 유실까지 증명하지 않는다.
+
+
+PAGE 6
+TicketGuard · 데이터 파이프라인 설계서
+수집 · 원본 보관 · 검증 처리 · 지표 공개 · 화면 조회
+db / c9a8f39 · 코드 기준 · 실행 검증 미수행
+6
+1.1 전체 파이프라인 도식
+Kafka 모드 기준. ① 배지는 flow·network가 원본 보관 결과를 읽어 대조한다는 의미다. 기본 처리 주기는 지연 보장값이 아니다.
+
+
+PAGE 8
+TicketGuard · 데이터 파이프라인 설계서
+수집 · 원본 보관 · 검증 처리 · 지표 공개 · 화면 조회
+db / c9a8f39 · 코드 기준 · 실행 검증 미수행
+8
+2.3 브라우저 관측 → Kafka 전달 확인
+정상 경로의 호출·확인 순서를 표시한다. 반환·조회 결과는 점선이며, 실제 비동기 시점은 실행에 따라 달라진다. [P03 / P05 / P10]
+브라우저 큐
+수집 API
+발행기
+Kafka
+POST /api/capture/
+검증·정제
+ publish(eventId)
+비동기 produce
+202 · pending
+모든 전송 callback 성공
+GET 전달 상태
+receipt 조회
+delivered
+delivered → 큐 제거
+실패 분기 · 위 정상 경로와 별도
+수신 형식 오류: 400 / 용량·전달 실패: 503 등. HTTP 202는 적재 완료가 아니다.
+브라우저 큐·receipt·Outbox는 영속 범위가 서로 다르다.
+
+
+PAGE 10
+TicketGuard · 데이터 파이프라인 설계서
+수집 · 원본 보관 · 검증 처리 · 지표 공개 · 화면 조회
+db / c9a8f39 · 코드 기준 · 실행 검증 미수행
+10
+4. 원본 보관 경로
+원본 소비자는 라우팅 계약 fingerprint·필수 설정을 검사하고 MongoDB ping 후 구독한다. 최초 할당에서 committed
+offset을 읽어 유효한 보관 구간인지 확인한다. committed가 없으면 low watermark에서 시작한다. 보관 범위 밖 위치나 조
+회 오류는 중단하며 조용히 위치를 이동하지 않는다. [P16 / P17 / P20]
+순서
+코드상 완료 조건
+1. 배치
+건수 200 / 첫 메시지 후 대기 1초 / 크기 4MiB 중 경계에 도달하면 flush. 단일 메시지 크기의 절대
+상한과 배치 임계값은 구분.
+2. 문서화
+source·topic·partition·offset JSON의 SHA-256을 _id로 사용. key/value/headers를 Binary로 보존하고
+offset/timestampMs는 Int64.
+3. 저장
+분류별 UpdateOne(_id, $setOnInsert, upsert=True), unordered bulk. w=1, j=True와 쓰기 제한 시간.
+ 전체 제한을 컬렉션별로 새로 늘리지 않음.
+4. 소유권·시간
+필요 파티션 소유, generation과 현재 assignment, 쓰기·종료 deadline을 확인.
+5. commit
+각 파티션에서 처리한 최대 offset+1을 동기로 commit. 반환 위치의 오류·누락도 검사.
+6. clear
+commit 확인까지 끝난 뒤 메모리 배치를 비움.
+라우팅은 schemaVersion 1·2와 eventType만 확인해 컬렉션을 선택한다. 실패는 unclassified_events와 reason으로 보존하
+며 업무 payload 전체를 검증·교체하지 않는다. routing fingerprint가 달라지면 명시 전환 없이 소비를 시작하지 않는다.
+[P20 / P19 / P21 / P18]
+4.1 부분 성공·재할당·종료
+컬렉션별 쓰기는 하나의 MongoDB 전체 트랜잭션이 아니다. 일부 저장 후 실패할 수 있으나 실패 시 offset을 commit하지
+않는다. 재전달은 동일 _id의 $setOnInsert로 기존 문서의 중복 생성을 막는다. commit 실패 시에도 배치는 성공으로 clear
+하지 않는다. 프로세스 종료 뒤에는 committed 위치부터 다시 소비한다. [P21 / P16]
+revoke/lost는 소유권을 비우고, 미완료 배치가 있으면 clear 후 예외를 발생시켜 재시작을 요구한다. 소유권을 잃은 배치를
+finally에서 강제 flush하지 않는다. 정상 종료 신호만 종료 deadline 45초 안에서 남은 배치를 flush한다. 모든 재할당·프로
+세스 강제 종료 상황을 실행 검증한 것은 아니다. [P16]
+
+
+PAGE 12
+TicketGuard · 데이터 파이프라인 설계서
+수집 · 원본 보관 · 검증 처리 · 지표 공개 · 화면 조회
+db / c9a8f39 · 코드 기준 · 실행 검증 미수행
+12
+5. Spark ingest: 정제·격리·이상 집계
+pipeline/main.py는 ingest/check와 flow/network를 분기한다. ingest는 Kafka readStream, startingOffsets=earliest,
+failOnDataLoss=true, auto-create 금지, maxOffsetsPerTrigger를 선언하고 foreachBatch를 체크포인트와 연결한다. 위치
+복구는 체크포인트를 포함한 스트리밍 실행 계약에 의존하며, 이번 문서 작성에서 실제 복구를 실험하지 않았다. [P22 /
+P23 / P64]
+각 partition은 전송 위치 ID(topic:partition:offset)를 구성해 normalize()에 전달한다. decode는 지원 버전·문자열 ID/종류·
+시간대 있는 시각·details 객체를 검사한다. 정상은 _id=eventId, 격리는 전송 위치 _id와 reason만 저장한다. 서버 예매 이
+벤트 일부에는 검증한 구매 관련 필드를 추가한다. 이 입력 경로가 전체 업무 검증기를 다시 실행하는 것은 아니다. [P26 /
+P25 / P33]
+저장·계산 순서
+내용
+관측 투영
+정상 입력 중 지원되는 서버 사건은 최소 관측을 만들어 anomaly_observations에 먼저 저장.
+정제·격리 쓰기
+clean_events에 초기 isAnomaly=null과 evaluationStatus를 붙여 $setOnInsert. 격리는
+quarantine_events. 청크는 이 모드에서 조립하지 않고 chunk_requires_flow_mode로 격리.
+이상 상태 갱신
+모든 partition 저장 후 관측 인덱스와 refresh 실행. 최근 평가 창의 규칙 근거를 계산해
+anomaly_events 저장.
+철회·정제 판정
+늦은 근거로 사라진 신호는 isAnomaly=False와 retracted. clean_events 기존 문서의 평가 필드를
+$set.
+이상 공개
+scope별 anomaly_public을 replace하고 anomaly_health를 ready로 갱신. 불변 버전 포인터 계약과
+다름.
+이벤트 총계
+clean/quarantine을 기준으로 event_metrics의 summary·이벤트 종류별 집계를 다시 저장.
+5.1 규칙·오류·무이벤트 갱신
+이상 규칙은 서버 관측 범위에서 중첩 요청·재요청·다중 페이지·빠른 완료·복수 구매·한도를 평가한다. 환경 설정이 없는 규
+칙은 임의 기본 기준으로 판정하지 않는다. 표출은 1시간, 평가 근거는 2시간과 유예를 사용하며 최대 관측 25,000개를 넘
+으면 막는다. pending/unavailable을 정상 False로 바꾸지 않는다. [P27 / P28]
+write_batch 전체 wrapper는 오류 시 anomaly_health.status=blocked를 설정하고 재시도할 수 있게 실패를 전파한다. 이미
+쓰인 clean·관측·일부 공개 문서가 자동 롤백되는 것은 아니다. event_metrics 단계의 실패도 앞선 저장 일부가 남을 수 있
+다. 실행 중 무이벤트 대기에서는 15초 간격 await 루프를 통해 이상 상태를 다시 갱신한다. [P24 / P22]
+
+
+PAGE 14
+TicketGuard · 데이터 파이프라인 설계서
+수집 · 원본 보관 · 검증 처리 · 지표 공개 · 화면 조회
+db / c9a8f39 · 코드 기준 · 실행 검증 미수행
+14
+6. Spark flow와 사전 모니터링
+6.1 원본 대조·복구 상태·청크
+flow는 Kafka 소비 배치를 최대 100개씩 읽고 source·topic·partition·offset으로 원본 9개 분류 컬렉션을 조회한다. 위치가
+없거나 중복되거나 value 바이트가 다르면 VerificationPending이다. 설정된 원본 대기 시간(기본 10초) 안에서 다시 확인
+하고 초과하면 배치를 실패시킨다. 원본 대조는 수집 전 유실이나 원문 의미의 진실성을 보장하는 검증이 아니다. [P30 /
+P31]
+처리 입력과 원본에서 각각 decode/project를 수행하고 관측 결과를 대조한다. 두 복구 상태에 최소 관측을 따로 보관해
+재계산한다. 로컬 상태는 영속 체크포인트 볼륨과 함께 유지되는 실행 보조 자료이며 원본 DB를 대체하지 않는다. 실제 구
+현은 단일 local Spark를 요구한다. [P30 / P32 / P64]
+capture_chunk는 recordId별로 index·meta·바이트를 대조하며 모은다. 모두 모이면 길이·SHA-256·원래 eventId를 확인하고
+재조립 이벤트를 투영한다. 완료된 청크의 중복과 내용 충돌을 구분한다. 최대 재조립 8MiB, count 최대 2048, 미완성 청
+크 상태 최대 4096이다. 미래 관측은 기본 30초 허용을 넘으면 거부하며, flow의 보존 범위 밖 관측은 별도 재계산이 필요
+하다는 오류를 낸다. [P32 / P33]
+6.2 집계·scope·공개
+흐름 인원은 계정 수가 아니라 pageInstanceId 기반 브라우저 세션 단위이다. 브라우저 식별자 없는 자료를 인원 계산에
+억지로 넣지 않는다. 기본 활동 유효 시간은 30초이고, 최근 1시간의 단계 진입·이동·체류 표본·예매 시작 cohort를 계산한
+다. 예매 비율은 성공 분자/시작 분모이며 시계열 비율들의 평균이 아니다. 완료되지 않은 체류와 timeout을 완료 표본으로
+ 세지 않는다. [P33 / P34]
+all과 관측된 [simulation, show, schedule] 완전 일치 조합을 생성한다. 임의 부분 필터를 전체로 대체하지 않는다. scope는
+최대 100개다. 처리 관측과 원본 관측을 독립 계산하고 전체·필터별 결과까지 일치해야 준비 목록에 넣는다. 미관측 5초
+격자는 null/observed=false이며 관측된 0과 다르다. [P30 / P34]
+미완료 배치·청크가 있으면 flow_health=waiting_chunks로 두고 새 공개를 보류한다. 검증 준비가 끝나면 scope별
+flow_versions와 flow_series를 먼저 저장하고 flow_public을 마지막에 교체한다. 현재 공개 버전의 expiresAt은 해제하고 이
+전 버전은 30초 유예로 정리한다. scope별 포인터 교체는 전체 scope를 아우르는 트랜잭션이 아니다. 검증 불일치는 준비
+단계에서 공개를 막지만, 저장 중간 실패에 이미 교체된 다른 scope를 롤백하는 코드는 없다. [P30 / P35]
+tick은 새 이벤트가 없는 시간에도 상태를 재계산한다. 배치 오류 후 failed=True이면 tick은 공개를 재개하지 않으며 health
+는 blocked다. 운영에서 어떤 체크포인트로 어떻게 재시작할지는 원본·상태·보존 범위와 함께 검증해야 한다. 이 문서에서
+체크포인트 삭제나 초기화를 실행하지 않았다. [P30 / P32]
+6.3 사전 모니터링은 같은 실행 안의 별도 게시
+early는 서버 업무 수신과 정책 사건만 허용 필드로 투영한다. ticketing_action_received와 prevention_*는 흐름 인원 활동
+신호를 갱신하지 않는다. 관찰 기반 반복 수신 신호와 서버가 이미 판정·적용한 정책 증거를 구분하며, 후자의 제한 상태를
+누락된 수명 상태로 임의 재계산하지 않는다. [P36 / P37 / P40 / P39]
+관측에는 원본 origin을 저장한다. early refresh는 processing으로 시작해 범위별 계산·계약·합계·역순 재계산 일치를 검사
+한다. 탐지·조치 이력을 저장한 뒤 모든 scope 결과를 payload 하나에 묶어 early_versions에 최초 삽입한다. early_public을
+교체하고 health=ready에 같은 version/asOf를 기록한다. 실패는 blocked로 남기며 이전 포인터가 남아도 reader는
+health를 확인해 수치를 보류한다. 표출 창은 1시간, 평가 창은 2시간, 최대 관측은 25,000개다. [P38 / P37 / P51]
+
+
+PAGE 16
+TicketGuard · 데이터 파이프라인 설계서
+수집 · 원본 보관 · 검증 처리 · 지표 공개 · 화면 조회
+db / c9a8f39 · 코드 기준 · 실행 검증 미수행
+16
+7. Spark network: 요청 관측 집계
+network는 Kafka를 별도 모드로 읽으며 고정 그룹 ticketguard-network-v1과 별도 체크포인트를 사용한다. 원본 대조는 최
+대 100개 단위, 10초 대기 안에서 수행하고 각 원본에 timezone이 있는 ingestedAt이 있어야 한다. 대상 DB는 ticketguard
+인지 검사한다. [P41 / P31]
+server_request 중 서버 발생 사건만 투영한다. requestId·HTTP 상태를 확인하고 headersReadyMs가 유한 범위이면 측정값
+으로 보존한다. 같은 requestId는 한 번 세며, 상태·지연·기능이 충돌하면 오류다. browser_request와
+server_response_headers를 같은 서버 요청 수로 더하지 않는다. 청크 재조립 시 원본 적재 시각은 구성 청크의 최신값을
+사용한다. [P42 / P32 / P41]
+집계 항목
+계산 계약
+시간창
+5분 경계에서 닫힌 최근 1시간, 12개 버킷. 현재 열린 버킷은 다음 계산에 반영.
+요청·오류
+관측 요청 수, HTTP 4xx·5xx 수. 기능별 집계와 버킷 합계가 일치해야 함.
+지연
+측정 가능 수와 기준을 초과한 수. 기준 미설정이면 slow=null이며 임의 임계값을 추가하지 않음.
+미관측
+관측이 없고 독립된 빈 구간 증거도 없으면 null. 코드의 calculate는 covered를 받을 수 있으나 실제
+runtime은 완전 무트래픽 확인 목록을 별도 제공하지 않음.
+관측원
+현재 gateway·health는 unobserved. 전체 인프라·wire packet 모니터링이 아님.
+처리용 상태와 원본용 상태의 ranges와 재계산 결과를 비교한다. 일치하면 network_versions·network_series에 최초 본문
+을 저장한 뒤 network_public을 교체한다. 같은 내용 버전이면 기존 포인터를 재사용할 수 있다. 이전 버전은 공개 후 5분
+이상 지난 경우 now+5분 만료를 예약하며 현재 버전은 유지한다. [P41 / P43]
+스트리밍 trigger는 5초, 무이벤트 tick은 15초다. 배치 실패는 failed를 설정하고 오류를 전파한다. tick 예외는 실패 목록을
+통해 실행 루프 종료로 연결한다. 별도 network_health 컬렉션은 없다. 마지막 공개 문서는 남을 수 있으며 화면은
+publishedAt이 10분보다 오래되면 stale 표시를 구성한다. [P41 / P49]
+
+
+PAGE 18
+TicketGuard · 데이터 파이프라인 설계서
+수집 · 원본 보관 · 검증 처리 · 지표 공개 · 화면 조회
+db / c9a8f39 · 코드 기준 · 실행 검증 미수행
+18
+8. 저장·공개 일관성 비교
+실제 저장과 공개 전환은 결과 계열마다 다르다. 아래 실패 동작은 자동 롤백이나 운영 복구 성공을 의미하지 않는다.
+결과 계열
+저장 대상
+공개 전 검증
+공개 전환
+상태 확인
+실패·화면 영향
+이전 결과·보존
+원본
+분류 9개 컬렉션
+라우팅·쓰기 ACK·소유권·deadline
+offset commit 후 batch clear
+원본 소비 로그·위치
+부분 저장 가능. 실패 시 commit 없음; 재전달 ID로
+중복 방지
+명시 TTL 없음
+정제·격리
+clean_events / quarantine_events
+decode·정규화·쓰기 ACK
+직접 조회 가능한 저장 문서
+배치 성공·기존 이벤트 조회
+여러 partition·컬렉션 부분 저장 가능. 전체 원자적 스
+냅샷 아님
+명시 TTL 없음
+anomaly
+observations / events / public / health
+정책·관측 상한·집계·문서 크기
+scope별 public replace + health ready
+reader가 전후 health·시각·규칙 버전 검사
+blocked·processing·120초 초과는 reader가 수치 보류
+관측은 TTL, 결과 이력 자체 TTL 없음
+flow
+versions / series / public / health
+원본·전체·scope별 재계산·8MiB
+scope별 public 포인터 마지막 교체
+writer health; 화면 reader는 공개 뷰 버전
+ 일치
+실패 시 이전 포인터가 남을 수 있음. 화면은
+flow_health를 직접 조회하지 않음
+현재 버전 유지; 이전 버전 30초 유예
+TTL
+early
+observations / detections / actions /
+versions / public / health
+범위별 계약·합계·역순 재계산·8MiB
+단일 전체 범위 버전 → 포인터 → health
+reader가 health·포인터·내용 지문·120초
+검사
+처리 중·차단이면 이전 수치도 제공 보류
+관측 TTL; 이전 버전 300초 TTL; 탐지·조
+치 자체 TTL 없음
+network
+versions / series / public
+원본·적재 시각·ranges·버킷 재계산·8MiB
+두 문서 준비 후 public 포인터 교체
+reader 버전·합계; 화면 stale 표시
+부분 저장은 미공개일 수 있음. 이전 포인터 유지 가
+능; 별도 health 없음
+현재 버전 유지; 이전 버전 시간 조건 후
+TTL 예약
+포인터 교체 이전에 실패한 새 문서는 DB에 존재해도 공개 뷰에서 제외된다. 교체 후 후속 상태·다른 범위 저장이 실패하는 경우까지 일괄 롤백되는 것은 아니다. [P35 / P38 / P43 / P28 / P46 / P51 / P50]
+
+
+PAGE 19
+TicketGuard · 데이터 파이프라인 설계서
+수집 · 원본 보관 · 검증 처리 · 지표 공개 · 화면 조회
+db / c9a8f39 · 코드 기준 · 실행 검증 미수행
+19
+9. 대시보드 조회와 표시
+게이트웨이는 /auth/check-admin/으로 권한을 확인한 뒤 X-Admin-User를 덮어써 관리자 앱으로 전달한다. 앱은 이 헤더
+를 확인한다. 이는 게이트웨이 경계를 신뢰하는 배포 계약이며 브라우저가 직접 보내는 헤더를 인증 수단으로 신뢰하는 설
+계가 아니다. 관리자 앱 /는 실제 공개 결과, /db는 기존 이벤트 조회, /preview는 시안이다. [P55 / P56 / P44]
+render_published_dashboard는 같은 관리자 URI로 network, flow, anomaly, early를 각각 조회하고 실패를 각 결과 영역에
+반영한다. 존재하지 않는 공개 결과를 시안 숫자로 대체하지 않는다. 단일 URI가 서로 다른 DB를 동시에 선택해 주는 것은
+ 아니므로 실제 writer 대상·뷰 생성 대상·reader DB의 일치가 필요하다. [P45 / P53]
+조회 계열
+실제 읽기·검증
+기존 이벤트
+clean/quarantine/event_metrics. 기본 이벤트 목록 최대 5000개, 필터 선택지 등의 상한. 전체 count
+와 목록 기반 계산을 구분.
+flow
+flow_read_current와 flow_read_series. scope와 내부·외부 version을 확인하고 불일치면 최대 3회 재
+조회. 이 reader는 flow_health를 읽지 않음.
+network
+network_read_current와 network_read_series. version 일치 최대 3회 확인, 12개 버킷·기능별 합계·조
+건부 지연 값을 검증.
+anomaly
+전후 anomaly_health와 범위별 anomaly_public. ready·120초 이내·동일 ruleVersion/asOf·상한을 확
+인.
+early
+전후 health·public과 versions. ready, 같은 version/asOf, payload SHA-256, 범위 계약, 120초 이내를
+ 확인.
+조회 실패·권한 부족·형식 불일치·미공개·범위 없음은 별도 상태다. flow는 실패한 writer의 이전 공개 결과가 남아 있으면
+표시할 수 있으므로 화면 값만으로 현재 실행 성공을 판정하면 안 된다. network는 오래된 자료를 stale로 표시하며
+anomaly·early처럼 동일 health 정책으로 차단하지 않는다. [P46 / P48 / P50 / P51 / P49 / P52]
+표시 변환은 한국 시각·브라우저 집계 단위·비율·관측 공백을 구성하고 서버 HTML과 JSON 차트 데이터를 렌더링한다. 현
+재 flow 생산자는 1시간인데 표시 변환의 차트 축·일부 문구는 12시간이다. 긴 축이 더 긴 원본·집계 보존을 의미하지 않는
+다. [P47 / P54]
+화면은 접속·조회·새로고침 시 DB를 읽는다. WebSocket·SSE·주기적 자동 데이터 갱신이 아니다. DB 공개 시각과 브라우저 조회 시각을 별도
+로 해석한다.
+
+
+PAGE 21
+TicketGuard · 데이터 파이프라인 설계서
+수집 · 원본 보관 · 검증 처리 · 지표 공개 · 화면 조회
+db / c9a8f39 · 코드 기준 · 실행 검증 미수행
+21
+10. 실패·재시도·중복·재시작
+자동으로 수행되는 코드 경로와 운영자가 별도로 준비해야 하는 복구를 구분한다. 다음 항목은 정적 계약이며 실제 장애를 주입해 검증한 결과가 아니다.
+실패
+발생 위치
+탐지·상태
+재시도 주체
+중복·재전달 영향
+공개·화면 / 확인 사항
+근거
+입력 형식 오류
+수집 API·검증 함수
+UUID·시각·envelope·details 불일치 →
+400/rejected
+브라우저는 rejected 보관, 자동 반
+복 중지
+새 eventId로 임의 덮어쓰기하지 않음
+업무 처리와 관측 실패를 분리; 정상 입력으로 수
+정 필요
+P05 / P09 / P03
+발행 큐 포화
+EventDispatcher / Producer
+receipt 한도·BufferError → failed 또는 503
+호출자·브라우저 / retryable 조건
+동일 eventId 내용·owner 확인
+Kafka에 일부 enqueue가 남을 수 있어 DB 중복
+방지도 필요
+P10 / P05
+Kafka 전달 실패
+delivery callback
+한 청크 실패 포함 → 논리 failed
+producer 및 제한된 앱 재시도
+완료 전 일부 청크 도착 가능
+delivered만 DB 적재 성공처럼 표시하지 않음
+P10
+원본 일부 쓰기 실패
+Raw writer / flush
+bulk·deadline 오류 → commit 없음
+소비자 재시작·committed 위치 재
+소비
+결정적 위치 ID $setOnInsert
+이미 저장된 분류 문서는 남을 수 있음
+P21 / P16
+소유권·commit 실패
+Raw flush / Ownership
+generation·assignment·commit 오류
+안전 재시작 필요
+성공으로 clear/commit하지 않음
+소유권 잃은 배치 finally flush 금지
+P16
+ingest 저장 실패
+partition·판정·집계
+예외 전파 / anomaly_health blocked
+Spark 실행 재시도·재시작은 환경
+검증 필요
+clean은 eventId, 격리는 전송 위치 ID
+부분 저장·일부 집계 존재 가능; 원자적 롤백 없음
+P24 / P28
+원본 지연·중복·불일치
+flow/network 원본 대조
+VerificationPending; 대기 상한 후 실패
+대기 루프 후 실행 오류 / 운영 복
+구
+중복 위치도 허용하여 계산하지 않음
+새 결과 공개 차단; 수집 이전 유실까지 보증 안
+함
+P31 / P30 / P41
+청크 미완성·충돌
+State.feed / ready
+미완성은 대기; 충돌·해시·용량 오류는 예외
+다음 청크/재전달 또는 검증한 재
+시작
+recordId·index·완료 meta 대조
+flow 대기는 waiting_chunks; 새 공개 보류
+P32 / P33 / P30
+재계산 불일치
+flow/network / early
+전체·scope·역순 결과·합계 불일치
+자동 임의 보정 없음
+문맥·원본·계산 상태 확인
+검증 준비 중 실패는 공개 차단; 저장 중 실패와
+구분
+P30 / P41 / P38
+문서·관측·scope 상한
+계산·저장 검증
+8MiB, 관측·차원 등 상한 초과
+입력·범위·계산 계약 재검토
+버리고 0으로 계산하지 않음
+원인 해결 전 새 공개 보류/오류
+P38 / P28 / P35 / P43 / P30
+공개 중 버전 불일치
+flow/network reader
+뷰 두 결과 version 불일치
+reader 최대 3회 재조회
+다른 버전의 요약·시계열 혼합 금지
+불일치 지속은 오류 상태
+P46 / P48
+오래된·차단 게시
+anomaly/early reader, network
+표시
+anomaly·early 120초 / network stale 10분
+새 처리 결과·새 조회 필요
+오래된 값과 0 구분
+flow는 health 미조회; 결과별 정책이 같지 않음
+P50 / P51 / P49 / P46
+복구 상태·체크포인트
+Spark·State·로컬 볼륨
+미완료 batch·범위 밖 시간·상태 충돌
+원본 보존·볼륨·버전 확인 후 재시
+작
+체크포인트 삭제를 일반 해결책으로 제시하
+지 않음
+재처리 시 창 밖 관측·범위와 과거 공개를 검증해
+야 함
+P32 / P30 / P41 / P22
+
+
+PAGE 22
+TicketGuard · 데이터 파이프라인 설계서
+수집 · 원본 보관 · 검증 처리 · 지표 공개 · 화면 조회
+db / c9a8f39 · 코드 기준 · 실행 검증 미수행
+22
+11. 설정과 실행 연결
+값은 소스의 기본값·상수이며 실제 .env나 운영 값을 읽지 않았다. 단위·범위가 있는 항목은 해당 로더 검사 기준이다. URI·계정은 이름과 역할만 표시하고 값은 수록하지 않는다.
+설정 이름
+역할
+코드 기본값
+검증 범위·주의
+적용
+근거
+EVENT_PUBLISHER
+발행 adapter
+Python: mock / Compose: kafka
+mock 또는 kafka
+web
+P14
+CAPTURE_ENABLED
+관측 수집 활성
+1
+문자열 1 비교
+web
+P14
+KAFKA_EVENTS_TOPIC
+발행·Spark 토픽
+ticketguard.events.v1
+ingest는 토픽명 형식 검사
+공통
+P14
+KAFKA_BOOTSTRAP_SERVERS
+웹 broker 주소
+kafka:9092
+연결 성공은 미검증
+web
+P14
+KAFKA_DELIVERY_TIMEOUT_MS
+메시지 전달 제한
+5000ms
+int 변환; 별도 범위 검사 미확인
+web
+P14
+EVENT_RECEIPT_TTL_SECONDS
+종료 receipt 보관
+900초
+상수; 정리 호출 시 적용
+web
+P14
+EVENT_RECEIPT_MAX / EVENT_MAX_ATTEMPTS
+receipt·앱 시도 상한
+2000 / 3
+상수
+web
+P14
+CAPTURE_KAFKA_RECORD_BYTES
+전송 레코드 크기
+16384 bytes
+chunk 크기·envelope 재검사
+web
+P14
+acks / enable.idempotence / retries
+producer 전달 설정
+all / True / 3
+producer 설정값
+web
+P10
+max.in.flight.requests.per.connection
+producer 진행 중 요청
+5
+고정 설정
+web
+P10
+queue.buffering.max.messages / max.kbytes
+producer 큐
+2000 / 8192KiB
+초과 시 BufferError 가능
+web
+P10
+KAFKA_RETENTION_MS / BYTES
+초기 토픽 보존 요청
+604800000ms / 268435456 bytes
+양수. 기존 drift는 변경 안 함
+초기화
+P15
+partitions / RF / min.insync.replicas
+초기 토픽 토폴로지
+3 / 1 / 1
+기존 토폴로지 차이는 보고
+초기화
+P15
+RAW_KAFKA_TOPIC
+원본 소비 토픽
+ticketguard.events.v1
+원본/발행 토픽 일치 필요
+raw
+P16
+RAW_KAFKA_GROUP_ID
+원본 소비 그룹
+ticketguard-raw-db-v1
+라우팅 전환과 그룹 이력 확인
+raw
+P16
+RAW_SOURCE_ID
+원본 위치 출처
+필수·값 미수록
+비어 있음·CHANGE_ME 거부
+raw/검증
+P17
+RAW_ROUTING_FINGERPRINT
+라우팅 계약 지문
+필수·값 미수록
+router.fingerprint()와 일치
+raw
+P16
+RAW_BATCH_MAX_MESSAGES
+배치 건수
+200
+1..10000
+raw
+P17
+RAW_BATCH_WAIT_SECONDS
+배치 대기
+1초
+0.01..10
+raw
+P17
+RAW_BATCH_MAX_BYTES
+배치 바이트 임계
+4194304
+1..67108864
+raw
+P17
+RAW_BATCH_WRITE_SECONDS
+쓰기 제한
+35초
+1..40
+raw
+P17
+stop deadline / max.poll.interval.ms
+종료·poll 제한
+45초 / 300000ms
+코드 상수
+raw
+P16
+enable.auto.commit / auto.offset.store
+자동 위치 처리
+False / False
+코드 고정
+raw
+P16
+
+
+PAGE 25
+TicketGuard · 데이터 파이프라인 설계서
+수집 · 원본 보관 · 검증 처리 · 지표 공개 · 화면 조회
+db / c9a8f39 · 코드 기준 · 실행 검증 미수행
+25
+11.1 Compose 실행과 복구 연결
+구성
+실제 선언
+compose.yml
+웹과 Kafka·kafka-init. 웹은 Compose에서 kafka 발행을 기본값으로 전달. mongo/spark는 선택
+profile이며 Spark command는 ingest.
+compose.raw.yml
+원본 소비자와 원본 DB의 독립 실행 연결. 원본 DB·source·라우팅 계약이 필요.
+compose.flow.yml
+command flow를 별도 실행. 원본 읽기·지표 쓰기 URI와 flow-state 체크포인트 볼륨. 기존 ingest 서
+비스를 자동 대체하지 않음.
+compose.network.yml
+command network를 별도 실행. 원본 읽기·ticketguard 쓰기 URI, 독립 network-state 볼륨.
+compose.gateway.yml
+외부 입구에서 웹·QA·관리자를 분기하고 관리자 인증 확인. DB URI는 별도 전달. 이 파일 단독의 일
+부 QA 기본 설정과 뒤에 겹치는 QA DB override를 구분해야 함.
+ingest와 flow는 같은 SPARK_KAFKA_GROUP_ID 기본값을 사용한다. 별도 실행 모드·체크포인트·그룹 구성의 의도를 운영
+설정에서 확인해야 하며, 동일 기본값만으로 실제 분할 소비 장애가 발생했다고 단정하지 않는다. 여기서는 동시 실행을
+재현하지 않았다. [P59 / P60 / P61 / P62 / P63 / P23 / P29]
+재시작 전에는 원본 토픽 보존 구간, committed 위치·Spark 체크포인트, local 복구 상태, 공개 version/asOf를 함께 확인한
+다. 상태 파일·체크포인트·볼륨을 삭제하면 이 계약이 달라질 수 있다. 이 문서는 삭제·초기화·운영 재시작 명령을 실행하거
+나 일반 해결책으로 권장하지 않는다.
+
+
+PAGE 26
+TicketGuard · 데이터 파이프라인 설계서
+수집 · 원본 보관 · 검증 처리 · 지표 공개 · 화면 조회
+db / c9a8f39 · 코드 기준 · 실행 검증 미수행
+26
+12. 테스트와 관측 지점
+아래 테스트는 함수 본문과 assertion을 읽어 계약을 확인했다. 이번 작업에서는 애플리케이션 단위·통합 테스트를 실행하
+지 않았다. mongomock·Mock·Frame으로 조립한 테스트를 운영 Kafka·Spark·MongoDB 통합 성공으로 해석하지 않는다.
+test_pending_is_not_delivered_and_failure_allows_retry
+항목
+확인 내용
+파일·근거
+web/test_events.py / P70 / L41-56
+구분
+단위·모킹 기반 계약 검사 (실서비스 통합 아님)
+assertion 의미
+pending 중 중복 발행 없음, 실패 후 시도 2, callback 후 delivered, 타 사용자 status 불가
+실행 여부
+코드만 확인·미실행
+제한
+성능·실제 전달·분산 실패·배포 연결의 성공을 검증하지 않음.
+test_kafka_logical_ack_waits_for_all_chunks
+항목
+확인 내용
+파일·근거
+web/test_capture.py / P71 / L134-147
+구분
+단위·모킹 기반 계약 검사 (실서비스 통합 아님)
+assertion 의미
+마지막 청크 이전 논리 receipt 없음; 성공 callback 1회와 청크 개수 일치
+실행 여부
+코드만 확인·미실행
+제한
+성능·실제 전달·분산 실패·배포 연결의 성공을 검증하지 않음.
+test_chunks_reassemble_complete_unicode_record_and_stable_ids
+항목
+확인 내용
+파일·근거
+web/test_capture.py / P72 / L124-132
+구분
+단위·모킹 기반 계약 검사 (실서비스 통합 아님)
+assertion 의미
+청크 크기 16384 이하·원문 재구성 일치·같은 입력의 청크 bytes 동일
+실행 여부
+코드만 확인·미실행
+제한
+성능·실제 전달·분산 실패·배포 연결의 성공을 검증하지 않음.

@@ -1,0 +1,1370 @@
+commit f2a4e5c86df1da306806fa603bd160575d2d996a
+Author:     류지예 <callijee22@gmail.com>
+AuthorDate: Mon Nov 23 14:39:37 2026 +0900
+Commit:     류지예 <callijee22@gmail.com>
+CommitDate: Mon Nov 23 14:39:37 2026 +0900
+
+    [류지예] Spark 이상탐지 적재 및 관리자 사전·사후 탐지 화면 구현
+
+diff --git a/admin_dashboard/src/ticket_guard_admin/anomaly/__init__.py b/admin_dashboard/src/ticket_guard_admin/anomaly/__init__.py
+new file mode 100644
+index 0000000..8841b2c
+--- /dev/null
++++ b/admin_dashboard/src/ticket_guard_admin/anomaly/__init__.py
+@@ -0,0 +1 @@
++"""관리자 전용 이상 관측 읽기·표시. 운영 DB 쓰기와 QA 의존성 없음."""
+diff --git a/admin_dashboard/src/ticket_guard_admin/anomaly/presentation.py b/admin_dashboard/src/ticket_guard_admin/anomaly/presentation.py
+new file mode 100644
+index 0000000..180009d
+--- /dev/null
++++ b/admin_dashboard/src/ticket_guard_admin/anomaly/presentation.py
+@@ -0,0 +1,48 @@
++"""운영 게시물·샘플을 동일 레이아웃으로 표시하되 오류 시 샘플을 사용하지 않는다."""
++from datetime import datetime, timedelta, timezone
++
++KST = timezone(timedelta(hours=9))
++RULES = {'overlap': '응답 전 중첩', 'retry': '재요청 시도', 'pages': '다중 페이지 계정',
++         'fast': '빠른 완료', 'purchases': '단시간 복수 구매', 'limit': '한도 초과'}
++
++
++def display(document=None, error=None):
++    data = document or dict(policy=dict.fromkeys(RULES), counts=dict.fromkeys(RULES), attempts=None,
++        subjects=None, detections=[], accounts=[], timelines={}, series=[], evaluated=0, pending=0, unavailable=0,
++        status='unpublished', truncated=False)
++    data = dict(data)
++    data['error'] = error
++    data['notice'] = error or ('공개 결과 없음 · 판정 필드가 없는 과거 데이터는 정상으로 간주하지 않습니다.'
++        if document is None else '필수 데이터 미수집 · 수신한 서버 관측 없음' if data['status'] == 'unobserved'
++        else '서버 관측 기반 검토 신호 · 봇 확정 및 자동 제재 없음')
++    data['period'] = '관측 기간 확인 필요'
++    if document:
++        start, end = (datetime.fromisoformat(data[k]).astimezone(KST) for k in ('windowStart', 'windowEnd'))
++        data['period'] = f'{start:%m/%d %H:%M}–{end:%m/%d %H:%M} KST'
++    available = document is not None and not error and data['status'] == 'observed'
++
++    def card(key, label, unit):
++        value = data.get(key) if key in ('attempts', 'subjects') else data['counts'].get(key)
++        configured = (any(data['policy'].get(rule) is not None for rule in
++                      (('overlap','retry','pages') if key == 'attempts' else ('fast','purchases','limit')))
++                      if key in ('attempts','subjects') else data['policy'].get(key) is not None)
++        if error:
++            state = '조회 실패'
++        elif document is None:
++            state = '공개 결과 없음'
++        elif not available:
++            state = '필수 데이터 미수집'
++        elif value is None:
++            state = '정책 미설정' if not configured else '지연 도착 대기' if data['pending'] else '판정 근거 부족'
++        else:
++            state = '관측 범위'
++        return dict(key=key, label=label, value=value if available else None, unit=unit, state=state)
++
++    data['pre_cards'] = [card('attempts', '고유 감지 시도', '건'), card('overlap', RULES['overlap'], '건'),
++                         card('retry', RULES['retry'], '건'), card('pages', RULES['pages'], '개 계정')]
++    data['post_cards'] = [card('subjects', '검토 대상', '개 계정'), card('fast', RULES['fast'], '개 계정'),
++                          card('purchases', RULES['purchases'], '개 계정'), card('limit', RULES['limit'], '개 계정')]
++    data['policies'] = [dict(label=label, value='정책 미설정' if data['policy'].get(key) is None else
++        '활성' if key == 'overlap' else f"최근 1시간 {data['policy'][key]}매" if key == 'limit' else
++        f"{data['policy'][key]}초") for key, label in RULES.items()]
++    return data
+diff --git a/admin_dashboard/src/ticket_guard_admin/anomaly/preview.py b/admin_dashboard/src/ticket_guard_admin/anomaly/preview.py
+new file mode 100644
+index 0000000..d6f9dba
+--- /dev/null
++++ b/admin_dashboard/src/ticket_guard_admin/anomaly/preview.py
+@@ -0,0 +1,30 @@
++"""첨부 시안용 고정 예시. 이 모듈은 preview 경로에서만 호출한다."""
++from datetime import datetime, timedelta, timezone
++
++from .presentation import display
++
++
++def build_preview():
++    end = datetime(2026, 11, 12, 5, 10, tzinfo=timezone.utc)
++    at = (end-timedelta(minutes=7)).timestamp()
++    timeline = [dict(at=at, kind='첫 구매 요청'), dict(at=at+1, kind='응답 전 후속 요청'), dict(at=at+2, kind='통신 실패')]
++    document = dict(contractVersion=1, status='observed', windowStart=(end-timedelta(minutes=10)).isoformat(),
++        windowEnd=end.isoformat(), policy=dict(overlap=True, retry=10, pages=10, fast=2, purchases=8, limit=1),
++        counts=dict(overlap=1, retry=1, pages=1, fast=1, purchases=1, limit=1), attempts=2, subjects=4,
++        evaluated=8, pending=0, unavailable=0, truncated=False,
++        detections=[dict(_id='preview-a', eventId='a', occurredAt=at, user='A', attempt='sample-a',
++                         label='응답 전 중첩', observed=1, rule='overlap', evidence=timeline),
++                    dict(_id='preview-retry', eventId='a-retry', occurredAt=at+1, user='A', attempt='sample-a',
++                         label='재요청 시도', observed=1, rule='retry', evidence=timeline),
++                    dict(_id='preview-c', eventId='c', occurredAt=at, user='C', attempt='sample-c',
++                         label='다중 페이지 계정', observed=2, rule='pages', evidence=timeline)],
++        timelines={'a':timeline, 'a-retry':timeline, 'c':timeline},
++        accounts=[dict(user=u, count=2 if u == 'B' else 1, quantity=2 if u == 'B' else 1,
++            signals=[signal], bookings=[dict(id=f'TG-{u}{i}', quantity=1, show='시안 공연', schedule='시안 회차', at=at)
++                                        for i in range(1,3 if u=='B' else 2)],
++            evidence=timeline, durations=[.18] if u == 'B' else [])
++            for u, signal in [('A','재응답'), ('B','단시간 복수 구매'), ('C','다중 페이지 관측'), ('D','경로 미확인')]],
++        series=[dict(at=(end-timedelta(minutes=10-i)).isoformat(), overlap=int(i==3), retry=int(i==3), observed=True) for i in range(11)])
++    result = display(document)
++    result['notice'] = '시안용 샘플 데이터 · 모든 기준값은 화면 예시이며 운영 정책이 아닙니다.'
++    return result
+diff --git a/admin_dashboard/src/ticket_guard_admin/anomaly/reader.py b/admin_dashboard/src/ticket_guard_admin/anomaly/reader.py
+new file mode 100644
+index 0000000..8562227
+--- /dev/null
++++ b/admin_dashboard/src/ticket_guard_admin/anomaly/reader.py
+@@ -0,0 +1,46 @@
++"""범위별 단일 게시물만 읽는다. 저장 중·오류·오래된 게시물은 수치로 제공하지 않는다."""
++from datetime import datetime, timezone
++
++from pymongo import MongoClient
++from pymongo.errors import PyMongoError
++
++
++class AnomalyReadError(ValueError):
++    pass
++
++
++def read_anomaly(uri, scope='all', *, now=None):
++    if not uri:
++        raise AnomalyReadError('조회 실패 · 관리자 MongoDB 연결 설정 필요')
++    now = now or datetime.now(timezone.utc)
++    try:
++        with MongoClient(uri, tz_aware=True, serverSelectionTimeoutMS=3000, connectTimeoutMS=3000,
++                         socketTimeoutMS=3000) as client:
++            database = client.get_default_database()
++            before = database.anomaly_health.find_one({'_id': 'ingest'}, max_time_ms=3000)
++            document = database.anomaly_public.find_one({'_id': scope}, max_time_ms=3000)
++            after = database.anomaly_health.find_one({'_id': 'ingest'}, max_time_ms=3000)
++            if before is None or document is None:
++                return None
++            if before != after or before.get('status') != 'ready':
++                raise AnomalyReadError('처리 중 또는 처리 실패 · 이전 수치 공개 보류')
++            if document.get('contractVersion') != 1 or document.get('scope') != scope:
++                raise AnomalyReadError('이상 관측 저장 계약 불일치')
++            stamp = datetime.fromisoformat(document['asOf'])
++            if stamp.tzinfo is None or not -30 <= (now-stamp).total_seconds() <= 120:
++                raise AnomalyReadError('오래된 자료 · Spark 갱신 상태 확인 필요')
++            if before.get('ruleVersion') != document.get('ruleVersion') or int(before['asOf'].timestamp()*1000) != int(stamp.timestamp()*1000):
++                raise AnomalyReadError('게시 버전 불일치 · 재조회 필요')
++            if not isinstance(document.get('policy'), dict) or not isinstance(document.get('counts'), dict):
++                raise AnomalyReadError('이상 관측 저장 계약 불일치')
++            for key in ('overlap', 'retry', 'pages', 'fast', 'purchases', 'limit'):
++                value = document['counts'].get(key)
++                if value is not None and (type(value) is not int or value < 0):
++                    raise AnomalyReadError('이상 관측 집계 형식 오류')
++            if len(document.get('detections', [])) > 200 or len(document.get('accounts', [])) > 200:
++                raise AnomalyReadError('이상 관측 게시 상한 초과')
++            return document
++    except PyMongoError:
++        raise AnomalyReadError('조회 실패 · 이상 관측 읽기 권한과 연결 확인 필요') from None
++    except (KeyError, TypeError, OverflowError) as exc:
++        raise AnomalyReadError('이상 관측 저장 계약 불일치') from exc
+diff --git a/admin_dashboard/src/ticket_guard_admin/pages.py b/admin_dashboard/src/ticket_guard_admin/pages.py
+index 71411ab..7f58702 100644
+--- a/admin_dashboard/src/ticket_guard_admin/pages.py
++++ b/admin_dashboard/src/ticket_guard_admin/pages.py
+@@ -17,11 +17,15 @@ templates = Jinja2Templates(directory=ADMIN_DASHBOARD_DIR / "templates")
+ 
+ 
+ def render_db_preview(request: Request, run_id: str | None = None) -> HTMLResponse:
++    from ticket_guard_admin.anomaly.preview import build_preview
++    preview = build_monitoring_preview()
++    preview['anomaly'] = build_preview()
+     return templates.TemplateResponse(request, "monitor_preview.html", {
+         "base_path": request.app.state.base_path,
+         "admin_user": getattr(request.state, "admin_user", ""),
+         "run_id": run_id,
+-        "preview": build_monitoring_preview(),
++        "preview": preview,
++        "anomaly": preview['anomaly'],
+     })
+ 
+ 
+diff --git a/admin_dashboard/src/ticket_guard_admin/static/anomaly.css b/admin_dashboard/src/ticket_guard_admin/static/anomaly.css
+new file mode 100644
+index 0000000..c5a01c4
+--- /dev/null
++++ b/admin_dashboard/src/ticket_guard_admin/static/anomaly.css
+@@ -0,0 +1,2 @@
++.an-view .mp-heading{margin-bottom:22px}.an-view h1{font-size:32px}.an-switch{display:flex;gap:10px}.an-switch button{border:1px solid #d6e1f5;border-radius:28px;padding:12px 27px;background:#fff;font-size:16px;font-weight:700;color:#152338;cursor:pointer}.an-switch button[aria-pressed=true]{background:#e5edff;border-color:#e5edff;color:#1454f5}.an-notice{display:flex;justify-content:space-between;gap:20px;border:1px solid #e3c895;border-radius:10px;padding:15px 18px;margin-bottom:16px;font-size:14px}.an-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:22px}.an-card{display:flex;align-items:center;gap:20px;background:#fff;border:1px solid #dbe3f1;border-radius:20px;padding:25px}.an-card h2{font-size:16px;margin:0 0 10px}.an-card strong{display:block;font-size:29px;color:#1249bd;line-height:1.3}.an-card small{font-size:20px;margin-left:4px}.an-symbol{display:grid;place-items:center;background:#eef3ff;color:#1555ff;width:55px;height:55px;border-radius:18px;font-size:30px;flex-shrink:0}.an-state{display:block;color:#64758f;font-size:12px;margin-top:7px}.an-box{background:#fff;border:1px solid #dbe3f1;border-radius:20px;padding:25px;min-width:0}.an-box h2{font-size:20px;margin:0 0 18px}.an-chart-box{margin-bottom:18px}.an-box-heading{display:flex;justify-content:space-between;gap:12px}.an-legend{display:flex;gap:18px;font-size:12px;color:#1757fb}.an-legend span+span{color:#72a5ff}.an-grid{display:grid;grid-template-columns:1.05fr 1fr;gap:18px}.an-table-scroll{overflow:auto}.an-view table{border-collapse:collapse;width:100%;font-size:14px}.an-view th{background:#f0f3fa;text-align:left;color:#425674}.an-view th,.an-view td{padding:12px 14px;border-bottom:1px solid #e8edf5;overflow-wrap:anywhere}.an-row-button{background:#eaf0ff;border:0;border-radius:14px;padding:5px 12px;color:#1553db;font:inherit;cursor:pointer}.an-row-button[aria-pressed=true]{background:#1757f5;color:#fff}.an-timeline{list-style:none;margin:14px 0;padding:0 0 0 15px}.an-timeline li{padding:0 0 20px 20px;border-left:2px solid #d5e3ff;position:relative;overflow-wrap:anywhere;font-size:14px}.an-timeline li:before{content:'';position:absolute;left:-6px;top:4px;width:10px;height:10px;background:#1d5df5;border-radius:50%}.an-timeline time{display:inline-block;margin-right:20px;color:#2f4d77}.an-detail{margin:0;border:1px solid #dfe6f2;border-radius:12px}.an-detail>div{display:grid;grid-template-columns:130px 1fr;gap:15px;padding:16px;border-bottom:1px solid #e5eaf3}.an-detail>div:last-child{border:0}.an-detail dt{font-weight:700}.an-detail dd{margin:0;overflow-wrap:anywhere;font-size:14px}.an-muted{font-size:13px;color:#657793}.an-policy{margin-top:20px;font-size:13px;color:#53657c}.an-policy summary{cursor:pointer;font-weight:700}.an-policy-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.an-policy-grid p{display:flex;gap:12px;justify-content:space-between}.an-chart{width:100%;height:165px}.an-chart text{font-size:11px;fill:#556b8a}.an-chart line{stroke:#e0e8f5}.an-chart polyline{fill:none;stroke-width:2}.an-chart-empty{padding:48px;text-align:center;color:#6d7f98}.an-view [hidden]{display:none!important}.an-view button:focus-visible{outline:3px solid #fdad21;outline-offset:3px}@media(max-width:1000px){.an-cards{grid-template-columns:repeat(2,1fr)}.an-grid{grid-template-columns:1fr}.an-policy-grid{grid-template-columns:1fr 1fr}}@media(max-width:580px){.an-view .mp-heading{align-items:flex-start;gap:15px}.an-switch button{padding:10px 14px;font-size:13px}.an-card{padding:16px;gap:10px}.an-symbol{width:34px;height:38px;font-size:23px}.an-card h2{font-size:13px}.an-card strong{font-size:24px}.an-card small{font-size:14px}.an-notice{flex-direction:column;gap:8px}.an-box{padding:18px}.an-policy-grid{grid-template-columns:1fr}.an-detail>div{grid-template-columns:95px 1fr}.an-legend{flex-direction:column;gap:4px}.an-view h1{font-size:26px}}
++.an-symbol svg{width:29px;height:29px}
+diff --git a/admin_dashboard/src/ticket_guard_admin/static/anomaly.js b/admin_dashboard/src/ticket_guard_admin/static/anomaly.js
+new file mode 100644
+index 0000000..fdb5937
+--- /dev/null
++++ b/admin_dashboard/src/ticket_guard_admin/static/anomaly.js
+@@ -0,0 +1,58 @@
++/* 관리자 이상 관측 · DOM 텍스트로 근거 표시, 서버로 쓰기 요청 없음 */
++(() => {
++  'use strict';
++  const node=document.querySelector('[data-monitor-data]');
++  if(!node)return;
++  const data=JSON.parse(node.textContent).anomaly;
++  if(!data)return;
++  const $=id=>document.getElementById(id);
++  const time=value=>new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(Number(value)*1000));
++  const labels={booking_confirm_request:'구매 요청',booking_confirm_success:'구매 성공',server_request:'구매 요청·응답 서버 관측',queue_enter:'대기열 진입',queue_register:'대기열 등록'};
++  document.querySelectorAll('[data-an-time]').forEach(cell=>cell.textContent=time(cell.dataset.anTime));
++  function timeline(id,rows){
++    $(id).replaceChildren(...rows.map(row=>{const li=document.createElement('li'),at=document.createElement('time');at.textContent=time(row.at);li.append(at,document.createTextNode(labels[row.kind]||row.kind));return li;}));
++  }
++  const events=[...document.querySelectorAll('[data-an-event]')];
++  events.forEach(button=>button.addEventListener('click',()=>{
++    events.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
++    const row=data.detections.find(r=>r.eventId===button.dataset.anEvent);
++    $('an-timeline-title').textContent=`계정 ${row.user} 타임라인`;
++    timeline('an-timeline',data.timelines[row.eventId]||row.evidence);
++  }));
++  const accounts=[...document.querySelectorAll('[data-an-account]')];
++  accounts.forEach(button=>button.addEventListener('click',()=>{
++    accounts.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
++    const row=data.accounts[Number(button.dataset.anAccount)];
++    $('an-account-title').textContent=`계정 ${row.user} 상세`;
++    $('an-speed').textContent=row.durations.length?`${row.durations.map(v=>v.toFixed(3)).join(', ')}초 · 대기열 진입 → 구매 성공`:'완료 시간 근거 부족 또는 정책 미설정';
++    $('an-route').textContent='정확한 요청·응답과 구매의 연결 계약 미수집';
++    $('an-results').textContent=row.bookings.map(b=>`${b.id} ${b.quantity}매 (${b.show||'공연 미확인'} / ${b.schedule||'회차 미확인'})`).join(' · ');
++    timeline('an-purchase-timeline',row.evidence);
++  }));
++  function chart(){
++    const host=$('an-chart');if(!host||!host.getBoundingClientRect().width)return;
++    const points=data.series;if(!points.length){host.textContent='표시 가능한 관측 자료 없음';host.className='an-chart-empty';return;}
++    const NS='http://www.w3.org/2000/svg',make=(tag,attrs,text)=>{const e=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));if(text)e.textContent=text;return e;};
++    const width=Math.max(300,host.clientWidth),height=165,left=35,right=15,top=15,bottom=30;
++    const max=Math.max(1,...points.flatMap(p=>[p.overlap,p.retry])),x=i=>left+i*(width-left-right)/Math.max(1,points.length-1),y=v=>height-bottom-v*(height-top-bottom)/max;
++    const svg=make('svg',{viewBox:`0 0 ${width} ${height}`,class:'an-chart',role:'img','aria-label':'분 단위 이상 이벤트 수 · 미관측 구간은 연결하지 않음'});
++    [0,max].forEach(v=>{svg.append(make('line',{x1:left,x2:width-right,y1:y(v),y2:y(v)}),make('text',{x:5,y:y(v)+4},String(v)));});
++    ['overlap','retry'].forEach((key,index)=>{
++      const enabled=data.policy[key]!=null;
++      let segment=[];const flush=()=>{if(segment.length)svg.append(make('polyline',{points:segment.join(' '),stroke:index?'#7faeff':'#1858ff','stroke-dasharray':index?'4 3':'none'}));segment=[];};
++      points.forEach((p,i)=>{if(!p.observed||!enabled){flush();return;}segment.push(`${x(i)},${y(p[key])}`);const circle=make('circle',{cx:x(i),cy:y(p[key]),r:3,fill:index?'#7faeff':'#1858ff'});circle.append(make('title',{},`${p.at}: ${key} ${p[key]}건`));svg.append(circle);});flush();
++    });
++    [0,Math.floor(points.length/2),points.length-1].forEach(i=>svg.append(make('text',{x:x(i),y:height-5,'text-anchor':i===0?'start':i===points.length-1?'end':'middle'},new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(points[i].at)))));
++    host.replaceChildren(svg);
++  }
++  document.querySelectorAll('[data-an-mode]').forEach(button=>button.addEventListener('click',()=>{
++    const mode=button.dataset.anMode;document.querySelectorAll('[data-an-panel]').forEach(panel=>panel.hidden=panel.dataset.anPanel!==mode);
++    document.querySelectorAll('[data-an-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
++    const url=new URL(location.href);if(mode==='post')url.searchParams.set('anomaly_mode','post');else url.searchParams.delete('anomaly_mode');history.replaceState(null,'',url);chart();
++    const form=document.querySelector('.mp-live-toolbar form');
++    if(form){let field=form.querySelector('[name="anomaly_mode"]');if(!field){field=document.createElement('input');field.type='hidden';field.name='anomaly_mode';form.append(field);}field.value=mode;}
++  }));
++  if(new URL(location.href).searchParams.get('anomaly_mode')==='post')document.querySelector('[data-an-mode="post"]').click();
++  if(events.length)events[0].click();if(accounts.length)accounts[0].click();
++  window.addEventListener('hashchange',chart);window.addEventListener('resize',chart);chart();
++})();
+diff --git a/admin_dashboard/src/ticket_guard_admin/static/monitor_navigation.js b/admin_dashboard/src/ticket_guard_admin/static/monitor_navigation.js
+index c4b192c..5ea3e99 100644
+--- a/admin_dashboard/src/ticket_guard_admin/static/monitor_navigation.js
++++ b/admin_dashboard/src/ticket_guard_admin/static/monitor_navigation.js
+@@ -28,10 +28,11 @@
+       if(active) tab.setAttribute('aria-current','page'); else tab.removeAttribute('aria-current');
+     });
+     document.title=`DB 대시보드${isLive ? '' : ' 시안'} · ${names[view]} | 티켓가드`;
++    const scopeForm=document.querySelector('.mp-live-toolbar form');
++    if(scopeForm) scopeForm.action=`${location.pathname}#${view}`;
+     document.getElementById('mp-view-status').textContent=`${names[view]} 화면`;
+     draw(); if(focus) document.getElementById(`${view}-title`).focus({preventScroll:true});
+   }
+-  if(data.anomaly) window.TGPreviewAnomaly.init(data.anomaly);
+   window.addEventListener('hashchange',()=>route(true));
+   let frame=0;
+   function resize() { cancelAnimationFrame(frame); frame=requestAnimationFrame(draw); }
+diff --git a/admin_dashboard/src/ticket_guard_admin/templates/monitor_anomaly.html b/admin_dashboard/src/ticket_guard_admin/templates/monitor_anomaly.html
+new file mode 100644
+index 0000000..fba2149
+--- /dev/null
++++ b/admin_dashboard/src/ticket_guard_admin/templates/monitor_anomaly.html
+@@ -0,0 +1,19 @@
++<!-- 관리자 이상 관측 · 실제 서버 게시물과 명시적 preview 자료만 표시 -->
++{% macro anomaly_icon(name) -%}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{% if name == 'target' %}<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/>{% elif name == 'layers' %}<path d="m12 2 10 6-10 6L2 8Zm-10 11 10 6 10-6M2 18l10 5 10-5"/>{% elif name == 'retry' %}<path d="M20 9a8 8 0 0 0-14-5L3 7m0-5v5h5M4 15a8 8 0 0 0 14 5l3-3m0 5v-5h-5"/>{% elif name == 'users' %}<circle cx="9" cy="7" r="4"/><path d="M1 22v-3a8 8 0 0 1 16 0v3M17 3a4 4 0 0 1 0 8m2 3a7 7 0 0 1 4 7"/>{% elif name == 'bolt' %}<path d="m13 1-9 13h7l-1 9 10-14h-8Z"/>{% else %}<path d="m12 2 10 19H2Zm0 6v5m0 4v1"/>{% endif %}</svg>{%- endmacro %}
++<section class="mp-view an-view" data-preview-view="anomaly" aria-labelledby="anomaly-title" hidden>
++  <div class="mp-heading"><h1 id="anomaly-title" tabindex="-1">이상탐지</h1><div class="an-switch" role="group" aria-label="이상탐지 관점"><button type="button" data-an-mode="pre" aria-pressed="true">사전 탐지</button><button type="button" data-an-mode="post" aria-pressed="false">사후 처리</button></div></div>
++  <div class="an-notice" role="status"><span>{{ anomaly.notice }}</span><span>{{ anomaly.period }}</span></div>
++  <section data-an-panel="pre">
++    <div class="an-cards">{% for card in anomaly.pre_cards %}<article class="an-card"><span class="an-symbol">{{ anomaly_icon(['target','layers','retry','users'][loop.index0]) }}</span><div><h2>{{ card.label }}</h2><strong>{{ card.value if card.value is not none else '—' }}{% if card.value is not none %}<small>{{ card.unit }}</small>{% endif %}</strong><span class="an-state">{{ card.state }}</span></div></article>{% endfor %}</div>
++    <section class="an-box an-chart-box"><div class="an-box-heading"><h2>요청·응답 추이</h2><div class="an-legend"><span>● 응답 전 중첩</span><span>● 재요청 시도</span></div></div><div id="an-chart" aria-label="분 단위 관측 신호 추이"></div></section>
++    <div class="an-grid"><section class="an-box"><h2>최근 감지 목록</h2><div class="an-table-scroll"><table><thead><tr><th>시간</th><th>계정</th><th>이상 유형</th><th>상세</th></tr></thead><tbody>{% for row in anomaly.detections %}<tr><td data-an-time="{{ row.occurredAt }}"></td><td><button type="button" class="an-row-button" data-an-event="{{ row.eventId }}">{{ row.user }}</button></td><td>{{ row.label }}</td><td>서버 관측 · {{ row.observed|round(3) }}</td></tr>{% else %}<tr><td colspan="4">{{ '해당 조건의 감지 결과 없음' if anomaly.evaluated else '평가 완료 자료 없음 · 정책 및 수집 상태 확인' }}</td></tr>{% endfor %}</tbody></table></div></section>
++      <aside class="an-box" aria-live="polite"><h2 id="an-timeline-title">계정 타임라인</h2><ol id="an-timeline" class="an-timeline"><li>목록에서 관측 대상 선택</li></ol></aside></div>
++  </section>
++  <section data-an-panel="post" hidden>
++    <div class="an-cards">{% for card in anomaly.post_cards %}<article class="an-card"><span class="an-symbol">{{ anomaly_icon(['users','bolt','layers','warning'][loop.index0]) }}</span><div><h2>{{ card.label }}</h2><strong>{{ card.value if card.value is not none else '—' }}{% if card.value is not none %}<small>{{ card.unit }}</small>{% endif %}</strong><span class="an-state">{{ card.state }}</span></div></article>{% endfor %}</div>
++    <div class="an-grid"><section class="an-box"><h2>계정별 구매 사례</h2><p class="an-muted">실제 구매 성공 결과 · 공연·회차별 판정 · 최근 관측 시간창</p><div class="an-table-scroll"><table><thead><tr><th>계정</th><th>구매 건수</th><th>구매 수량</th><th>특이 사항</th></tr></thead><tbody>{% for row in anomaly.accounts %}<tr><td><button type="button" class="an-row-button" data-an-account="{{ loop.index0 }}">{{ row.user }}</button></td><td>{{ row.count }}건</td><td>{{ row.quantity }}매</td><td>{{ row.signals|join(' · ') or '관측된 이상 신호 없음' }}</td></tr>{% else %}<tr><td colspan="4">실제 구매 성공 자료 없음</td></tr>{% endfor %}</tbody></table></div></section>
++      <aside class="an-box" aria-live="polite"><h2 id="an-account-title">계정 상세</h2><dl class="an-detail"><div><dt>완료 속도</dt><dd id="an-speed">관측 대상 선택</dd></div><div><dt>요청·응답 경로</dt><dd id="an-route">연결 근거 확인 필요</dd></div><div><dt>실제 구매 결과</dt><dd id="an-results">관측 대상 선택</dd></div><div><dt>경쟁 상황</dt><dd>동일 공연·회차의 전체 재고 근거 미수집</dd></div></dl><ol id="an-purchase-timeline" class="an-timeline"></ol></aside></div>
++  </section>
++  {% if anomaly.truncated %}<p class="an-notice">목록은 최근 200개까지 표시 · 카드는 전체 관측 범위 집계</p>{% endif %}
++  <details class="an-policy"><summary>적용 정책·평가 상태</summary><div class="an-policy-grid">{% for rule in anomaly.policies %}<p><b>{{ rule.label }}</b><span>{{ rule.value }}</span></p>{% endfor %}</div><p>평가 완료 {{ anomaly.evaluated }}개 이벤트 · 지연 도착 대기 {{ anomaly.pending }}개 · 근거 부족 {{ anomaly.unavailable }}개</p><p>사전 규칙 건수는 고유 시도, 다중 페이지·사후 규칙은 고유 계정. 빠른 완료는 대기열 진입부터 구매 성공까지의 관측 시간입니다. 한도는 최근 1시간의 관측 구매 수량 기준입니다. 수집 완전성과 실제 봇 여부를 보장하지 않습니다.</p></details>
++</section>
+diff --git a/admin_dashboard/src/ticket_guard_admin/templates/monitor_live.html b/admin_dashboard/src/ticket_guard_admin/templates/monitor_live.html
+index a499b17..61d5419 100644
+--- a/admin_dashboard/src/ticket_guard_admin/templates/monitor_live.html
++++ b/admin_dashboard/src/ticket_guard_admin/templates/monitor_live.html
+@@ -8,6 +8,7 @@
+ {% for filename in ('theme_tokens.css','dashboard.css','shell.css','monitor_common.css','monitor_flow.css','monitor_live.css') %}<link rel="stylesheet" href="{{ base_path }}/admin-static/{{ filename }}{% if filename == 'monitor_common.css' %}?v=queue-card{% endif %}">{% endfor %}
+ {% for filename in ('monitor_charts.js','monitor_flow.js','monitor_navigation.js') %}<script src="{{ base_path }}/admin-static/{{ filename }}?v=flow-axes" defer></script>{% endfor %}
+ <link rel="stylesheet" href="{{ base_path }}/admin-static/monitor_network.css?v=server-metrics">
++<link rel="stylesheet" href="{{ base_path }}/admin-static/anomaly.css"><script src="{{ base_path }}/admin-static/anomaly.js" defer></script>
+ </head><body class="monitor-preview monitoring-live" data-monitor-mode="live">
+ <a class="mp-skip" href="#preview-content">본문 바로가기</a>
+ {% include 'header.html' %}{% include 'monitor_navigation.html' %}
+@@ -19,7 +20,7 @@
+ {% if not flow.unpublished %}<div class="mp-live-meta"><span class="mp-pill mp-confirmed">검증 공개 결과</span><span>기준 {{ flow.as_of_label }}</span><details><summary>집계 범위·게시 정보</summary><p>집계 범위 {{ flow.window_label }}</p><p>공개 {{ flow.published_label }}</p><p>접속 집계 단위: {{ flow.counting_label }} · 시계열은 현재 시각 기준 최근 12시간</p></details></div>{% endif %}
+   {% include 'monitor_user_flow.html' %}
+   {% include 'monitor_network.html' %}
+-  {% include 'monitor_unconnected.html' %}
++  {% include 'monitor_anomaly.html' %}
+   <noscript><p class="mp-warning">수치는 서버에서 조회되었습니다. 그래프와 관점 전환에는 JavaScript가 필요합니다.</p></noscript>
+   <p class="mp-chart-note mp-flow-publication-note">공개 결과만 조회합니다. 현재 파이프라인의 실행·검증 실패 여부는 조회하지 않습니다.</p>
+   <footer class="mp-footer">TicketGuard DB 대시보드 · 공개 지표 조회 <span>자동 갱신 없음 · 접속 또는 새로고침 시 조회</span></footer>
+diff --git a/admin_dashboard/src/ticket_guard_admin/templates/monitor_preview.html b/admin_dashboard/src/ticket_guard_admin/templates/monitor_preview.html
+index 1ce1860..0819236 100644
+--- a/admin_dashboard/src/ticket_guard_admin/templates/monitor_preview.html
++++ b/admin_dashboard/src/ticket_guard_admin/templates/monitor_preview.html
+@@ -14,7 +14,8 @@
+   <link rel="stylesheet" href="{{ base_path }}/admin-static/monitor_flow.css">
+   <script src="{{ base_path }}/admin-static/monitor_charts.js" defer></script>
+   <script src="{{ base_path }}/admin-static/monitor_flow.js" defer></script>
+-  <script src="{{ base_path }}/admin-static/monitor_anomaly.js" defer></script>
++  <link rel="stylesheet" href="{{ base_path }}/admin-static/anomaly.css">
++  <script src="{{ base_path }}/admin-static/anomaly.js" defer></script>
+   <script src="{{ base_path }}/admin-static/monitor_navigation.js" defer></script>
+ </head>
+ <body class="monitor-preview" data-review-owner="{{ admin_user }}" data-review-scope="{{ base_path }}" data-reference="{{ run_id or '' }}">
+@@ -25,7 +26,7 @@
+   <div class="mp-notice"><span class="mp-pill">시안용 샘플 데이터</span><span>샘플 데이터 기반 화면 시안 · 실제 DB 연결 없음</span><a href="{{ base_path }}/">실제 DB 화면 보기 ↗</a></div>
+   {% with flow=preview.flow, is_preview=true %}{% include "monitor_user_flow.html" %}{% endwith %}
+   {% include "preview_network.html" %}
+-  {% include "preview_anomaly.html" %}
++  {% include "monitor_anomaly.html" %}
+   <noscript><p class="mp-warning">그래프와 관점 전환은 JavaScript를 켜야 사용할 수 있습니다.</p></noscript>
+   <footer class="mp-footer">TicketGuard DB 대시보드 · 화면 구성 검토용 <span>{{ preview.snapshot }} 기준 고정 샘플</span></footer>
+ </main>
+diff --git a/admin_dashboard/src/ticket_guard_admin/user_flow/pages.py b/admin_dashboard/src/ticket_guard_admin/user_flow/pages.py
+index 64a60c1..39cb77f 100644
+--- a/admin_dashboard/src/ticket_guard_admin/user_flow/pages.py
++++ b/admin_dashboard/src/ticket_guard_admin/user_flow/pages.py
+@@ -10,6 +10,8 @@ from ticket_guard_admin.pages import templates
+ from .contracts import FlowError, scope_key
+ from .presentation import for_display, scope_label, unpublished_layout
+ from .reader import PublishedFlowReader
++from ticket_guard_admin.anomaly.reader import AnomalyReadError, read_anomaly
++from ticket_guard_admin.anomaly.presentation import display as anomaly_display
+ 
+ 
+ def render_published_dashboard(request, mongo_uri) -> HTMLResponse:
+@@ -23,7 +25,7 @@ def render_published_dashboard(request, mongo_uri) -> HTMLResponse:
+         context['network'] = network_for_display(None)
+         context['network_error'] = True
+     try:
+-        if set(request.query_params) - {'scope'} or len(request.query_params.getlist('scope')) > 1:
++        if set(request.query_params) - {'scope', 'anomaly_mode'} or len(request.query_params.getlist('scope')) > 1:
+             raise FlowError('unsupported_filter', '지원하지 않는 조회 조건 · 기존 기간·공연 단독 필터 대신 공개된 범위 조합을 선택해 주세요.')
+         context['scope'] = scope_key(request.query_params.get('scope', 'all'))
+         result = PublishedFlowReader(mongo_uri).read(context['scope'])
+@@ -37,7 +39,11 @@ def render_published_dashboard(request, mongo_uri) -> HTMLResponse:
+         context['header_status'] = {'no_publication': '공개 결과 없음', 'scope_not_found': '조회 범위 없음',
+                                     'unsupported_filter': '조회 조건 확인'}.get(exc.code, '공개 지표 조회 실패')
+         context['header_error'] = exc.code not in ('no_publication', 'scope_not_found', 'unsupported_filter')
+-    context['dashboard_data'] = {'flow': context['flow']}
++    try:
++        context['anomaly'] = anomaly_display(read_anomaly(mongo_uri, context['scope']))
++    except (AnomalyReadError, ValueError) as exc:
++        context['anomaly'] = anomaly_display(error=str(exc))
++    context['dashboard_data'] = {'flow': context['flow'], 'anomaly': context['anomaly']}
+     response = templates.TemplateResponse(request, 'monitor_live.html', context)
+     response.headers['Cache-Control'] = 'no-store'
+     return response
+diff --git a/admin_dashboard/tests/anomaly_browser_check.py b/admin_dashboard/tests/anomaly_browser_check.py
+new file mode 100644
+index 0000000..7b7e33e
+--- /dev/null
++++ b/admin_dashboard/tests/anomaly_browser_check.py
+@@ -0,0 +1,56 @@
++"""기존 게이트웨이에서 관리자 로그인·시안 전환·상세·반응형 검사. DB 시험 쓰기 없음."""
++import os
++from pathlib import Path
++
++from dotenv import dotenv_values
++from playwright.sync_api import sync_playwright
++
++
++def run():
++    root = Path(__file__).resolve().parents[2]
++    values = dotenv_values(root / '.env')
++    output = Path(os.environ['TEMP']) / 'ticketguard-anomaly-review'
++    output.mkdir(exist_ok=True)
++    with sync_playwright() as playwright:
++        browser = playwright.chromium.launch(channel='msedge', headless=True)
++        context = browser.new_context(viewport=dict(width=1820, height=1000))
++        base = 'http://localhost:8000'
++        context.request.get(base+'/login/')
++        csrf = next(c['value'] for c in context.cookies() if c['name']=='csrftoken')
++        response = context.request.post(base+'/api/action/', headers={'X-CSRFToken':csrf, 'Origin':base},
++            data={'action':'login','username':values['DEMO_ADMIN_USERNAME'],'password':values['DEMO_ADMIN_PASSWORD']})
++        assert response.status == 200, 'Administrator login failed'
++        page = context.new_page()
++        errors = []
++        page.on('pageerror', lambda error: errors.append(str(error)))
++        page.goto(base+'/admin/preview#anomaly', wait_until='networkidle')
++        panel = page.locator('[data-preview-view="anomaly"]')
++        assert panel.is_visible()
++        assert page.locator('[data-an-panel="pre"]').is_visible()
++        page.locator('[data-an-event="c"]').click()
++        assert 'C' in page.locator('#an-timeline-title').inner_text()
++        page.screenshot(path=str(output/'preview-pre-desktop.png'), full_page=True)
++        page.get_by_role('button', name='사후 처리', exact=True).click()
++        page.locator('[data-an-account="1"]').click()
++        assert 'B' in page.locator('#an-account-title').inner_text()
++        assert page.locator('[data-an-panel="post"]').is_visible()
++        assert 'TG-B1' in page.locator('#an-results').inner_text()
++        page.screenshot(path=str(output/'preview-post-desktop.png'), full_page=True)
++        page.reload(wait_until='networkidle')
++        assert page.locator('[data-an-panel="post"]').is_visible()
++        page.set_viewport_size(dict(width=390, height=844))
++        page.screenshot(path=str(output/'preview-post-mobile.png'), full_page=True)
++        assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), 'Mobile horizontal overflow'
++        page.goto(base+'/admin/#anomaly', wait_until='networkidle')
++        assert page.locator('[data-preview-view="anomaly"]').is_visible()
++        assert '시안용 샘플 데이터' not in page.locator('body').inner_text()
++        page.screenshot(path=str(output/'live-mobile.png'), full_page=True)
++        assert not errors, str(errors)
++        print('BROWSER_CHECK_PASSED pre/post selection, reload, mobile, live/sample separation')
++        print('Screenshots:', output)
++        context.close()
++        browser.close()
++
++
++if __name__ == '__main__':
++    run()
+diff --git a/admin_dashboard/tests/test_admin_anomaly.py b/admin_dashboard/tests/test_admin_anomaly.py
+new file mode 100644
+index 0000000..dac717e
+--- /dev/null
++++ b/admin_dashboard/tests/test_admin_anomaly.py
+@@ -0,0 +1,54 @@
++"""운영 조회 상태와 시안 분리·인증·표시 계약."""
++from datetime import datetime, timezone, timedelta
++
++import mongomock
++import pytest
++from fastapi.testclient import TestClient
++
++from ticket_guard_admin.anomaly.preview import build_preview
++from ticket_guard_admin.anomaly.reader import read_anomaly, AnomalyReadError
++from ticket_guard_admin.anomaly.presentation import display
++from ticket_guard_admin.app import create_admin_dashboard_app
++
++
++def test_unset_missing_and_failed_states_are_distinct():
++    assert display()['pre_cards'][0]['value'] is None
++    assert display(error='조회 실패')['pre_cards'][0]['state'] == '조회 실패'
++    data = build_preview()
++    data['policy']['fast'] = None
++    data['counts']['fast'] = None
++    assert display(data)['post_cards'][1]['state'] == '정책 미설정'
++    data['status'] = 'unobserved'
++    assert display(data)['post_cards'][0]['state'] == '필수 데이터 미수집'
++
++
++def test_read_publication_stale_blocked_and_scope(monkeypatch):
++    import ticket_guard_admin.anomaly.reader as reader
++    client = mongomock.MongoClient('mongodb://unused/test', tz_aware=True)
++    monkeypatch.setattr(reader, 'MongoClient', lambda *a, **k: client)
++    assert read_anomaly('mongodb://unused/test') is None
++    now = datetime.now(timezone.utc)
++    doc = build_preview() | dict(_id='all', scope='all', asOf=now.isoformat(), ruleVersion='version')
++    client.test.anomaly_public.insert_one(doc)
++    client.test.anomaly_health.insert_one(dict(_id='ingest', status='ready', asOf=now, ruleVersion='version'))
++    assert read_anomaly('mongodb://unused/test', now=now)['scope'] == 'all'
++    assert read_anomaly('mongodb://unused/test', scope='missing', now=now) is None
++    with pytest.raises(AnomalyReadError, match='오래된'):
++        read_anomaly('mongodb://unused/test', now=now+timedelta(seconds=130))
++    client.test.anomaly_health.update_one({}, {'$set': {'status':'blocked'}})
++    with pytest.raises(AnomalyReadError, match='공개 보류'):
++        read_anomaly('mongodb://unused/test', now=now)
++
++
++def test_preview_two_modes_auth_and_live_does_not_substitute_sample(admin_settings):
++    client = TestClient(create_admin_dashboard_app(admin_settings))
++    assert client.get('/preview').status_code == 403
++    preview = client.get('/preview?anomaly_mode=post', headers={'X-Admin-User':'manager'})
++    assert preview.status_code == 200
++    for text in ('사전 탐지','사후 처리','응답 전 중첩','단시간 복수 구매','한도 초과','계정별 구매 사례'):
++        assert text in preview.text
++    live = client.get('/?anomaly_mode=post', headers={'X-Admin-User':'manager'})
++    assert live.status_code == 200
++    assert '시안용 샘플 데이터' not in live.text
++    assert '조회 실패' in live.text and 'TG-B1' not in live.text
++    assert live.headers['cache-control'] == 'no-store'
+diff --git a/admin_dashboard/tests/test_admin_dashboard_pages.py b/admin_dashboard/tests/test_admin_dashboard_pages.py
+index 2d66aa8..184d29f 100644
+--- a/admin_dashboard/tests/test_admin_dashboard_pages.py
++++ b/admin_dashboard/tests/test_admin_dashboard_pages.py
+@@ -20,7 +20,7 @@ def test_preview_never_connects_to_system_database(admin_settings, monkeypatch):
+     assert page.status_code == 200
+     assert 'id="mp-queue-current">130개</div>' in page.text
+     assert "샘플 데이터 기반 화면 시안 · 실제 DB 연결 없음" in page.text
+-    assert all(title in page.text for title in ("흐름 분석", "의심 활동", "사용자 상세"))
++    assert all(title in page.text for title in ("흐름 분석", "최근 감지 목록", "계정 상세", "사전 탐지", "사후 처리"))
+     assert "RUNNING" not in page.text
+     assert "&lt;script&gt;" in page.text
+     assert 'href="/qa/"' in page.text
+diff --git a/compose.yml b/compose.yml
+index 571b1c3..ee15b24 100644
+--- a/compose.yml
++++ b/compose.yml
+@@ -146,6 +146,13 @@ services:
+       SPARK_MONGO_BULK_SIZE: ${SPARK_MONGO_BULK_SIZE:-200}
+       SPARK_MONGO_TIMEOUT_MS: ${SPARK_MONGO_TIMEOUT_MS:-10000}
+       SPARK_MONGO_WRITE_ATTEMPTS: ${SPARK_MONGO_WRITE_ATTEMPTS:-3}
++      # 미설정 규칙은 판정하지 않는다. 시안 수치를 기본 정책으로 사용하지 않는다.
++      ANOMALY_OVERLAP_ENABLED: ${ANOMALY_OVERLAP_ENABLED:-}
++      ANOMALY_RETRY_SECONDS: ${ANOMALY_RETRY_SECONDS:-}
++      ANOMALY_PAGES_SECONDS: ${ANOMALY_PAGES_SECONDS:-}
++      ANOMALY_FAST_SECONDS: ${ANOMALY_FAST_SECONDS:-}
++      ANOMALY_PURCHASE_SECONDS: ${ANOMALY_PURCHASE_SECONDS:-}
++      ANOMALY_ACCOUNT_LIMIT: ${ANOMALY_ACCOUNT_LIMIT:-}
+     networks:
+       - spark-kafka
+       - spark-mongo
+diff --git a/pipeline/anomaly/__init__.py b/pipeline/anomaly/__init__.py
+new file mode 100644
+index 0000000..f9eb9e4
+--- /dev/null
++++ b/pipeline/anomaly/__init__.py
+@@ -0,0 +1 @@
++"""행동 이상 관측. 형식 오류 격리 및 QA 판정과 독립적이다."""
+diff --git a/pipeline/anomaly/rules.py b/pipeline/anomaly/rules.py
+new file mode 100644
+index 0000000..61ba4c0
+--- /dev/null
++++ b/pipeline/anomaly/rules.py
+@@ -0,0 +1,189 @@
++"""서버 관측의 최소 투영과 재실행 가능한 기간별 규칙 평가."""
++import hashlib
++import json
++import math
++import os
++from collections import defaultdict
++from dataclasses import asdict, dataclass
++from urllib.parse import urlsplit
++
++from user_flow.events import body, stamp
++
++LABELS = {'overlap': '응답 전 중첩', 'retry': '재요청 시도', 'pages': '다중 페이지 계정',
++          'fast': '빠른 완료', 'purchases': '단시간 복수 구매', 'limit': '한도 초과'}
++KINDS = {'server_request', 'queue_enter', 'queue_register', 'booking_confirm_request', 'booking_confirm_success', 'booking_confirm_fail'}
++
++
++@dataclass(frozen=True)
++class Policy:
++    overlap: bool | None = None
++    retry: float | None = None
++    pages: float | None = None
++    fast: float | None = None
++    purchases: float | None = None
++    limit: int | None = None
++
++    @classmethod
++    def load(cls):
++        values = {}
++        for key, suffix in [('retry', 'RETRY_SECONDS'), ('pages', 'PAGES_SECONDS'),
++                            ('fast', 'FAST_SECONDS'), ('purchases', 'PURCHASE_SECONDS'), ('limit', 'ACCOUNT_LIMIT')]:
++            value = os.environ.get('ANOMALY_' + suffix)
++            if value:
++                number = float(value)
++                if not math.isfinite(number) or not 0 < number <= (10000 if key == 'limit' else 3600):
++                    raise ValueError('Invalid anomaly policy: ' + suffix)
++                if key == 'limit' and number != int(number):
++                    raise ValueError('Account limit must be an integer')
++                values[key] = int(number) if key == 'limit' else number
++        overlap = os.environ.get('ANOMALY_OVERLAP_ENABLED', '')
++        if overlap not in ('', '0', '1'):
++            raise ValueError('ANOMALY_OVERLAP_ENABLED must be 0 or 1')
++        if overlap == '1':
++            values['overlap'] = True
++        return cls(**values)
++
++    def version(self):
++        return hashlib.sha256(json.dumps(asdict(self), sort_keys=True).encode()).hexdigest()[:20]
++
++
++def project(event):
++    if event.get('source') != 'server' or event['eventType'] not in KINDS:
++        return None
++    details = event['details']
++    kind = event['eventType']
++    request = details.get('request', {})
++    payload = body(request.get('body'))
++    if kind == 'server_request' and (urlsplit(request.get('url', '')).path != '/api/action/'
++                                     or payload.get('action') != 'confirm'):
++        return None  # 폴링·대기열·로그인·정상 재시도는 구매 재요청과 분리한다.
++    at = stamp(event['occurredAt'])
++    ms = details.get('timing', {}).get('observationDurationMs')
++    duration = ms / 1000 if type(ms) in (int, float) and math.isfinite(ms) and 0 <= ms <= 86400000 else None
++    quantity = details.get('quantity')
++    row = dict(id=event['eventId'], time=at, received=stamp(event['receivedAt']), kind=kind,
++               user=event.get('userId'), attempt=event.get('bookingAttemptId') or payload.get('attemptId'),
++               page=event.get('pageInstanceId') or payload.get('pageId'),
++               show=event.get('showId') or payload.get('showId'), schedule=event.get('scheduleId'),
++               simulation=event.get('isSimulation') if type(event.get('isSimulation')) is bool else None,
++               result=event.get('result'), booking=details.get('bookingId'),
++               quantity=quantity if type(quantity) is int and quantity > 0 else None,
++               request=details.get('requestId') if kind == 'server_request' else None,
++               start=at-duration if duration is not None and kind == 'server_request' else None,
++               duration=duration, status=details.get('response', {}).get('status'),
++               sequence=event.get('requestSequence'))
++    row['error'] = event.get('errorCode')
++    for key in ('user', 'attempt', 'page', 'show', 'schedule', 'booking', 'request', 'error'):
++        if not isinstance(row[key], str) or not 0 < len(row[key]) <= 256:
++            row[key] = None
++    # 본문·헤더·토큰·좌석 정보는 복제하지 않는다.
++    row['fingerprint'] = hashlib.sha256(json.dumps(row, sort_keys=True).encode()).hexdigest()
++    return row
++
++
++def evaluate(observations, policy, now, *, window=3600, grace=300):
++    """행동 이상 관측만 판정한다. false는 적용된 규칙 범위에서의 비해당이다."""
++    unique = {}
++    for row in observations:
++        if now-window-grace <= row['time'] <= now:
++            if row['id'] in unique and unique[row['id']]['fingerprint'] != row['fingerprint']:
++                raise ValueError('Conflicting anomaly observation')
++            unique[row['id']] = row
++    rows = sorted(unique.values(), key=lambda row: (row['time'], row['id']))
++    attempts = defaultdict(set)
++    for row in rows:
++        if row['attempt'] and row['user'] and row['show'] and row['schedule']:
++            attempts[row['attempt']].add((row['user'], row['show'], row['schedule'], row['simulation']))
++    def enriched(row):
++        anchors = attempts[row['attempt']]
++        if len(anchors) != 1:
++            return row
++        user, show, schedule, simulation = next(iter(anchors))
++        if row['user'] != user or row['show'] not in (None, show) or row['schedule'] not in (None, schedule):
++            return row
++        return dict(row, show=show, schedule=schedule,
++                    simulation=simulation if row['simulation'] is None else row['simulation'])
++    rows = [enriched(row) for row in rows]
++    by_scope = defaultdict(list)
++    for row in rows:
++        by_scope[(row['user'], row['show'], row['schedule'], row['simulation'])].append(row)
++    findings, eligible = {}, defaultdict(set)
++    version = policy.version()
++
++    def hit(rule, current, evidence, observed):
++        identity = hashlib.sha256(f'{version}:{rule}:{current["id"]}'.encode()).hexdigest()
++        findings[identity] = dict(_id=identity, eventId=current['id'], isAnomaly=True,
++            rule=rule, label=LABELS[rule], phase='pre' if rule in ('overlap', 'retry', 'pages') else 'post',
++            occurredAt=current['time'], user=current['user'], attempt=current['attempt'],
++            show=current['show'], schedule=current['schedule'], simulation=current['simulation'],
++            ruleVersion=version, threshold=asdict(policy)[rule], observed=observed,
++            evidence=[dict(eventId=r['id'], at=r['time'], kind=r['kind']) for r in evidence])
++
++    for (user, show, schedule, simulation), group in by_scope.items():
++        if not user or not show or not schedule:
++            continue  # 공연·회차가 불명확한 자료는 결합하지 않는다.
++        requests, confirms, bookings, starts = [], [], {}, {}
++        for row in group:
++            if row['kind'] in ('queue_enter', 'queue_register') and row['attempt']:
++                starts.setdefault(row['attempt'], row)
++            if row['kind'] == 'server_request' and row['attempt'] and row['request'] and row['start'] is not None:
++                if any(r['request'] == row['request'] for r in requests):
++                    previous = next(r for r in requests if r['request'] == row['request'])
++                    if (previous['start'], previous['status']) != (row['start'], row['status']):
++                        raise ValueError('Conflicting server request identity')
++                    continue
++                if policy.overlap:
++                    eligible[row['id']].add('overlap')
++                    overlaps = [r for r in requests if r['attempt'] == row['attempt'] and
++                                max(r['start'], row['start']) < min(r['time'], row['time'])]
++                    if overlaps:
++                        hit('overlap', row, [overlaps[-1], row], min(overlaps[-1]['time'], row['time'])-max(overlaps[-1]['start'], row['start']))
++                requests.append(row)
++            if row['kind'] == 'booking_confirm_request' and row['attempt']:
++                for rule in ('retry', 'pages'):
++                    threshold = getattr(policy, rule)
++                    if threshold is None or (rule == 'pages' and not row['page']):
++                        continue
++                    eligible[row['id']].add(rule)
++                    matches = [r for r in confirms if row['time']-r['time'] <= threshold and
++                               (r['attempt'] == row['attempt'] if rule == 'retry' else r['page'] and r['page'] != row['page'])]
++                    if rule == 'retry':
++                        matches = [r for r in matches if not any(
++                            failure['kind'] == 'booking_confirm_fail' and failure['attempt'] == row['attempt'] and
++                            failure['error'] in ('SEAT_SOLD', 'INSUFFICIENT_STOCK') and r['time'] <= failure['time'] <= row['time']
++                            for failure in group)]
++                    if matches:
++                        hit(rule, row, [matches[-1], row], row['time']-matches[-1]['time'])
++                confirms.append(row)
++            if row['kind'] != 'booking_confirm_success' or row['result'] != 'success' or not row['booking'] or not row['quantity']:
++                continue
++            if row['booking'] in bookings:
++                previous = bookings[row['booking']]
++                if previous['quantity'] != row['quantity'] or previous['attempt'] != row['attempt']:
++                    raise ValueError('Conflicting purchase result')
++                continue
++            bookings[row['booking']] = row
++            if policy.fast is not None and row['attempt'] in starts:
++                eligible[row['id']].add('fast')
++                start = starts[row['attempt']]
++                if row['time']-start['time'] < policy.fast:
++                    hit('fast', row, [start, row], row['time']-start['time'])
++            if policy.purchases is not None:
++                eligible[row['id']].add('purchases')
++                recent = [r for r in bookings.values() if row['time']-r['time'] <= policy.purchases]
++                if len(recent) > 1:
++                    hit('purchases', row, recent, len(recent))
++            # 한도는 이 관측 시간창의 구매 수량 기준이다. 평생·누적 한도로 확대하지 않는다.
++            if policy.limit is not None:
++                eligible[row['id']].add('limit')
++                quantity = sum(r['quantity'] for r in bookings.values() if row['time']-r['time'] <= 3600)
++                if quantity > policy.limit:
++                    hit('limit', row, [r for r in bookings.values() if row['time']-r['time'] <= 3600], quantity)
++    evaluated = []
++    bad = {f['eventId'] for f in findings.values()}
++    for row in rows:
++        pending = row['time'] > now-grace
++        state = 'evaluated' if row['id'] in bad else 'pending' if pending else 'evaluated' if eligible[row['id']] else 'unavailable'
++        evaluated.append(dict(eventId=row['id'], isAnomaly=None if state != 'evaluated' else row['id'] in bad,
++                              evaluationStatus=state, evaluatedRules=sorted(eligible[row['id']]), ruleVersion=version))
++    return rows, list(findings.values()), evaluated
+diff --git a/pipeline/anomaly/store.py b/pipeline/anomaly/store.py
+new file mode 100644
+index 0000000..be1c4d6
+--- /dev/null
++++ b/pipeline/anomaly/store.py
+@@ -0,0 +1,122 @@
++"""기존 ingest의 내구성 있는 최소 관측과 추가 저장·원자적 화면 게시."""
++import json
++from dataclasses import asdict
++from datetime import datetime, timezone
++
++from .rules import LABELS, Policy, evaluate
++
++WINDOW = 3600
++GRACE = 300
++MAX_OBSERVATIONS = 25000
++
++
++def date(value):
++    return datetime.fromtimestamp(value, timezone.utc)
++
++
++def observe(database, row):
++    """중복 입력은 동일 관측만 허용한다. 실행 시각으로 만료 기한을 연장하지 않는다."""
++    collection = database.anomaly_observations
++    prior = collection.find_one({'_id': row['id']}, {'fingerprint': 1})
++    if prior and prior['fingerprint'] != row['fingerprint']:
++        raise ValueError('Conflicting anomaly observation')
++    collection.update_one({'_id': row['id'], 'fingerprint': row['fingerprint']}, {'$setOnInsert': dict(row, _id=row['id'],
++        expiresAt=date(row['time']+WINDOW+GRACE+86400))}, upsert=True)
++
++
++def indexes(database):
++    database.anomaly_observations.create_index([('time', 1), ('_id', 1)])
++    database.anomaly_observations.create_index('expiresAt', expireAfterSeconds=0)
++    database.anomaly_events.create_index([('occurredAt', 1), ('ruleVersion', 1)])
++
++
++def scope(row):
++    return json.dumps([row['simulation'], row['show'], row['schedule']], separators=(',', ':'))
++
++
++def publication(rows, findings, decisions, policy, now, selected='all'):
++    rows = [r for r in rows if now-WINDOW <= r['time'] <= now and (selected == 'all' or scope(r) == selected)]
++    ids = {r['id'] for r in rows}
++    findings = [f for f in findings if f['eventId'] in ids]
++    by_id = {r['id']: r for r in rows}
++    pre = [f for f in findings if f['phase'] == 'pre']
++    recent_pre = sorted(pre, key=lambda f: (f['occurredAt'], f['_id']), reverse=True)[:200]
++    post = [f for f in findings if f['phase'] == 'post']
++    counts = {rule: None if asdict(policy)[rule] is None else sum(f['rule'] == rule for f in findings) for rule in LABELS}
++    applicable = [d for d in decisions if d['eventId'] in ids]
++    covered_rules = {rule for d in applicable if d['evaluationStatus'] == 'evaluated' for rule in d['evaluatedRules']}
++    # 단위: 사전 규칙은 고유 시도, 다중 페이지·사후 규칙은 고유 계정.
++    for rule in counts:
++        if counts[rule] is not None:
++            counts[rule] = (len({(f['attempt'] if rule in ('overlap', 'retry') else f['user']) for f in findings if f['rule'] == rule})
++                            if rule in covered_rules else None)
++    purchases = {}
++    for row in rows:
++        if row['kind'] == 'booking_confirm_success' and row['result'] == 'success' and row['booking'] and row['quantity']:
++            purchases.setdefault(row['booking'], row)
++    accounts = []
++    for user in sorted({r['user'] for r in purchases.values() if r['user']}):
++        bought = [r for r in purchases.values() if r['user'] == user]
++        signals = [f for f in post if f['user'] == user]
++        accounts.append(dict(user=user, count=len(bought), quantity=sum(r['quantity'] for r in bought),
++            signals=sorted({f['label'] for f in signals}), bookings=[dict(id=r['booking'], quantity=r['quantity'],
++            show=r['show'], schedule=r['schedule'], at=r['time']) for r in bought],
++            evidence=[dict(at=r['time'], kind=r['kind'], eventId=r['id']) for r in rows if r['user'] == user][:100],
++            durations=[f['observed'] for f in signals if f['rule'] == 'fast']))
++    # 차트의 0은 수집 완전성이 확인되지 않아 생성하지 않는다.
++    series = []
++    for at in range(int((now-WINDOW)//60)*60, int(now//60)*60+1, 60):
++        series.append(dict(at=date(at).isoformat(), overlap=sum(f['rule'] == 'overlap' and at <= f['occurredAt'] < at+60 for f in pre),
++                           retry=sum(f['rule'] == 'retry' and at <= f['occurredAt'] < at+60 for f in pre),
++                           observed=any(at <= r['time'] < at+60 for r in rows)))
++    return dict(contractVersion=1, scope=selected, asOf=date(now).isoformat(), windowStart=date(now-WINDOW).isoformat(),
++        windowEnd=date(now).isoformat(), ruleVersion=policy.version(), policy=asdict(policy),
++        status='observed' if rows else 'unobserved', counts=counts,
++        attempts=len({f['attempt'] for f in pre if f['attempt']}) if covered_rules.intersection(('overlap','retry','pages')) else None,
++        subjects=len(accounts) if covered_rules.intersection(('fast','purchases','limit')) else None,
++        evaluated=sum(d['evaluationStatus'] == 'evaluated' for d in applicable),
++        pending=sum(d['evaluationStatus'] == 'pending' for d in applicable),
++        unavailable=sum(d['evaluationStatus'] == 'unavailable' for d in applicable),
++        detections=recent_pre,
++        timelines={r['id']: [dict(at=e['time'], kind=e['kind'], eventId=e['id']) for e in rows
++                   if e['attempt'] == r['attempt'] and e['user'] == r['user'] and scope(e) == scope(r)][:100]
++                   for r in [by_id[f['eventId']] for f in recent_pre]},
++        accounts=accounts[:200], series=series,
++        truncated=len(pre)>200 or len(accounts)>200,
++        coverage='수신한 서버 관측 범위 · 수집 완전성 미보장')
++
++
++def refresh(database, policy=None, now=None):
++    policy = policy or Policy.load()
++    now = now if now is not None else datetime.now(timezone.utc).timestamp()
++    database.anomaly_health.replace_one({'_id': 'ingest'}, {'_id': 'ingest', 'status': 'processing', 'asOf': date(now)}, upsert=True)
++    try:
++        rows = list(database.anomaly_observations.find({'time': {'$gte': now-2*WINDOW-GRACE, '$lte': now}})
++                    .sort([('time', 1), ('_id', 1)]).limit(MAX_OBSERVATIONS+1).max_time_ms(3000))
++        if len(rows) > MAX_OBSERVATIONS:
++            raise ValueError('Anomaly observation capacity exceeded')
++        rows, findings, decisions = evaluate(rows, policy, now, window=2*WINDOW)
++        for finding in findings:
++            database.anomaly_events.replace_one({'_id': finding['_id']}, finding, upsert=True)
++        # 지연된 예외 근거로 철회된 신호는 이력을 보존하며 Boolean만 정정한다.
++        database.anomaly_events.update_many({'ruleVersion': policy.version(),
++            'occurredAt': {'$gte': now-WINDOW, '$lte': now}, '_id': {'$nin': [f['_id'] for f in findings]}},
++            {'$set': {'isAnomaly': False, 'evaluationStatus': 'retracted'}})
++        # 이상 저장이 먼저 완료되어야 정상 문서 판정과 화면 게시를 진행한다.
++        current_ids = {r['id'] for r in rows if r['time'] >= now-WINDOW}
++        for decision in decisions:
++            if decision['eventId'] in current_ids:
++                database.clean_events.update_one({'_id': decision['eventId']}, {'$set': decision})
++        scopes = {'all'} | {scope(r) for r in rows}
++        if len(scopes) > 101:
++            raise ValueError('Anomaly scope capacity exceeded')
++        for selected in sorted(scopes):
++            document = publication(rows, findings, decisions, policy, now, selected)
++            if len(json.dumps(document).encode()) > 8*1024*1024:
++                raise ValueError('Anomaly publication capacity exceeded')
++            database.anomaly_public.replace_one({'_id': selected}, dict(document, _id=selected), upsert=True)
++        database.anomaly_health.replace_one({'_id': 'ingest'}, {'_id': 'ingest', 'status': 'ready',
++            'asOf': date(now), 'ruleVersion': policy.version()}, upsert=True)
++    except Exception:
++        database.anomaly_health.replace_one({'_id': 'ingest'}, {'_id': 'ingest', 'status': 'blocked', 'asOf': date(now)}, upsert=True)
++        raise
+diff --git a/pipeline/database/anomaly_permissions.js b/pipeline/database/anomaly_permissions.js
+new file mode 100644
+index 0000000..4086d30
+--- /dev/null
++++ b/pipeline/database/anomaly_permissions.js
+@@ -0,0 +1,19 @@
++// Explicit administrator-run preflight/setup. No existing account or role is changed.
++const target = db.getSiblingDB(process.env.MONGO_DATABASE || 'ticketguard');
++const roleName = 'ticketguardAnomalyReader';
++const collections = ['anomaly_public', 'anomaly_health'];
++const privileges = collections.map(collection => ({resource: {db: target.getName(), collection}, actions: ['find']}));
++const existing = target.getRole(roleName, {showPrivileges: true});
++if (existing) {
++  const normalize = values => JSON.stringify(values.map(p => ({resource: p.resource, actions: [...p.actions].sort()}))
++      .sort((a,b) => a.resource.collection.localeCompare(b.resource.collection)));
++  if (existing.roles.length || normalize(existing.privileges) !== normalize(privileges)) {
++    throw new Error('Existing anomaly reader role differs; no permissions changed');
++  }
++}
++if (process.env.ANOMALY_APPLY_SETUP === '1') {
++  if (!existing) target.createRole({role: roleName, privileges, roles: []});
++  print('Anomaly read-only role ready. No account roles changed.');
++} else {
++  print('Preflight only. Existing DB read role already covers these collections; restricted readers need explicit role assignment by the DB owner.');
++}
+diff --git a/pipeline/docs/anomaly.md b/pipeline/docs/anomaly.md
+new file mode 100644
+index 0000000..fe14af7
+--- /dev/null
++++ b/pipeline/docs/anomaly.md
+@@ -0,0 +1,110 @@
++# 이상 관측 적재와 관리자 화면
++
++## 적용 범위와 실행
++
++기준 코드는 main `7cdaab7`이며 사용자 승인에 따라 main에서 구현했다. 기존 `ingest`의
++Kafka 토픽·Consumer Group·Spark 체크포인트·clean/quarantine 저장을 유지한다.
++`flow`, `network` 모드는 변경하지 않는다. 별도 Spark 애플리케이션이나 토픽은 추가하지 않는다.
++기존 raw Consumer Group과 raw DB는 읽거나 수정하지 않는다.
++
++`write_partition`은 정상화된 기존 clean 문서를 보존하고 서버 이벤트에서 최소 관측을
++`anomaly_observations`에 멱등 저장한다. 같은 `foreachBatch`의 드라이버에서 관측을 재계산하고
++`anomaly_events` → clean 판정 필드 → `anomaly_public` → `anomaly_health=ready` 순으로 저장한다.
++분산 작업자는 기존 Spark 파티션에서 적재하지만 상관 계산은 현재 드라이버의 제한된 시간창에서 수행한다.
++대규모 분산 상관 계산을 제공하는 구현은 아니다.
++
++무이벤트 시간에도 ingest 진입점이 15초마다 같은 잠금 아래 판정을 재계산한다. 종료·실패 중에는
++게시하지 않는다. 별도 쓰기는 트랜잭션이 아니며 중간 실패 시 게시 상태를 blocked로 바꾸고
++Spark 배치를 실패시킨다. 동일 입력의 재시도가 부분 쓰기를 복구한다.
++관리자 읽기는 health를 앞뒤로 확인하고 게시 시각·규칙 버전이 일치할 때만 수치를 제공한다.
++
++## 설정
++
++루트 `.env`에서 아래 정책을 설정하면 기존 compose의 spark 서비스에 전달된다.
++모두 기본값은 비어 있으며, 빈 항목은 판정하지 않는다. 설정 예시는 운영 기준이 아니다.
++
++| 변수 | 의미 | 범위 |
++|---|---|---|
++| ANOMALY_OVERLAP_ENABLED | 구매 요청의 서버 관측 구간 중첩 | 1 활성, 0 또는 빈 값 미설정 |
++| ANOMALY_RETRY_SECONDS | 동일 예매 시도의 후속 구매 요청 시간창 | 양의 유한 초, 최대 3600 |
++| ANOMALY_PAGES_SECONDS | 동일 계정·공연·회차에서 다른 페이지의 구매 요청 시간창 | 양의 유한 초, 최대 3600 |
++| ANOMALY_FAST_SECONDS | 대기열 진입부터 구매 성공까지의 관측 시간이 이 값 미만 | 양의 유한 초, 최대 3600 |
++| ANOMALY_PURCHASE_SECONDS | 서로 다른 구매 성공이 두 건 이상 발생한 시간창 | 양의 유한 초, 최대 3600 |
++| ANOMALY_ACCOUNT_LIMIT | 동일 계정·공연·회차의 최근 1시간 관측 구매 수량 한도 | 양의 정수, 최대 10000 |
++
++한도는 전체 기간이나 회차 전체의 누적 구매 제한을 의미하지 않는다. 전체 누적 한도가 필요하면
++관측 시간창 밖의 구매 원장을 연결하는 별도 계약이 필요하다. 시안 수치를 운영 정책으로 채우지 않는다.
++
++## 저장 계약
++
++| 저장 대상 | 추가 내용 |
++|---|---|
++| clean_events | `isAnomaly`: BSON Boolean 또는 미평가 null, `evaluationStatus`, `evaluatedRules`, `ruleVersion` |
++| anomaly_observations | 서버 이벤트의 식별자·계정·시도·공연·회차·시각·구매 수량·요청 구간과 해시 |
++| anomaly_events | 이상 근거, `isAnomaly=true`, 규칙·기준값·관측값·참조 이벤트 |
++| anomaly_public | 범위별 `_id`와 최근 1시간의 단일 화면 게시 문서 |
++| anomaly_health | ingest의 processing/ready/blocked 및 게시 시각·규칙 버전 |
++
++`false`는 `evaluatedRules`에 나열된 규칙을 평가했고 해당 관측 범위에서 비해당이라는 뜻이다.
++모든 행동이 정상임을 보장하지 않는다. `pending`은 지연 도착 유예 300초,
++`unavailable`은 정책 미설정 또는 근거 부족, `unsupported`는 지원하지 않는 이벤트다.
++`context_only`는 표시 시간창 이전의 상관 근거, `outside_window`는 계산 시간창 밖,
++`future`는 아직 관측 시각에 도달하지 않은 입력이다.
++이 상태는 null을 사용한다. 판정 필드가 없는 과거 자료는 정상으로 읽지 않는다.
++raw_events와 quarantine_events에는 행동 판정을 임의로 추가하지 않는다.
++
++정규화 성공한 이상 이벤트도 clean_events에 유지한다. 기존 clean 필드는 삭제하지 않는다.
++이상 문서 ID는 규칙 버전·종류·기준 이벤트 ID의 해시다. 같은 원본 이벤트 ID의 다른 최소 관측은
++거부한다. 지연된 좌석 경쟁·재고 부족 근거로 취소된 신호는 anomaly_events에서 삭제하지 않고
++`isAnomaly=false`, `evaluationStatus=retracted`로 정정한다. 규칙 버전이 다른 이력은 유지한다.
++새 정책으로 과거 원본 전체를 재처리하거나 백필하지 않는다.
++
++## 판단 근거와 한계
++
++- 서버의 구매 업무 이벤트와 `/api/action/`의 confirm 관측만 사용한다. 브라우저 판정값은 신뢰하지 않는다.
++- 폴링·로그인·page_enter·일반적인 화면 전환은 규칙 입력에서 제외한다.
++- 요청 시작·종료는 `server_request.occurredAt`과 `observationDurationMs`로 재구성한 서버 관측 구간이다.
++  브라우저 전송 시간이나 네트워크 왕복 시간으로 표시하지 않는다. 요청 ID·시도·공연·회차가 필요하다.
++- capture에 회차가 없으면 같은 예매 시도의 유일한 서버 업무 이벤트에서만 보완한다.
++- 재요청은 서버가 수락한 `booking_confirm_request`의 후속 관측이다. SEAT_SOLD/INSUFFICIENT_STOCK
++  실패에 따른 후속 구매 요청은 제외한다. 이미 성공한 구매 재응답은 구매 성공으로 다시 세지 않는다.
++- 다중 페이지는 서로 다른 pageInstanceId에서 구매 요청이 관측되었다는 뜻이며 공유 계정·봇 확정이 아니다.
++- 구매는 성공한 bookingId별로 중복 제거하고 quantity를 합산한다. 요청 횟수와 실제 구매 수량은 다르다.
++- 빠른 완료는 대기열 진입 → 구매 성공의 시간이다. `durationMs`의 서버 함수 처리 시간을 조작 속도로 쓰지 않는다.
++- 한 시도에 여러 신호가 있어도 고유 감지 시도는 한 번 센다. 사전 규칙 카드는 고유 시도,
++  다중 페이지·사후 카드는 고유 계정, 차트는 분당 신호 이벤트 수다.
++  검토 대상은 사후 평가가 가능한 범위의 실제 구매 성공 계정 수다.
++- 전체 재고와 요청→구매 결과의 정확한 상관 계약은 현재 부족하여 상세에 미수집 상태를 표시한다.
++- 지원 입력이 없거나 해당 규칙의 근거가 없으면 0 대신 미수집/근거 부족을 표시한다.
++  관측 이벤트가 없는 분은 차트 선을 연결하지 않는다. 수집 완전성은 보장하지 않는다.
++
++## 용량과 보존
++
++최근 1시간을 표시하며 상관 계산에는 앞선 1시간과 300초 유예를 추가로 읽는다.
++한 번에 최대 25000개 관측, 전체 포함 101개 범위, 게시물 8MiB까지 허용한다.
++초과하면 일부 결과를 정상으로 공개하지 않고 배치를 실패시킨다.
++관측은 이벤트 시간 기준 TTL로 제거한다. 원본·정답표·본문·쿠키·토큰은 복제하지 않는다.
++화면 목록은 200개, 타임라인은 100개로 제한하며 카드 집계는 전체 관측 범위다.
++저장된 이상 이력에는 자동 삭제 정책을 추가하지 않았다. 운영 보존 기간은 별도 결정이 필요하다.
++
++## 화면과 배포 경계
++
++- 실제 사전 화면: `/admin/#anomaly`
++- 실제 사후 화면: `/admin/?anomaly_mode=post#anomaly`
++- 고정 시안: `/admin/preview#anomaly`, `/admin/preview?anomaly_mode=post#anomaly`
++- 실제 화면은 조회 실패 시 시안으로 대체하지 않는다. 120초를 넘긴 게시물도 수치 공개를 보류한다.
++- 기존 `scope`의 전체/정확한 [simulation, show, schedule] 조합을 공유한다.
++- 게이트웨이 관리자 인증·기존 공개 포트를 유지한다. 관리자 앱은 읽기만 수행한다.
++- Spark 쓰기 DB와 관리자 URI의 대상 DB가 같아야 한다. 관리자에는 anomaly_public/anomaly_health find만 필요하다.
++  기존 DB 전체 read 계정은 권한 추가 없이 조회 가능하다. 제한 역할을 쓰면 DB 담당자가
++  `database/anomaly_permissions.js`를 먼저 사전 검사하고, 명시적 플래그로 역할 생성 및 기존 계정 역할 연결을 검토해야 한다.
++  스크립트는 기존 계정·역할을 자동 수정하지 않는다.
++- 이 작업은 운영 계정·권한·데이터·체크포인트 변경을 실행하지 않는다. 운영 ingest는 별도 적용이 필요하다.
++
++## 검사
++
++`PYTHONPATH=pipeline`으로 `pipeline/tests/test_anomaly.py`와 기존 관리자·QA 테스트를 실행한다.
++`tests/anomaly_integration.py`는 고정된 anomaly-test-kafka/anomaly-test-mongo 호스트의
++폐쇄 시험 네트워크에서만 실행한다. `ANOMALY_ISOLATED_TEST=1`이 필요하다.
++실제 Kafka → Spark foreachBatch → MongoDB의 정상·격리·이상 저장과 새 체크포인트 재소비를 검증한다.
++운영 토픽과 DB를 시험에 사용하지 않는다.
+diff --git a/pipeline/ingestion/mongo_writer.py b/pipeline/ingestion/mongo_writer.py
+index a2a52d8..8a79afc 100644
+--- a/pipeline/ingestion/mongo_writer.py
++++ b/pipeline/ingestion/mongo_writer.py
+@@ -5,11 +5,17 @@
+ import time
+ from datetime import datetime, timezone
+ from functools import partial
++from threading import RLock
+ from pymongo import MongoClient, UpdateOne
+ from pymongo.errors import AutoReconnect, BulkWriteError, NetworkTimeout, WTimeoutError
+ from pymongo.write_concern import WriteConcern
+ from ingestion.records import document
+ from ingestion.normalization import normalize
++from anomaly.rules import Policy, project
++from anomaly.store import observe, refresh as refresh_anomalies, indexes as anomaly_indexes
++from user_flow.events import decode
++
++ANOMALY_LOCK = RLock()
+ 
+ 
+ def client_for(config):
+@@ -64,6 +70,16 @@ def write_partition(rows, config):
+             item = document(row)
+             clean_item, quarantine_item = normalize(item['value'], item)
+             if clean_item is not None:
++                observation = project(decode(item['value']))
++                if observation is not None:
++                    observe(client[config.database], observation)
++                state = 'unsupported'
++                if observation is not None:
++                    now = datetime.now(timezone.utc).timestamp()
++                    state = ('outside_window' if observation['time'] < now-7500 else
++                             'context_only' if observation['time'] < now-3600 else
++                             'future' if observation['time'] > now+30 else 'pending')
++                clean_item.update(isAnomaly=None, evaluationStatus=state)
+                 clean_pending.append(UpdateOne({'_id': clean_item['_id']}, {'$setOnInsert': clean_item}, upsert=True))
+             else:
+                 quarantine_pending.append(UpdateOne({'_id': quarantine_item['_id']}, {'$setOnInsert': quarantine_item}, upsert=True))
+@@ -87,8 +103,42 @@ def write_partition(rows, config):
+ 
+ 
+ def write_batch(batch_df, batch_id, config):
++    with ANOMALY_LOCK:
++        try:
++            _write_batch(batch_df, batch_id, config)
++        except Exception:
++            client = None
++            try:
++                client = client_for(config)
++                client[config.database].anomaly_health.update_one({'_id': 'ingest'},
++                    {'$set': {'status': 'blocked'}}, upsert=True)
++            finally:
++                if client is not None:
++                    client.close()
++            raise RuntimeError('Ingest write failed; anomaly publication blocked') from None
++
++
++def refresh_anomaly_state(config):
++    """무이벤트 시간에도 대기 판정과 오래된 화면을 갱신한다."""
++    with ANOMALY_LOCK:
++        client = client_for(config)
++        try:
++            refresh_anomalies(client[config.database], Policy.load())
++        finally:
++            client.close()
++
++
++def _write_batch(batch_df, batch_id, config):
++    policy = Policy.load()  # 설정 오류는 쓰기 전에 거부한다.
+     print(f'pipeline batch_start id={batch_id}', flush=True)
+     batch_df.foreachPartition(partial(write_partition, config=config))
++    client = client_for(config)
++    try:
++        database = client[config.database]
++        anomaly_indexes(database)
++        refresh_anomalies(database, policy)
++    finally:
++        client.close()
+     refresh_metrics(config)
+     print(f'pipeline batch_saved id={batch_id}', flush=True)
+ 
+diff --git a/pipeline/main.py b/pipeline/main.py
+index 516a494..ba7a3b2 100644
+--- a/pipeline/main.py
++++ b/pipeline/main.py
+@@ -8,7 +8,7 @@ import sys
+ from functools import partial
+ from pyspark.sql import SparkSession
+ from configuration.ingest import Settings
+-from ingestion.mongo_writer import write_batch
++from ingestion.mongo_writer import write_batch, refresh_anomaly_state
+ 
+ 
+ def main():
+@@ -76,7 +76,9 @@ def main():
+             if stopping:
+                 query.stop()
+             else:
+-                query.awaitTermination()
++                while not query.awaitTermination(15):
++                    if not stopping:
++                        refresh_anomaly_state(config)
+     except Exception as exc:
+         if not stopping:
+             # Full Spark/PyMongo exceptions can contain records or credentials.
+diff --git a/pipeline/tests/anomaly_integration.py b/pipeline/tests/anomaly_integration.py
+new file mode 100644
+index 0000000..8f37fc2
+--- /dev/null
++++ b/pipeline/tests/anomaly_integration.py
+@@ -0,0 +1,76 @@
++"""격리 Kafka·실제 Spark foreachBatch·MongoDB 적재/재전달 검사. 운영 주소 사용 금지."""
++import json
++import os
++import tempfile
++from datetime import datetime, timezone
++from functools import partial
++from types import SimpleNamespace
++from uuid import uuid4
++
++from pymongo import MongoClient
++from pyspark.sql import SparkSession
++
++from ingestion.mongo_writer import write_batch
++from anomaly.rules import Policy
++from anomaly.store import refresh
++
++
++def run():
++    if os.environ.get('ANOMALY_ISOLATED_TEST') != '1':
++        raise ValueError('Isolated test acknowledgement required')
++    kafka = 'anomaly-test-kafka:9092'
++    mongo = 'anomaly-test-mongo'
++    identity = uuid4().hex[:12]
++    topic = 'anomaly-integration-' + identity
++    config = SimpleNamespace(mongo_host=mongo, mongo_port=27017, database='anomaly_test_' + identity,
++        username=None, password=None, timeout_ms=10000, retries=2, bulk_size=20)
++    now = datetime.now(timezone.utc).timestamp()
++    def event(identity, kind, at, **extra):
++        row = dict(schemaVersion=1, eventId=identity, eventType=kind,
++            occurredAt=datetime.fromtimestamp(at, timezone.utc).isoformat(),
++            receivedAt=datetime.fromtimestamp(at, timezone.utc).isoformat(),
++            source='server', userId='integration-account', bookingAttemptId='attempt',
++            showId='show', scheduleId='evening', pageInstanceId='page', result='success',
++            isSimulation=False, details={})
++        row.update(extra)
++        return row
++    records = [event('start','queue_enter',now-500), event('request-a','booking_confirm_request',now-450),
++        event('request-b','booking_confirm_request',now-448),
++        event('purchase','booking_confirm_success',now-440,details=dict(bookingId='B1',quantity=2))]
++    values = [json.dumps(r) for r in records] + [json.dumps(records[1]), 'malformed']
++    os.environ['ANOMALY_RETRY_SECONDS'] = '5'
++    os.environ['ANOMALY_FAST_SECONDS'] = '120'
++    spark = SparkSession.builder.appName('ticketguard-isolated-anomaly-test').config('spark.ui.enabled','false').getOrCreate()
++    spark.sparkContext.setLogLevel('ERROR')
++    client = MongoClient(mongo, tz_aware=True)
++    try:
++        spark.createDataFrame([(value,) for value in values], ['value']).write.format('kafka').option('kafka.bootstrap.servers',kafka).option('topic',topic).save()
++        source = spark.readStream.format('kafka').option('kafka.bootstrap.servers',kafka).option('subscribe',topic).option('startingOffsets','earliest').load()
++        checkpoint = tempfile.mkdtemp(prefix='anomaly-integration-')
++        query = source.writeStream.foreachBatch(partial(write_batch,config=config)).option('checkpointLocation',checkpoint).trigger(availableNow=True).start()
++        if not query.awaitTermination(90):
++            query.stop()
++            raise RuntimeError('Spark integration timed out')
++        db = client[config.database]
++        assert db.clean_events.count_documents({}) == 4
++        assert db.quarantine_events.count_documents({}) == 1
++        assert db.anomaly_events.count_documents({}) == 2
++        assert db.clean_events.find_one({'_id':'request-a'})['isAnomaly'] is False
++        assert db.clean_events.find_one({'_id':'request-b'})['isAnomaly'] is True
++        assert db.clean_events.find_one({'_id':'purchase'})['isAnomaly'] is True
++        assert db.anomaly_public.find_one({'_id':'all'})['accounts'][0]['quantity'] == 2
++        # 별도 체크포인트에서 같은 Kafka 입력을 재소비해도 저장 건수는 유지된다.
++        replay = source.writeStream.foreachBatch(partial(write_batch,config=config)).option('checkpointLocation',tempfile.mkdtemp(prefix='anomaly-replay-')).trigger(availableNow=True).start()
++        if not replay.awaitTermination(90):
++            replay.stop()
++            raise RuntimeError('Spark replay timed out')
++        assert db.anomaly_events.count_documents({}) == 2
++        assert db.clean_events.count_documents({}) == 4
++        print('ANOMALY_INTEGRATION_PASSED real Kafka + Spark streaming + MongoDB + replay', flush=True)
++    finally:
++        client.close()
++        spark.stop()
++
++
++if __name__ == '__main__':
++    run()
+diff --git a/pipeline/tests/test_anomaly.py b/pipeline/tests/test_anomaly.py
+new file mode 100644
+index 0000000..6000cfa
+--- /dev/null
++++ b/pipeline/tests/test_anomaly.py
+@@ -0,0 +1,181 @@
++"""서버 근거·판정 상태·재전달·추가 저장과 게시 실패 회귀 검사."""
++import json
++from dataclasses import asdict
++from datetime import datetime, timezone
++from types import SimpleNamespace
++
++import mongomock
++import pytest
++
++from anomaly.rules import Policy, evaluate, project
++from anomaly.store import observe, refresh
++from ingestion.mongo_writer import write_partition
++from user_flow.events import iso
++
++
++def event(identity, kind='booking_confirm_request', at=9000, **overrides):
++    item = dict(schemaVersion=1, eventId=identity, eventType=kind, occurredAt=iso(at), receivedAt=iso(at),
++        source='server', userId='account', bookingAttemptId='attempt', showId='show', scheduleId='evening',
++        pageInstanceId='page', result='success', isSimulation=False, details={})
++    item.update(overrides)
++    return item
++
++
++def rows(*events):
++    return [project(item) for item in events]
++
++
++def test_no_policy_or_missing_context_is_not_normal(monkeypatch):
++    for key in list(__import__('os').environ):
++        if key.startswith('ANOMALY_'):
++            monkeypatch.delenv(key)
++    assert asdict(Policy.load()) == dict.fromkeys(asdict(Policy()))
++    observations = rows(event('a'), event('b', userId=None))
++    assert all(r['isAnomaly'] is None for r in evaluate(observations, Policy(), 9400)[2])
++    result = evaluate(observations, Policy(retry=5), 9400)[2]
++    assert result[0]['isAnomaly'] is False
++    assert result[1]['isAnomaly'] is None
++
++
++def test_pending_then_normal_and_late_reordered_anomaly():
++    a, b = rows(event('a', at=9000), event('b', at=9002))
++    assert evaluate([a], Policy(retry=5), 9010)[2][0]['evaluationStatus'] == 'pending'
++    first = evaluate([a], Policy(retry=5), 9400)
++    assert first[2][0]['isAnomaly'] is False
++    ordered = evaluate([a, b, b], Policy(retry=5), 9400)
++    reordered = evaluate([b, a], Policy(retry=5), 9400)
++    assert ordered == reordered
++    assert len(ordered[1]) == 1 and ordered[1][0]['evidence'][0]['eventId'] == 'a'
++    assert ordered[2][1]['isAnomaly'] is True
++
++
++def test_conflicting_event_id_is_rejected():
++    a = project(event('a'))
++    b = project(event('a', at=9001))
++    with pytest.raises(ValueError, match='Conflicting'):
++        evaluate([a, b], Policy(retry=5), 9400)
++    database = mongomock.MongoClient().test
++    observe(database, a)
++    with pytest.raises(ValueError):
++        observe(database, b)
++
++
++def test_polling_browser_flags_and_client_page_signals_are_excluded():
++    assert project(event('browser', source='browser', isAnomaly=True)) is None
++    assert project(event('poll', kind='server_request', details=dict(request=dict(url='/api/action/',
++        body=dict(state='captured', representation='json', value=dict(action='heartbeat')))))) is None
++    assert project(event('page', kind='page_enter')) is None
++
++
++def test_overlap_requires_server_interval_and_attempt_scope():
++    def request(identity, at, duration, attempt='attempt'):
++        return project(event(identity, 'server_request', at, bookingAttemptId=attempt,
++            details=dict(requestId=identity, request=dict(url='/api/action/',body=dict(state='captured',representation='json',value=dict(action='confirm'))),
++                         timing=dict(observationDurationMs=duration), response=dict(status=200))))
++    a, b, c = request('a', 9002, 2000), request('b', 9003, 2000), request('c', 9003, 2000, 'other')
++    result = evaluate([c, b, a], Policy(overlap=True), 9400)
++    assert [r['eventId'] for r in result[1]] == ['b']
++    assert result[1][0]['observed'] == 1
++
++
++def test_purchase_success_dedup_units_and_scope():
++    events = rows(event('start', 'queue_enter', 8990),
++        event('a', 'booking_confirm_success', 9000, details=dict(bookingId='B1', quantity=2)),
++        event('copy', 'booking_confirm_success', 9001, details=dict(bookingId='B1', quantity=2)),
++        event('b', 'booking_confirm_success', 9005, bookingAttemptId='second', details=dict(bookingId='B2', quantity=1)),
++        event('other', 'booking_confirm_success', 9006, scheduleId='other', details=dict(bookingId='B3', quantity=4)))
++    _, signals, _ = evaluate(events, Policy(fast=15, purchases=10, limit=2), 9400)
++    assert [(f['rule'], f['observed']) for f in signals if f['eventId']=='b'] == [('purchases', 2), ('limit', 3)]
++    assert any(f['rule']=='fast' and f['observed']==10 for f in signals)
++    assert not any(f['eventId']=='copy' for f in signals)
++
++
++def test_pages_is_observation_not_shared_account_verdict():
++    result = evaluate(rows(event('a'), event('b', at=9002, pageInstanceId='other')), Policy(pages=10), 9400)
++    assert result[1][0]['label'] == '다중 페이지 계정'
++    assert 'bot' not in json.dumps(result[1])
++
++
++def test_late_stock_failure_retracts_signal_but_preserves_history():
++    database = mongomock.MongoClient().test
++    for row in rows(event('a'), event('b', at=9002)):
++        observe(database, row)
++        database.clean_events.insert_one({'_id':row['id']})
++    refresh(database, Policy(retry=5), 9400)
++    assert database.anomaly_events.find_one()['isAnomaly'] is True
++    observe(database, project(event('failure', 'booking_confirm_fail', 9001, errorCode='SEAT_SOLD', result='failure')))
++    refresh(database, Policy(retry=5), 9400)
++    assert database.anomaly_events.count_documents({}) == 1
++    assert database.anomaly_events.find_one()['isAnomaly'] is False
++    assert database.anomaly_events.find_one()['evaluationStatus'] == 'retracted'
++    assert database.clean_events.find_one({'_id':'b'})['isAnomaly'] is False
++
++
++def test_capture_scope_is_inferred_only_from_unique_server_attempt():
++    row = project(event('capture', 'server_request', 9002, schemaVersion=2, scheduleId=None, isSimulation=None,
++        details=dict(requestId='request', request=dict(url='/api/action/', body=dict(state='captured',representation='json',value=dict(action='confirm'))),
++                     timing=dict(observationDurationMs=1000), response=dict(status=200))))
++    result = evaluate([project(event('anchor')), row], Policy(overlap=True), 9400)
++    assert result[0][1]['schedule']=='evening' and result[0][1]['simulation'] is False
++    assert result[2][1]['isAnomaly'] is False
++
++
++def test_publication_idempotence_boolean_and_failure_recovery(monkeypatch):
++    database = mongomock.MongoClient(tz_aware=True).test
++    for item in rows(event('a'), event('b', at=9002)):
++        observe(database, item)
++        database.clean_events.insert_one(dict(_id=item['id']))
++    policy = Policy(retry=5)
++    refresh(database, policy, 9400)
++    before = list(database.anomaly_events.find())
++    refresh(database, policy, 9400)
++    assert list(database.anomaly_events.find()) == before
++    assert database.clean_events.find_one({'_id':'a'})['isAnomaly'] is False
++    assert database.clean_events.find_one({'_id':'b'})['isAnomaly'] is True
++    assert database.anomaly_public.find_one({'_id':'all'})['attempts'] == 1
++    real = database.anomaly_public.replace_one
++    monkeypatch.setattr(database.anomaly_public, 'replace_one', lambda *a, **k: (_ for _ in ()).throw(RuntimeError('write failed')))
++    with pytest.raises(RuntimeError):
++        refresh(database, policy, 9400)
++    assert database.anomaly_health.find_one() ['status'] == 'blocked'
++    monkeypatch.setattr(database.anomaly_public, 'replace_one', real)
++    refresh(database, policy, 9400)
++    assert database.anomaly_health.find_one()['status'] == 'ready'
++    assert database.anomaly_events.count_documents({}) == 1
++
++
++def test_retention_capacity_and_missing_fields_do_not_become_zero(monkeypatch):
++    from anomaly import store
++    database = mongomock.MongoClient().test
++    observe(database, project(event('a', userId=None)))
++    refresh(database, Policy(retry=5), 9400)
++    assert database.anomaly_public.find_one({'_id':'all'})['counts']['retry'] is None
++    monkeypatch.setattr(store, 'MAX_OBSERVATIONS', 0)
++    with pytest.raises(ValueError, match='capacity'):
++        refresh(database, Policy(), 9400)
++    assert database.anomaly_health.find_one()['status'] == 'blocked'
++
++
++def test_partition_preserves_clean_and_quarantine_without_raw_write(monkeypatch):
++    import ingestion.mongo_writer as writer
++    client = mongomock.MongoClient()
++    monkeypatch.setattr(writer, 'client_for', lambda config: client)
++    def row(value, offset):
++        return SimpleNamespace(topic='events', partition=0, offset=offset, key=None, value=value,
++            timestamp=datetime.now(timezone.utc), timestampType=0)
++    records = [row(json.dumps(event('a')).encode(), 0), row(b'invalid', 1)]
++    config = SimpleNamespace(database='test', timeout_ms=3000, retries=1, bulk_size=100)
++    write_partition(records, config)
++    write_partition(records, config)
++    assert client.test.clean_events.count_documents({}) == 1
++    assert client.test.quarantine_events.count_documents({}) == 1
++    assert client.test.anomaly_observations.count_documents({}) == 1
++    assert client.test.clean_events.find_one()['isAnomaly'] is None
++    assert 'raw_events' not in client.test.list_collection_names()
++
++
++@pytest.mark.parametrize('name,value', [('FAST_SECONDS','nan'), ('RETRY_SECONDS','-1'), ('ACCOUNT_LIMIT','1.5'), ('OVERLAP_ENABLED','yes')])
++def test_invalid_policy_rejected(monkeypatch, name, value):
++    monkeypatch.setenv('ANOMALY_'+name, value)
++    with pytest.raises(ValueError):
++        Policy.load()

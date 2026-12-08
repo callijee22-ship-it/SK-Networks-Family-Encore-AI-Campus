@@ -1,0 +1,195 @@
+{
+  "Drive_AWS_DEPLOYMENT_MANUAL (1).pdf": {
+    "pages": 33,
+    "image_pages": []
+  },
+  "Drive_DB 전체 구조.pdf": {
+    "pages": 117,
+    "image_pages": [
+      {
+        "page": 7,
+        "images": [
+          {
+            "name": "/FormXob.d94c43c9ecd517c0086c83a84add3ada",
+            "width": 3800,
+            "height": 3737
+          }
+        ],
+        "context": "TicketGuard · DB 구조 설계서\n저장 구조 · 컬렉션 · 필드 · 참조 관계 · 조회·보존 계약\ndb / 9258c6d · 코드 기준 · 실제 DB 미접속\n7\n2. 전체"
+      }
+    ]
+  },
+  "Drive_kakfa-spark 파이프라인.pdf": {
+    "pages": 44,
+    "image_pages": [
+      {
+        "page": 6,
+        "images": [
+          {
+            "name": "/FormXob.09096f131f231466a0c15664942c7d27",
+            "width": 10800,
+            "height": 6060
+          }
+        ],
+        "context": "TicketGuard · 데이터 파이프라인 설계서\n수집 · 원본 보관 · 검증 처리 · 지표 공개 · 화면 조회\ndb / c9a8f39 · 코드 기준 · 실행 검증 미수행\n6\n1."
+      }
+    ]
+  },
+  "Drive_TicketGuard_QA 및 매크로 봇.pdf": {
+    "pages": 46,
+    "image_pages": [
+      {
+        "page": 34,
+        "images": [
+          {
+            "name": "/X123",
+            "width": 1265,
+            "height": 751
+          },
+          {
+            "name": "/X125",
+            "width": 1266,
+            "height": 617
+          }
+        ],
+        "context": "TicketGuard QA 매크로 봇 · QA 대시보드 설명서\n2. 시험 실행 화면\n○ 그림 8-2는 시험 조건을 정하는 Run 설정 화면임\n[그림 8-2] Run 설정 화면 · "
+      },
+      {
+        "page": 35,
+        "images": [
+          {
+            "name": "/X128",
+            "width": 1297,
+            "height": 765
+          },
+          {
+            "name": "/X129",
+            "width": 916,
+            "height": 822
+          }
+        ],
+        "context": "TicketGuard QA 매크로 봇 · QA 대시보드 설명서\n○ 그림 8-4와 그림 8-5는 모든 시험 항목이 합격한 모의 환경 실행의 Run 리포트임\n[그림 8-4] Run 리"
+      },
+      {
+        "page": 36,
+        "images": [
+          {
+            "name": "/X132",
+            "width": 1243,
+            "height": 736
+          },
+          {
+            "name": "/X133",
+            "width": 1215,
+            "height": 787
+          }
+        ],
+        "context": "TicketGuard QA 매크로 봇 · QA 대시보드 설명서\n○ 그림 8-6과 그림 8-7은 실제 환경에서 선행 조건이 없는 시험 항목이 건너뛰어지고, 부하 시험이 불합격한 실행"
+      },
+      {
+        "page": 37,
+        "images": [
+          {
+            "name": "/X136",
+            "width": 1322,
+            "height": 733
+          },
+          {
+            "name": "/X137",
+            "width": 1263,
+            "height": 757
+          }
+        ],
+        "context": "TicketGuard QA 매크로 봇 · QA 대시보드 설명서\n○ 그림 8-8은 지금까지의 시험 실행 기록 목록임\n[그림 8-8] 테스트 결과 목록 · 최종 판정 · 대상 · 시험"
+      },
+      {
+        "page": 38,
+        "images": [
+          {
+            "name": "/X140",
+            "width": 1215,
+            "height": 776
+          }
+        ],
+        "context": "TicketGuard QA 매크로 봇 · QA 대시보드 설명서\n[그림 8-10] 봇 프로필 목록 · 봇별 한 줄 정의 · 최근 탐지 결과 · 상세 행동\n○ 봇을 고르면 오른쪽에 한"
+      }
+    ]
+  },
+  "Drive_TicketGuard_QA구현.pdf": {
+    "pages": 13,
+    "image_pages": []
+  },
+  "Drive_TicketGuard_QA인프라해설서.pdf": {
+    "pages": 21,
+    "image_pages": [
+      {
+        "page": 12,
+        "images": [
+          {
+            "name": "/X42",
+            "width": 1297,
+            "height": 765
+          }
+        ],
+        "context": "TicketGuard QA · 인프라 QA · 인프라 구현 해설서\n2. 결과 상태의 체계\n결과는 두 층으로 기록한다. 스위트 결과는 Pass(통과), Fail(실패), Skippe"
+      }
+    ]
+  },
+  "Drive_수집데이터 세부명세서.pdf": {
+    "pages": 25,
+    "image_pages": []
+  },
+  "Drive_실제 수집 데이터 목록.pdf": {
+    "pages": 6,
+    "image_pages": []
+  },
+  "Drive_원본데이터 적재 컬렉션.pdf": {
+    "pages": 8,
+    "image_pages": []
+  },
+  "Drive_이상현상 정의와 탐지로직.pdf": {
+    "pages": 24,
+    "image_pages": []
+  },
+  "Drive_입력-kafka 데이터 형태.pdf": {
+    "pages": 13,
+    "image_pages": []
+  },
+  "Drive_티켓가드_기획서.pdf": {
+    "pages": 28,
+    "image_pages": [
+      {
+        "page": 11,
+        "images": [
+          {
+            "name": "/X217",
+            "width": 3360,
+            "height": 1890
+          },
+          {
+            "name": "/X219",
+            "width": 3360,
+            "height": 1890
+          }
+        ],
+        "context": "11 앱 화면 구성 · 예매자와 운영자\n예매 화면에는 행동 기록기 · 운영자는 같은 앱을 태블릿 · PC 웹에서 사용\n①→②→③ 공연 상세 · 대기열 · 좌석 선택 · 화면마다 진"
+      },
+      {
+        "page": 12,
+        "images": [
+          {
+            "name": "/X222",
+            "width": 3360,
+            "height": 1890
+          },
+          {
+            "name": "/X223",
+            "width": 3360,
+            "height": 1890
+          }
+        ],
+        "context": "12 앱 화면 구성 · 기획사와 리셀 중개\n기획사 리포트는 회차마다 자동 생성 · 리셀 중개 화면은 확장 단계 시안\n판매 결과 · 분 단위 흐름 · 주요 근거 인프라 파트의 하루 "
+      }
+    ]
+  }
+}

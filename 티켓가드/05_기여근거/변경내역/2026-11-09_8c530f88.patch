@@ -1,0 +1,1234 @@
+commit 8c530f88d8c636c57251c7c54a9c627320e50b39
+Author:     류지예 <callijee22@gmail.com>
+AuthorDate: Mon Nov 9 12:48:27 2026 +0900
+Commit:     류지예 <callijee22@gmail.com>
+CommitDate: Mon Nov 9 12:48:27 2026 +0900
+
+    [류지예]관리자 전용 대시보드 생성 및 DB연결
+
+diff --git a/.env.example b/.env.example
+index bf2c9b7..8ce1fa3 100644
+--- a/.env.example
++++ b/.env.example
+@@ -45,4 +45,7 @@ SPARK_MONGO_TIMEOUT_MS=10000
+ SPARK_MONGO_WRITE_ATTEMPTS=3
+ # 관리자 · 로그인하면 QA 대시보드(/qa/)로 이동 · 개발용 공개 값 · 팀 입구(compose.gateway.yml)와 함께 사용
+ DEMO_ADMIN_USERNAME=manager
++## DB 관리자 앱 전용 · 시스템 DB의 read 권한 계정 · QA 연결 설정과 분리
++TICKET_GUARD_ADMIN_MONGO_URI=
++TICKET_GUARD_ADMIN_MONGO_NETWORK=ticket-guard-workspace-db_mongo-backend
+ DEMO_ADMIN_PASSWORD=<REDACTED>
+diff --git a/AGENTS.md b/AGENTS.md
+new file mode 100644
+index 0000000..ccd9cba
+--- /dev/null
++++ b/AGENTS.md
+@@ -0,0 +1,66 @@
++# TicketGuard · 관리자 대시보드 작업 규칙
++
++## 목적과 적용 범위
++
++- 이 세션의 작업 브랜치는 `admin_dashboard`이다. 작업 시작 전 현재 브랜치와 변경 파일을 확인한다. 다른 브랜치라면 사용자 변경을 보존하고 `admin_dashboard`로 전환한다.
++- 관리자 대시보드와 기존 05 DB 대시보드의 확장은 `admin_dashboard`에서 진행한다. QA 자동화 프로그램 전체를 이 브랜치에서 함께 개발하지 않는다.
++- 이 문서는 관리자 대시보드 작업의 경계를 정한다. `qa/` 내부 작업에는 `qa/AGENTS.md`도 적용한다. 사용자가 명시한 관리자 대시보드 분리 지시를 따르며, QA 데이터 경계와 기존 QA 동작은 보존한다.
++- 이 문서는 저장소에 병합된 뒤에도 관리자 대시보드 작업에 적용한다. QA 등 다른 기능 작업의 브랜치를 임의로 변경하라는 뜻이 아니다.
++
++## 확인한 분리 기준
++
++- 기준 커밋: `86b8303af23de68f908aa104b03961953753354c` (`DB 대시보드 summary와 분리 -> 05 화면 브랜치 분리 준비`).
++- 2026-11-09 확인 시 `admin_dashboard`에 이 커밋이 반영되어 있다.
++- 이 커밋은 QA의 격리 건수 조회를 화면용 `summary()`에서 분리한 것이다. 관리자 앱 전체가 별도 폴더로 이동한 상태라는 뜻은 아니다.
++- `LiveMongoPipelineReader.count_quarantined_events(run_id)`는 MongoDB에서 격리 건수를 직접 조회한다. 화면용 `summary()`를 호출하도록 되돌리지 않는다.
++- URI 누락 시 `ValueError`, `QA_READ_TIMEOUT_MS = 3000`, 정수 반환과 기존 메서드 인자를 보존한다. 현재 전체 건수 조회라는 제한도 화면 작업 때문에 임의 변경하지 않는다.
++
++## QA와 충돌을 줄이는 파일 경계
++
++| 구분 | 작업 원칙 |
++|---|---|
++| 관리자 전용 화면·라우트·스타일·조회 로직 | 새 기능은 관리자 전용 모듈과 파일로 추가한다. 예: `qa/src/ticket_guard_qa/admin_dashboard/`. 이 경로는 신규 구현 시 사용할 경로이며 현재 구현 완료를 뜻하지 않는다. |
++| 기존 05 화면 | `dashboard/routes/db_dashboard_routes.py`, `dashboard/templates/screen_05_db_dashboard.html`은 관리자 대시보드와 연결된 범위에서만 수정한다. QA의 다른 화면과 시험 실행 기능은 보존한다. |
++| 관리자 MongoDB 조회 | 새 조회는 관리자 전용 리더로 구현한다. 예: `admin_dashboard/mongo_reader.py`. 화면 기능을 추가할 때마다 QA 공용 리더를 확장하지 않는다. |
++| 관리자 테스트 | 별도 파일로 작성한다. 예: `qa/tests/unit_tests/test_admin_dashboard_mongo_reader.py`, `test_admin_dashboard_pages.py`. |
++| QA 공용 코드·테스트 | 아래 보호 대상은 관리자 화면 작업을 위해 수정·삭제·이동하거나 전체 재포맷하지 않는다. |
++| 실행 진입점·설정·앱 조립·배포 연결 | `command_line.py`, `settings.py`, `dashboard_app.py`, `pyproject.toml`, compose, nginx 등은 공용 연결부다. 필요한 등록·설정만 최소한으로 수정하고 이유와 영향 범위를 보고한다. |
++
++### 보호 대상
++
++- `qa/tests/unit_tests/test_live_mongo_reader.py`: QA 소유의 회귀 테스트다. 관리자 테스트를 이 파일에 추가하지 않는다. 기존 검사를 약화하거나 삭제하지 않는다.
++- `qa/src/ticket_guard_qa/system_targets/live_mongo_reader.py`: QA와 화면에서 함께 참조하는 공용 파일이다. 특히 `count_quarantined_events`, `QA_READ_TIMEOUT_MS`와 QA 판정·세션·지연 조회 계약을 보존한다.
++- QA의 `test_suites/`, `test_runs/`, `answer_key/`, `scoring/`, `macro_bots/`, QA DB 연결 및 저장 구조는 관리자 화면 기능을 위해 변경하지 않는다.
++- 기존 `qa/AGENTS.md`, QA 공용 테스트와 CI 설정을 관리자 작업 규칙에 맞추려고 일괄 변경하지 않는다.
++
++## 화면용 summary 변경 원칙
++
++1. 먼저 호출 위치를 검색해 QA 시험과 화면에서 어떻게 사용하는지 확인한다.
++2. 관리자 전용 조회와 반환 형식은 별도 리더에 둔다. 기존 화면을 옮길 때 공용 파일에서는 필요한 연결 변경만 수행한다.
++3. 기존 `summary()`를 수정해야 한다면 기존 호출자의 호환성을 유지하고 변경 범위를 해당 메서드에 한정한다. QA 메서드와 공용 import를 불필요하게 바꾸지 않는다.
++4. QA의 격리 건수 계산이 관리자 `summary()` 반환 구조에 의존하게 만들지 않는다.
++5. 테스트의 MongoClient 모킹도 각 리더가 정의된 모듈에 적용한다. 관리자 테스트가 QA 리더의 전역 연결 객체를 바꾸도록 작성하지 않는다.
++
++## 브랜치와 병합
++
++- `qa` 브랜치에 직접 커밋하거나 푸시하지 않는다. 관리자 변경은 `admin_dashboard`에서 준비하고 통합은 `develop` 대상 PR로 진행한다.
++- 사용자 요청 없이 `qa`를 통째로 병합하거나 이미 반영된 분리 커밋을 다시 cherry-pick하지 않는다. 필요한 공통 변경은 통합 브랜치 반영 여부를 먼저 확인한다.
++- 작업 전과 마무리 시 변경 파일을 검토한다. QA 공용 파일이 섞이면 관리자 기능에 필요한 변경인지 확인하고 관련 없는 변경은 포함하지 않는다.
++- 보호 파일에서 충돌이 발생하면 양쪽 변경의 의도를 확인한다. `ours` 또는 `theirs`로 파일 전체를 덮어쓰지 않는다. 격리 조회 분리와 기존 QA 테스트를 보존하면서 관리자 변경을 별도 파일로 옮기는 방향을 우선한다.
++- 별도 파일 사용은 충돌 가능성을 줄이지만 충돌이 없음을 보장하지 않는다. 공용 연결부와 최종 PR 차이를 반드시 확인한다.
++- 사용자가 명시적으로 요청하기 전에는 커밋·푸시하지 않는다. 기존 사용자 변경을 덮어쓰거나 되돌리지 않는다.
++
++## 데이터와 실행 경계
++
++- 시스템 MongoDB는 읽기 전용 계정으로 조회한다. 관리자 화면 구현을 위해 운영 데이터에 쓰지 않는다.
++- QA 정답표·봇 설정·진행 중 시험 계획을 관리자 화면이나 운영 DB에 노출하지 않는다.
++- QA DB의 MongoDB 전환을 되돌리거나 SQL 테이블·세션 구조를 다시 도입하지 않는다.
++- 관리자 인증을 유지하고 팀 게이트웨이 연결 방식을 따른다. 화면 확인을 위해 별도 공개 포트를 임의로 추가하지 않는다.
++
++## 검증과 보고
++
++- 문서만 변경할 때는 브랜치·변경 범위·문서 내용을 확인한다. 실행 코드 테스트를 불필요하게 추가하지 않는다.
++- MongoDB 조회나 화면을 변경하면 관리자 전용 테스트와 `qa/tests/unit_tests/test_live_mongo_reader.py`를 실행한다.
++- 공용 연결부를 수정하면 관련 QA 화면 테스트와 경계 검사도 실행하고, 최종적으로 QA 전체 테스트로 기존 동작을 확인한다.
++- `test_quarantine_count_does_not_use_dashboard_summary`와 `test_quarantine_count_needs_mongo_uri`를 유지한다. 테스트를 통과시키기 위해 기대값을 관리자 구현에 맞춰 약화하지 않는다.
++- 결과 보고에는 관리자 변경 내용, QA 공용 파일 수정 여부, 실행한 검사와 남은 제한, 커밋·푸시 여부를 명시한다.
+diff --git a/admin_dashboard/.dockerignore b/admin_dashboard/.dockerignore
+new file mode 100644
+index 0000000..90177b4
+--- /dev/null
++++ b/admin_dashboard/.dockerignore
+@@ -0,0 +1,10 @@
++.env
++.env.*
++.venv/
++venv/
++**/__pycache__/
++*.egg-info/
++.pytest_cache/
++tests/
++build/
++dist/
+diff --git a/admin_dashboard/.gitignore b/admin_dashboard/.gitignore
+new file mode 100644
+index 0000000..5ae5013
+--- /dev/null
++++ b/admin_dashboard/.gitignore
+@@ -0,0 +1,3 @@
++*.egg-info/
++build/
++dist/
+diff --git a/admin_dashboard/Dockerfile b/admin_dashboard/Dockerfile
+new file mode 100644
+index 0000000..db716a2
+--- /dev/null
++++ b/admin_dashboard/Dockerfile
+@@ -0,0 +1,14 @@
++FROM python:3.13.15-slim-trixie
++
++ENV PYTHONDONTWRITEBYTECODE=1 \
++    PYTHONUNBUFFERED=1 \
++    PIP_NO_CACHE_DIR=1
++
++WORKDIR /admin_dashboard
++COPY pyproject.toml README.md ./
++COPY src ./src
++RUN python -m pip install --no-cache-dir .
++
++# 팀 게이트웨이 내부 전용 · 호스트 포트 공개 금지
++EXPOSE 8000
++CMD ["python", "-m", "uvicorn", "ticket_guard_admin.app:create_admin_dashboard_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
+diff --git a/admin_dashboard/README.md b/admin_dashboard/README.md
+new file mode 100644
+index 0000000..60da75b
+--- /dev/null
++++ b/admin_dashboard/README.md
+@@ -0,0 +1,77 @@
++# DB 관리자 대시보드
++
++관리자 앱은 `admin_dashboard` 브랜치의 루트 `admin_dashboard/`에 둔다. Python 패키지는 `src/ticket_guard_admin/`이며 `ticket_guard_qa`를 import하지 않는다.
++QA 시험 실행 앱과 별도 프로세스로 실행하며 QA DB, Run 상태, 정답표를 초기화하거나 조회하지 않는다.
++
++## 프로젝트 구조
++
++```text
++admin_dashboard/
++├─ pyproject.toml · Dockerfile · .dockerignore · README.md
++├─ src/ticket_guard_admin/
++│  ├─ app.py              앱 생성 · 실제 화면과 샘플 주소
++│  ├─ settings.py         관리자 전용 환경 변수
++│  ├─ dependencies.py     게이트웨이 관리자 헤더 확인
++│  ├─ pages.py            HTML 렌더링
++│  ├─ mongo_reader.py     읽기 전용 조회 · 관측 지표 집계
++│  ├─ preview_data.py     시안용 고정 샘플
++│  ├─ templates/          실제 화면 · 샘플 화면
++│  └─ static/             CSS · JavaScript
++└─ tests/                 관리자 전용 테스트
++```
++
++관리자만 설치할 때는 저장소 루트에서 `python -m pip install -e "./admin_dashboard[dev]"`를 실행한다.
++QA 패키지, Kafka 클라이언트, QA 데이터베이스는 관리자 앱 설치·실행에 필요하지 않다.
++
++## 로그인과 접속
++
++- 주소: `http://127.0.0.1:8000/admin/`
++- 시안용 샘플: `http://127.0.0.1:8000/admin/preview` (동일한 관리자 인증 필요)
++- 웹 로그인: 루트 `.env`의 `DEMO_ADMIN_USERNAME` / `DEMO_ADMIN_PASSWORD`.
++- 기존 웹 로그인 후 QA 화면으로 이동했다면 DB 대시보드 메뉴를 선택한다. `/qa/db`는 게이트웨이에서 `/admin/`로 연결한다.
++- 게이트웨이는 웹의 `/auth/check-admin/`으로 세션을 검증한 뒤 `X-Admin-User`를 새로 넣는다. 외부에서 보낸 헤더는 사용하지 않는다.
++- 관리자 컨테이너의 포트는 외부에 공개하지 않는다. 웹과 QA 컨테이너 내부의 같은 포트와 충돌하지 않는다.
++
++## DB 연결 설정
++
++웹 로그인 계정과 DB 서비스 계정은 역할이 다르다. 웹 관리자로 로그인한 후 서버가 별도의 읽기 전용 계정으로 조회한다.
++
++- `TICKET_GUARD_ADMIN_MONGO_URI`: 관리자 앱 전용 URI. 대상 DB와 계정이 생성된 `authSource`를 명시한다.
++- `TICKET_GUARD_ADMIN_MONGO_NETWORK`: MongoDB가 실행 중인 외부 Docker 네트워크 이름.
++- QA의 `TICKET_GUARD_QA_SYSTEM_MONGO_URI`는 관리자 앱에서 사용하지 않는다.
++- URI와 비밀번호는 무시된 루트 `.env`에만 보관한다.
++
++2026-11-09 로컬 확인 시 실제 생성된 애플리케이션 DB는 `ticketguard`였다. `ticketguard_results`는 생성되어 있지 않았다.
++`ticketguard`에 관리자 앱 전용 계정 `ticketguard_admin_reader`를 추가했고 역할은 해당 DB의 `read` 하나다.
++기존 root와 writer 계정의 권한, 기존 QA URI, 업무 컬렉션은 변경하지 않았다.
++
++관리자 서비스만 반영:
++
++```powershell
++docker compose -f compose.yml -f compose.gateway.yml build admin-dashboard
++docker compose -f compose.yml -f compose.gateway.yml up -d --no-deps admin-dashboard
++docker exec ticket-guard-gateway-1 nginx -t
++docker exec ticket-guard-gateway-1 nginx -s reload
++```
++
++## 표시 데이터와 한계
++
++- `clean_events`: `userId`, `bookingAttemptId`, `showId`, `scheduleId`, `eventId`, `eventType`, `result`, `errorCode`, `occurredAt` 기반 집계.
++- `quarantine_events`: 전체 기간 `reason`별 문서 수. `rawValue`는 읽거나 노출하지 않는다.
++- `event_metrics`: 컬렉션 문서 수. 문서 수와 실제 이벤트 수를 혼동하지 않는다.
++- 공연명 사전이 없으므로 공연 ID와 회차 ID를 표시한다.
++- 대기열 시작은 `queue_enter` 또는 `queue_register`가 관측된 고유 `bookingAttemptId`다. 두 이벤트가 있어도 하나로 센다.
++- 전환율은 위 시작 ID 중 `booking_confirm_success`와 `result=success`가 관측된 비율이다. 선행 단계가 없는 성공 이벤트는 분자에 포함하지 않는다.
++- 단계별 관측 수는 단계마다 고유 예매 시도를 센다. 누락된 단계를 추정해 채우지 않는다.
++- 체류 시간은 동일 시도에서 양쪽 단계의 `occurredAt`이 있고 시간 순서가 맞는 표본만 사용한다. 표본이 없으면 미관측이다. p95는 nearest-rank 방식이다.
++- 봇 판정 컬렉션이 없으므로 봇 여부와 우선순위를 생성하지 않는다. 의심 활동 화면은 거부·실패 이벤트가 있는 사용자와 실제 근거를 검토하는 조회 화면이다.
++- 실제 화면의 검토 상태·메모 저장은 미연결이다. 샘플의 브라우저 저장 기록을 실제 판정에 적용하지 않는다.
++- 전체 기간이 기본이다. 오늘과 최근 24시간, 공연·회차 ID, 시뮬레이션 여부 필터는 DB 조회에 적용한다.
++- 이벤트 분석은 최근 5,000건으로 제한한다. 상한에 도달하면 부분 분석을 명시한다. 컬렉션 문서 수와 격리 사유는 필터와 무관한 전체 기간 값으로 별도 표시한다.
++- DB 조회 실패 시 오류 상태를 표시한다. 샘플 데이터로 대체하지 않는다.
++
++## 검증
++
++관리자 전용 테스트는 `python -m pytest admin_dashboard/tests`로 실행한다. 앱 생성 시 QA import를 차단하는 검사도 포함한다.
++공용 연결을 변경했다면 QA MongoDB 회귀 테스트, QA 화면과 경계 검사를 포함해 `python -m pytest qa/tests`도 실행한다.
++실제 게이트웨이에서는 비로그인·일반 사용자 차단, `DEMO_ADMIN_USERNAME` 로그인, DB 조회, 필터와 상세 타임라인을 확인한다.
+diff --git a/admin_dashboard/pyproject.toml b/admin_dashboard/pyproject.toml
+new file mode 100644
+index 0000000..3c856c8
+--- /dev/null
++++ b/admin_dashboard/pyproject.toml
+@@ -0,0 +1,28 @@
++[build-system]
++requires = ["setuptools>=75"]
++build-backend = "setuptools.build_meta"
++
++[project]
++name = "ticket-guard-admin"
++version = "0.1.0"
++description = "TicketGuard 관리자 DB 대시보드 · 독립 읽기 전용 앱"
++requires-python = ">=3.13"
++dependencies = [
++    "fastapi==0.115.6",
++    "uvicorn==0.34.0",
++    "jinja2==3.1.5",
++    "pydantic-settings==2.6.1",
++    "pymongo==4.10.1",
++]
++
++[project.optional-dependencies]
++dev = ["pytest==8.3.4", "mongomock==4.3.0", "httpx==0.28.1"]
++
++[tool.setuptools.packages.find]
++where = ["src"]
++
++[tool.setuptools.package-data]
++ticket_guard_admin = ["templates/*.html", "static/*.css", "static/*.js"]
++
++[tool.pytest.ini_options]
++testpaths = ["tests"]
+diff --git a/admin_dashboard/src/ticket_guard_admin/__init__.py b/admin_dashboard/src/ticket_guard_admin/__init__.py
+new file mode 100644
+index 0000000..b32c26f
+--- /dev/null
++++ b/admin_dashboard/src/ticket_guard_admin/__init__.py
+@@ -0,0 +1 @@
++"""관리자 DB 대시보드 · 전용 읽기 계정 · QA DB와 시험 실행 분리"""
+diff --git a/admin_dashboard/src/ticket_guard_admin/app.py b/admin_dashboard/src/ticket_guard_admin/app.py
+new file mode 100644
+index 0000000..0d5d35b
+--- /dev/null
++++ b/admin_dashboard/src/ticket_guard_admin/app.py
+@@ -0,0 +1,27 @@
++"""관리자 전용 앱 · QA DB와 시험 실행 초기화 없음 · 팀 게이트웨이 전용"""
++from fastapi import Depends, FastAPI, Request
++from fastapi.staticfiles import StaticFiles
++
++from ticket_guard_admin.pages import ADMIN_DASHBOARD_DIR, render_live_dashboard
++from ticket_guard_admin.dependencies import require_admin
++from ticket_guard_admin.settings import AdminSettings
++
++
++def create_admin_dashboard_app(settings: AdminSettings | None = None) -> FastAPI:
++    app = FastAPI(title="TicketGuard 관리자 대시보드")
++    app.state.admin_settings = settings or AdminSettings()
++    app.state.base_path = app.state.admin_settings.base_path.rstrip("/")
++    app.mount("/admin-static", StaticFiles(directory=ADMIN_DASHBOARD_DIR / "static"), name="admin-static")
++
++    @app.get("/", dependencies=[Depends(require_admin)])
++    @app.get("/db", dependencies=[Depends(require_admin)])
++    def dashboard(request: Request):
++        return render_live_dashboard(request, app.state.admin_settings.mongo_uri)
++
++    @app.get("/preview", dependencies=[Depends(require_admin)])
++    def preview(request: Request, run_id: str | None = None):
++        from ticket_guard_admin.pages import render_db_preview
++
++        return render_db_preview(request, run_id)
++
++    return app
+diff --git a/admin_dashboard/src/ticket_guard_admin/dependencies.py b/admin_dashboard/src/ticket_guard_admin/dependencies.py
+new file mode 100644
+index 0000000..329a284
+--- /dev/null
++++ b/admin_dashboard/src/ticket_guard_admin/dependencies.py
+@@ -0,0 +1,11 @@
++"""관리자 인증 경계 · 외부 포트 없이 게이트웨이가 검증한 헤더만 수신"""
++from fastapi import HTTPException, Request
++
++ADMIN_USER_HEADER = "X-Admin-User"
++
++
++def require_admin(request: Request) -> None:
++    admin_user = request.headers.get(ADMIN_USER_HEADER, "").strip()
++    if not admin_user:
++        raise HTTPException(status_code=403, detail="관리자 권한 필요")
++    request.state.admin_user = admin_user
+diff --git a/admin_dashboard/src/ticket_guard_admin/mongo_reader.py b/admin_dashboard/src/ticket_guard_admin/mongo_reader.py
+new file mode 100644
+index 0000000..19c2b43
+--- /dev/null
++++ b/admin_dashboard/src/ticket_guard_admin/mongo_reader.py
+@@ -0,0 +1,138 @@
++"""관리자 전용 MongoDB 조회 · 허용 컬렉션과 필드만 읽기 · QA 저장소 접근 금지"""
++from collections import Counter, defaultdict
++from datetime import datetime, timedelta, timezone
++from statistics import median
++
++from pymongo import MongoClient
++
++READ_TIMEOUT_MS = 3000
++MAX_EVENTS = 5000
++KST = timezone(timedelta(hours=9))
++EVENT_LABELS = {
++    "queue_enter": "대기열 진입", "queue_register": "대기열 등록", "queue_admitted": "입장 허용",
++    "captcha_success": "보안문자 통과", "captcha_wrong": "보안문자 오답", "seat_select": "좌석 선택",
++    "quantity_change": "수량 변경", "booking_confirm_request": "예매 확정 요청",
++    "booking_confirm_success": "예매 확정 성공", "booking_confirm_replayed": "예매 확정 재전송",
++    "booking_confirm_fail": "예매 확정 실패", "booking_confirm_rejected": "예매 확정 거부",
++    "booking_access_rejected": "예매 접근 거부", "booking_not_open": "예매 오픈 전 접근",
++    "login_success": "로그인 성공", "page_enter": "화면 진입", "scenario_executed": "시나리오 실행",
++}
++FIELDS = {name: 1 for name in (
++    "eventId", "eventType", "userId", "bookingAttemptId", "showId", "scheduleId", "result",
++    "errorCode", "occurredAt", "receivedAt", "normalizedAt", "isSimulation",
++)} | {"_id": 0}
++
++
++def format_time(value) -> str:
++    return as_time(value).astimezone(KST).strftime("%Y-%m-%d %H:%M:%S KST") if as_time(value) else "미관측"
++
++
++def as_time(value):
++    if isinstance(value, str):
++        try:
++            value = datetime.fromisoformat(value.replace("Z", "+00:00"))
++        except ValueError:
++            return None
++    if isinstance(value, datetime):
++        return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
++    return None
++
++
++class AdminMongoReader:
++    def __init__(self, mongo_uri: str):
++        if not mongo_uri:
++            raise ValueError("관리자 MongoDB URI 미설정")
++        self.mongo_uri = mongo_uri
++
++    def read_dashboard(self, period="all", show="", schedule="", data_kind="all"):
++        query = {}
++        if period in ("today", "24h"):
++            now = datetime.now(timezone.utc)
++            start = now.astimezone(KST).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc) if period == "today" else now - timedelta(hours=24)
++            query["occurredAt"] = {"$gte": start, "$lte": now}
++        if show:
++            query["showId"] = show
++        if schedule:
++            query["scheduleId"] = schedule
++        if data_kind == "simulation":
++            query["isSimulation"] = True
++        elif data_kind == "normal":
++            query["isSimulation"] = {"$ne": True}
++        with MongoClient(self.mongo_uri, serverSelectionTimeoutMS=READ_TIMEOUT_MS,
++                         connectTimeoutMS=READ_TIMEOUT_MS, socketTimeoutMS=READ_TIMEOUT_MS,
++                         tz_aware=True, appname="ticketguard-admin-reader") as client:
++            database = client.get_default_database()
++            counts = {name: database[name].count_documents({}, maxTimeMS=READ_TIMEOUT_MS)
++                      for name in ("clean_events", "quarantine_events", "event_metrics")}
++            matched = database.clean_events.count_documents(query, maxTimeMS=READ_TIMEOUT_MS)
++            events = list(database.clean_events.find(query, FIELDS).sort("occurredAt", -1).limit(MAX_EVENTS).max_time_ms(READ_TIMEOUT_MS))
++            # rawValue와 details는 화면에 전달하지 않음.
++            reasons = list(database.quarantine_events.aggregate([
++                {"$group": {"_id": "$reason", "count": {"$sum": 1}}},
++                {"$sort": {"count": -1}}, {"$limit": 20},
++            ], maxTimeMS=READ_TIMEOUT_MS))
++            options = list(database.clean_events.aggregate([
++                {"$group": {"_id": {"show": "$showId", "schedule": "$scheduleId"}}}, {"$limit": 200},
++            ], maxTimeMS=READ_TIMEOUT_MS))
++            name = database.name
++        result = build_dashboard(events)
++        return result | {"database": name, "counts": counts, "matched": matched,
++                         "is_truncated": matched > MAX_EVENTS, "limit": MAX_EVENTS,
++                         "reasons": reasons, "options": [item["_id"] for item in options],
++                         "loaded_at": format_time(datetime.now(timezone.utc))}
++
++
++def build_dashboard(events):
++    events = sorted(events, key=lambda event: as_time(event.get("occurredAt")) or datetime.min.replace(tzinfo=timezone.utc))
++    attempts = defaultdict(list)
++    users = defaultdict(list)
++    event_counts = Counter()
++    failures = Counter()
++    failure_attempts = defaultdict(set)
++    for event in events:
++        event_counts[str(event.get("eventType") or "미분류")] += 1
++        if event.get("bookingAttemptId"):
++            attempts[str(event["bookingAttemptId"])].append(event)
++        if event.get("userId"):
++            users[str(event["userId"])].append(event)
++        if event.get("result") in ("failure", "rejected"):
++            reason = str(event.get("errorCode") or "사유 미기록")
++            failures[reason] += 1
++            if event.get("bookingAttemptId"):
++                failure_attempts[reason].add(str(event["bookingAttemptId"]))
++    starts = {key for key, rows in attempts.items() if any(e.get("eventType") in ("queue_enter", "queue_register") for e in rows)}
++    completed = {key for key in starts if any(e.get("eventType") == "booking_confirm_success" and e.get("result") == "success" for e in attempts[key])}
++    stages = [(label, sum(any(e.get("eventType") in types for e in rows) for rows in attempts.values())) for label, types in (
++        ("대기열 진입 · 등록", {"queue_enter", "queue_register"}), ("입장 허용", {"queue_admitted"}),
++        ("보안문자 통과", {"captcha_success"}), ("좌석 · 수량 선택", {"seat_select", "quantity_change"}),
++        ("예매 확정 성공", {"booking_confirm_success"}),
++    )]
++    durations = []
++    for label, before, after in [("대기열 대기", {"queue_enter", "queue_register"}, {"queue_admitted"}),
++                                  ("보안문자 확인", {"queue_admitted"}, {"captcha_success"}),
++                                  ("좌석 · 수량 선택", {"captcha_success"}, {"booking_confirm_request"}),
++                                  ("예매 확정", {"booking_confirm_request"}, {"booking_confirm_success"})]:
++        values = []
++        for rows in attempts.values():
++            left = [as_time(e.get("occurredAt")) for e in rows if e.get("eventType") in before and as_time(e.get("occurredAt"))]
++            right = [as_time(e.get("occurredAt")) for e in rows if e.get("eventType") in after and as_time(e.get("occurredAt"))]
++            if left and right and min(right) >= min(left):
++                values.append((min(right) - min(left)).total_seconds())
++        values.sort()
++        p95 = values[max(0, (95 * len(values) + 99) // 100 - 1)] if values else None
++        durations.append({"label": label, "median": round(median(values), 2) if values else None, "p95": p95, "count": len(values)})
++    user_rows = []
++    for user_id, rows in users.items():
++        rejected = sum(e.get("result") == "rejected" for e in rows)
++        failed = sum(e.get("result") == "failure" for e in rows)
++        user_rows.append({"id": user_id, "count": len(rows), "rejected": rejected, "failed": failed,
++                          "attempt_count": len({str(e["bookingAttemptId"]) for e in rows if e.get("bookingAttemptId")}),
++                          "recent": format_time(rows[-1].get("occurredAt")),
++                          "events": [{key: str(e.get(key) or "미기록") for key in ("eventId", "eventType", "bookingAttemptId", "showId", "scheduleId", "result", "errorCode")} | {"time": format_time(e.get("occurredAt")), "label": EVENT_LABELS.get(e.get("eventType"), e.get("eventType", "미분류"))} for e in reversed(rows)]})
++    user_rows.sort(key=lambda user: (user["rejected"], user["recent"]), reverse=True)
++    return {"users": user_rows, "event_counts": event_counts, "failures": [(reason, count, len(failure_attempts[reason])) for reason, count in failures.most_common()],
++            "stages": stages, "durations": durations, "starts": len(starts), "completed": len(completed),
++            "incomplete": len(starts - completed), "conversion": round(len(completed) / len(starts) * 100, 1) if starts else None,
++            "latest": format_time(events[-1].get("occurredAt")) if events else "미관측",
++            "user_count": len(users), "rejected_users": sum(user["rejected"] > 0 for user in user_rows),
++            "failed_users": sum(user["failed"] > 0 for user in user_rows)}
+diff --git a/admin_dashboard/src/ticket_guard_admin/pages.py b/admin_dashboard/src/ticket_guard_admin/pages.py
+new file mode 100644
+index 0000000..3fa659a
+--- /dev/null
++++ b/admin_dashboard/src/ticket_guard_admin/pages.py
+@@ -0,0 +1,38 @@
++"""관리자 화면 렌더링 · 샘플 시안과 실제 DB 조회 화면 분리"""
++from pathlib import Path
++
++from fastapi import Request
++from fastapi.responses import HTMLResponse
++from fastapi.templating import Jinja2Templates
++
++from ticket_guard_admin.preview_data import build_preview_data
++from ticket_guard_admin.mongo_reader import AdminMongoReader
++from pymongo.errors import PyMongoError
++
++ADMIN_DASHBOARD_DIR = Path(__file__).resolve().parent
++templates = Jinja2Templates(directory=ADMIN_DASHBOARD_DIR / "templates")
++
++
++def render_db_preview(request: Request, run_id: str | None = None) -> HTMLResponse:
++    return templates.TemplateResponse(request, "screen_05_admin_dashboard.html", {
++        "base_path": request.app.state.base_path,
++        "admin_user": getattr(request.state, "admin_user", ""),
++        "run_id": run_id,
++        **build_preview_data(),
++    })
++
++
++def render_live_dashboard(request: Request, mongo_uri: str) -> HTMLResponse:
++    params = request.query_params
++    context = {"base_path": request.app.state.base_path,
++               "admin_user": getattr(request.state, "admin_user", ""), "error": None,
++               "period": params.get("period", "all"), "show": params.get("show", ""),
++               "schedule": params.get("schedule", ""), "data_kind": params.get("data", "all")}
++    try:
++        context.update(AdminMongoReader(mongo_uri).read_dashboard(
++            context["period"], context["show"], context["schedule"], context["data_kind"]))
++    except (PyMongoError, ValueError):
++        context["error"] = "DB 조회 실패 · 관리자 전용 연결 설정과 읽기 권한 확인 필요"
++    response = templates.TemplateResponse(request, "screen_05_live_dashboard.html", context)
++    response.headers["Cache-Control"] = "no-store"
++    return response
+diff --git a/admin_dashboard/src/ticket_guard_admin/preview_data.py b/admin_dashboard/src/ticket_guard_admin/preview_data.py
+new file mode 100644
+index 0000000..288d860
+--- /dev/null
++++ b/admin_dashboard/src/ticket_guard_admin/preview_data.py
+@@ -0,0 +1,25 @@
++"""관리자 화면용 고정 샘플 · 운영 데이터 및 QA 정답표 사용 금지"""
++
++
++def build_preview_data() -> dict:
++    users = [
++        ("USR-2004", "우선 검토", "예매 시도 반복 · 접근 거부", 6, 18, "BLUE HOUR LIVE", "14:58:32", "검토 전"),
++        ("USR-2008", "관찰", "보안문자 오답", 2, 5, "OPEN AIR FESTIVAL", "14:57:10", "검토 중"),
++        ("USR-2005", "데이터 확인", "선행 단계 미관측", 1, 0, "한여름 밤의 꿈", "14:56:45", "검토 전"),
++        ("USR-2011", "관찰", "동일 좌석 반복 조회", 3, 9, "BLUE HOUR LIVE", "14:55:39", "검토 전"),
++        ("USR-2014", "관찰", "짧은 간격의 다중 요청", 4, 12, "OPEN AIR FESTIVAL", "14:54:27", "검토 전"),
++        ("USR-2018", "관찰", "비정상적인 접근 패턴", 2, 4, "한여름 밤의 꿈", "14:53:11", "검토 전"),
++        ("USR-2021", "우선 검토", "예매 시도 반복 · 접근 거부", 7, 21, "BLUE HOUR LIVE", "14:52:40", "검토 전"),
++        ("USR-2025", "관찰", "보안문자 오답", 2, 6, "OPEN AIR FESTIVAL", "14:51:18", "검토 중"),
++        ("USR-2029", "데이터 확인", "선행 단계 미관측", 1, 0, "한여름 밤의 꿈", "14:50:25", "검토 전"),
++        ("USR-2032", "관찰", "동일 좌석 반복 조회", 3, 8, "BLUE HOUR LIVE", "14:49:32", "검토 전"),
++        ("USR-2036", "우선 검토", "예매 시도 반복 · 접근 거부", 8, 24, "OPEN AIR FESTIVAL", "14:48:09", "검토 전"),
++        ("USR-2040", "관찰", "짧은 간격의 다중 요청", 3, 10, "한여름 밤의 꿈", "14:47:41", "검토 전"),
++    ]
++    return {
++        "users": [dict(zip(("id", "priority", "signal", "attempts", "count", "performance", "recent", "status"), row)) for row in users],
++        "snapshot": "2026.11.06 15:00 KST",
++        "funnel": [("대기열 진입", 1000), ("입장 허용", 900), ("보안문자 통과", 810), ("좌석 · 수량 선택", 740), ("예매 완료", 620)],
++        "durations": [("대기열 대기", 24, 70), ("보안문자 확인", 12, 35), ("좌석 · 수량 선택", 42, 110), ("예매 확정", 3, 8)],
++        "failure_reasons": [("좌석 충돌", 96, 72), ("잔여 수량 부족", 42, 35), ("권한 만료", 38, 30), ("오래된 요청", 54, 18)],
++    }
+diff --git a/admin_dashboard/src/ticket_guard_admin/settings.py b/admin_dashboard/src/ticket_guard_admin/settings.py
+new file mode 100644
+index 0000000..98faf0f
+--- /dev/null
++++ b/admin_dashboard/src/ticket_guard_admin/settings.py
+@@ -0,0 +1,8 @@
++"""관리자 앱 전용 설정 · 루트 .env 또는 컨테이너 환경 변수 · QA 설정 사용 금지"""
++from pydantic_settings import BaseSettings, SettingsConfigDict
++
++
++class AdminSettings(BaseSettings):
++    model_config = SettingsConfigDict(env_prefix="TICKET_GUARD_ADMIN_", env_file=".env", extra="ignore")
++    mongo_uri: str = ""
++    base_path: str = "/admin"
+diff --git a/admin_dashboard/src/ticket_guard_admin/static/dashboard.css b/admin_dashboard/src/ticket_guard_admin/static/dashboard.css
+new file mode 100644
+index 0000000..a5da180
+--- /dev/null
++++ b/admin_dashboard/src/ticket_guard_admin/static/dashboard.css
+@@ -0,0 +1,123 @@
++/* 관리자 샘플 화면 · 1 흐름 분석 / 2 의심 활동 / 3 사용자 상세 */
++:root { color-scheme:light; --blue:#1457ff; --blue-soft:#eaf1ff; --orange:#f15b00; --orange-soft:#fff1e4; --text:#101828; --muted:#748199; --line:#dce5f1; --surface:#fff; --bg:#f2f6fc; }
++* { box-sizing:border-box; }
++body { margin:0; color:var(--text); background:var(--bg); font-family:Pretendard,"Malgun Gothic","Segoe UI",sans-serif; font-size:14px; line-height:1.5; }
++[hidden] { display:none!important; }
++button,input,select,textarea { font:inherit; color:inherit; }
++button,select { cursor:pointer; }
++button { background:white; }
++a { color:inherit; text-decoration:none; }
++button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible { outline:3px solid #7ba4ff; outline-offset:3px; }
++h1,h2,h3,p,dl,dd { margin:0; }
++h2 { font-size:22px; letter-spacing:-.7px; line-height:1.4; }
++h3 { font-size:14px; }
++.icon { width:23px; height:23px; flex-shrink:0; }
++.top-bar { min-height:72px; background:white; display:flex; align-items:stretch; padding:0 26px; gap:25px; border-bottom:1px solid var(--line); }
++.brand { display:flex; gap:9px; align-items:center; flex-shrink:0; }
++.brand>svg { width:54px; height:43px; color:var(--blue); }
++.brand>span { font-size:25px; font-weight:850; letter-spacing:-1.5px; line-height:1.2; }
++.brand small { display:block; font-size:9px; font-weight:800; letter-spacing:2.3px; margin-top:6px; }
++.brand>b { color:var(--blue); background:var(--blue-soft); border-radius:8px; font-size:11px; padding:5px 8px; margin-left:16px; letter-spacing:-.4px; }
++.main-nav { display:flex; align-items:stretch; gap:26px; position:relative; padding-left:25px; }
++.main-nav:before { content:''; position:absolute; left:0; top:22px; height:28px; border-left:1px solid var(--line); }
++.main-nav a { display:flex; align-items:center; gap:8px; font-size:16px; font-weight:700; position:relative; white-space:nowrap; }
++.main-nav a:hover { color:var(--blue); }
++.main-nav .active { color:var(--orange); }
++.main-nav .active:after { content:''; height:3px; background:var(--orange); position:absolute; inset:auto -3px 0; }
++.account { margin-left:auto; display:flex; align-items:center; gap:22px; font-size:12px; white-space:nowrap; }
++.account>span { display:flex; align-items:center; gap:9px; }
++.sample-status { padding:7px 12px; border:1px solid var(--line); border-radius:24px; }
++.sample-status i { width:7px; height:7px; border-radius:50%; background:#8b9ab1; }
++main { max-width:1800px; margin:0 auto; padding:22px 26px 28px; }
++.page-heading { display:flex; align-items:center; gap:22px; margin-bottom:20px; }
++h1 { font-size:29px; letter-spacing:-1.4px; font-weight:850; }
++h1>span { color:#838fa3; }
++.page-heading time { border-left:1px solid #c7d5ea; padding-left:22px; font-size:14px; }
++.chip { display:inline-flex; align-items:center; justify-content:center; border-radius:9px; padding:3px 11px; font-size:12px; font-weight:700; white-space:nowrap; }
++.chip.blue { color:var(--blue); background:var(--blue-soft); }
++.chip.orange { color:#e75500; background:var(--orange-soft); }
++.chip.gray { color:#4c5b71; background:#edf0f5; }
++.sample-notice { color:#d34b00; background:var(--orange-soft); padding:10px 16px; font-weight:600; border-radius:12px; margin-bottom:18px; }
++.view-tabs { display:flex; align-items:stretch; background:white; border:1px solid var(--line); border-radius:14px; padding:0 24px; gap:30px; min-height:49px; margin-bottom:12px; }
++.view-tabs button { padding:11px 15px; border:0; position:relative; font-size:16px; font-weight:700; }
++.view-tabs .selected { color:var(--blue); }
++.view-tabs .selected:after { content:''; height:3px; border-radius:3px; background:var(--blue); position:absolute; inset:auto 0 0; }
++.filters { display:flex; flex-wrap:wrap; gap:24px; align-items:center; background:white; border:1px solid var(--line); border-radius:13px; padding:8px 22px; margin-bottom:18px; }
++label { display:flex; align-items:center; gap:10px; font-size:12px; font-weight:600; }
++select { min-height:35px; padding:6px 32px 6px 12px; border:1px solid #cfdbee; border-radius:8px; background:#fff; }
++.filters select { min-width:150px; }
++#scope-message { color:#9e4a14; font-size:12px; flex-basis:100%; }
++#scope-message:empty { display:none; }
++.view-title { font-size:26px; font-weight:800; margin-bottom:14px; }
++.metrics { display:grid; gap:12px; margin-bottom:18px; }
++.five { grid-template-columns:repeat(5,minmax(0,1fr)); }
++.four { grid-template-columns:repeat(4,minmax(0,1fr)); }
++.three { grid-template-columns:repeat(3,minmax(0,1fr)); }
++.metric { display:flex; align-items:center; gap:16px; background:white; padding:18px 20px; border:1px solid var(--line); border-radius:16px; min-width:0; }
++.symbol { width:58px; height:58px; flex-shrink:0; display:grid; place-items:center; border-radius:50%; background:var(--blue-soft); color:var(--blue); }
++.symbol .icon { width:31px; height:31px; }
++.metric h3 { font-size:13px; margin-bottom:4px; }
++.metric strong { font-size:28px; line-height:1.25; letter-spacing:-1px; font-weight:800; white-space:nowrap; }
++.five .metric:last-child strong { font-size:23px; }
++.orange .symbol { color:var(--orange); background:var(--orange-soft); }
++.gray .symbol { color:#6a788f; background:#edf0f5; }
++.flow-grid,.flow-bottom,.user-grid { display:grid; gap:18px; margin-bottom:18px; grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
++.flow-bottom { grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr); }
++.panel { background:white; border:1px solid var(--line); border-radius:18px; padding:20px 24px; min-width:0; }
++.panel-heading { display:flex; align-items:center; gap:16px; }
++.subtitle { color:var(--muted); font-size:13px; margin-top:5px; }
++.funnel { margin-top:20px; }
++.funnel-row { display:grid; grid-template-columns:115px minmax(0,1fr) 65px; align-items:center; gap:10px; margin:9px 0; }
++.funnel-row>span { font-weight:600; font-size:13px; }
++.funnel-row strong { font-size:15px; }
++.funnel-track { height:22px; }
++.funnel-bar { height:100%; border-radius:5px; background:linear-gradient(90deg,#0750ff,#1c62ff); box-shadow:inset 0 0 3px #ffffff70; }
++.step-2 { background:#4e85ff; }.step-3 { background:#7ba5ff; }.step-4 { background:#b6ceff; }.step-5 { background:#2ec467; }
++.chart-legend { display:flex; gap:18px; margin-left:auto; font-size:12px; color:#5c6a80; }
++.chart-legend span { display:flex; align-items:center; gap:7px; white-space:nowrap; }
++.chart-legend i { width:13px; height:13px; border-radius:4px; }
++.median { background:linear-gradient(90deg,#1760ff,#4c85ff); }.p95 { background:#c4d8ff; }
++.durations { margin-top:22px; }
++.duration-row { display:grid; grid-template-columns:115px minmax(0,1fr); gap:12px; align-items:center; margin-bottom:12px; padding-right:35px; }
++.duration-row>span { font-size:13px; font-weight:600; }
++.duration-bar { height:13px; border-radius:3px; position:relative; margin:2px 0; min-width:8px; }
++.duration-bar b { position:absolute; left:calc(100% + 8px); top:-3px; white-space:nowrap; font-size:12px; font-weight:500; }
++.incomplete { display:flex; gap:24px; align-items:center; }
++.incomplete-total { background:linear-gradient(140deg,#fff3e5,#fffaf5); padding:18px 24px; border-radius:12px; min-width:170px; }
++.incomplete-total .icon { color:var(--orange); width:34px; height:34px; margin-bottom:8px; }
++.incomplete-total h3 { font-size:20px; }.incomplete-total strong { font-size:42px; color:#c44b06; font-weight:800; }
++.incomplete-details { border-left:1px solid var(--line); padding-left:24px; flex:1; }
++.incomplete-details dl>div { display:flex; justify-content:space-between; gap:15px; border-bottom:1px solid var(--line); padding:5px 0; }
++.incomplete-details dt { font-size:13px; }.incomplete-details dd { font-size:15px; font-weight:700; }
++.footnote { display:flex; align-items:center; gap:7px; color:#78869c; font-size:12px; margin-top:10px; }
++.footnote .icon { width:15px; height:15px; }
++.table-scroll { overflow-x:auto; }
++table { width:100%; border-collapse:collapse; font-size:13px; text-align:left; font-variant-numeric:tabular-nums; }
++table th,table td { padding:7px 12px; border-bottom:1px solid var(--line); }
++table thead { background:#f1f5fc; color:#536279; }
++table thead th { font-weight:600; white-space:nowrap; }
++table tbody th { font-weight:500; }
++.failure-table { margin-top:10px; }.failure-table thead { background:var(--blue-soft); }.failure-table td { text-align:center; }.failure-table th:first-child { width:45%; }
++.activity-panel { padding:24px 18px; }.activity-panel>.panel-heading { margin-bottom:24px; }.activity-panel .view-title { margin:0; }.activity-panel .metrics { margin-bottom:18px; }.activity-panel .metric strong { font-size:30px; }.activity-panel .metric.orange strong,.activity-panel .metric.orange h3 { color:var(--orange); }.activity-panel .metric.blue:not(:first-child) strong { color:var(--blue); }.activity-panel .metric.gray strong { color:#536279; }.activity-panel .symbol { border-radius:13px; }
++.info-banner { background:var(--blue-soft); padding:12px 18px; border-radius:12px; color:#234983; display:flex; gap:12px; align-items:center; margin-bottom:18px; font-size:13px; }
++.info-banner>.icon { color:var(--blue); width:20px; }.separator { margin:0 15px; color:#9ab5e6; }
++.activity-table-panel { border:1px solid var(--line); border-radius:15px; padding:16px; }
++.search-filters { display:flex; gap:14px; margin-bottom:16px; }
++.search { flex:1; margin-right:auto; border:1px solid #cfdbee; border-radius:9px; padding:0 12px; max-width:460px; min-width:160px; }
++.search .icon { width:18px; }.search input { width:100%; border:0; min-height:37px; background:transparent; outline-offset:0; }
++.search-filters select { min-width:160px; max-width:220px; width:100%; }
++.users-table { white-space:nowrap; }.users-table th,.users-table td { padding:8px 10px; }.users-table tbody th { font-weight:800; }.users-table .priority-row { background:#fff3e9; }.users-table .chip { font-size:11px; padding:3px 10px; }
++.outline { padding:4px 13px; border:1px solid currentColor; border-radius:9px; background:white; white-space:nowrap; font-size:12px; font-weight:600; }.outline.blue { color:var(--blue); }.outline.orange { color:var(--orange); }.outline.gray { color:#68768d; }.outline:hover { background:#f6f9ff; }
++.table-footer { display:flex; align-items:center; justify-content:space-between; gap:15px; padding:18px 8px 0; color:#536279; font-size:12px; }.table-footer .footnote { margin:0; }
++.pagination { display:flex; gap:8px; }.pagination button { width:34px; height:34px; border:1px solid var(--line); border-radius:8px; }.pagination button[aria-current] { background:var(--blue); color:white; border-color:var(--blue); }.pagination button:disabled { color:#b6c0d1; cursor:default; }
++.user-summary { padding:15px 18px; margin-bottom:16px; }.breadcrumb { color:var(--blue); font-size:12px; font-weight:600; }.user-heading { display:flex; justify-content:space-between; align-items:center; gap:20px; margin:10px 0 18px; }.user-heading>div { display:flex; align-items:center; gap:16px; }#detail-user-id { font-size:32px; letter-spacing:-1px; }.detail-filters { gap:24px!important; }.detail-filters select { min-width:130px; }.user-summary .metrics { margin:0; }.user-summary .metric { padding:15px 20px; }.user-summary .metric strong { font-size:31px; color:var(--blue); }.user-summary .metric.orange strong { color:var(--orange); }.user-summary .symbol { border-radius:12px; }
++.user-grid { grid-template-columns:minmax(0,1.38fr) minmax(0,1fr); }.user-grid>.panel { padding:18px; }.review-column { display:flex; flex-direction:column; gap:14px; }.review-column .panel { padding:18px; }.review-column h2 { font-size:20px; margin-bottom:12px; }
++#timeline { margin-top:14px; }.attempt { border:1px solid var(--line); border-radius:9px; margin-bottom:8px; overflow:hidden; }.attempt summary { padding:8px 14px; font-size:13px; font-weight:700; background:#f8fafc; cursor:pointer; }.attempt[open] summary { background:#e4edff; color:#133da5; }.attempt summary .chip { float:right; font-size:10px; padding:2px 8px; }.highlight { outline:2px solid var(--orange); outline-offset:2px; }
++.timeline-events { list-style:none; margin:12px 18px 16px 48px; padding:0; }.timeline-events li { position:relative; display:flex; align-items:center; flex-wrap:wrap; gap:24px; padding:5px 0 5px 24px; min-height:30px; border-left:2px solid #cddcff; }.timeline-events li:before { content:''; width:11px; height:11px; border-radius:50%; background:var(--blue); position:absolute; left:-6px; top:12px; }.timeline-events li:last-child { border-color:transparent; }.timeline-events time { font-size:12px; font-variant-numeric:tabular-nums; }.timeline-events .denied-event:before { background:var(--orange); }.denied-event:last-child>span { color:var(--orange); font-weight:700; }.event-detail { flex-basis:100%; background:var(--orange-soft); border-radius:10px; padding:9px 16px; margin-left:96px; font-size:11px; }.event-detail b { color:var(--orange); }.event-detail>span { margin-left:22px; padding-left:22px; border-left:1px solid #dfcbbb; }
++.evidence-card { border:1px solid var(--line); border-radius:12px; padding:12px; display:flex; align-items:center; gap:12px; margin-bottom:10px; }.evidence-symbol { color:var(--blue); background:var(--blue-soft); border-radius:12px; display:grid; place-items:center; font-size:35px; width:49px; height:49px; flex-shrink:0; }.evidence-card:nth-child(2) .evidence-symbol { color:var(--orange); background:var(--orange-soft); }.evidence-card h3 { font-size:14px; margin-bottom:2px; }.evidence-card p { font-size:11px; color:#6a7890; }.evidence-card p b { color:var(--orange); }.evidence-card button { margin-left:auto; font-size:11px; padding:7px 10px; }
++#review-form label { display:grid; grid-template-columns:76px minmax(0,1fr); align-items:start; margin:12px 0; padding-top:3px; }#review-form select { width:100%; min-height:32px; }textarea { width:100%; resize:vertical; padding:9px 12px; border:1px solid #bfcee5; border-radius:8px; font-size:12px; line-height:1.6; }.local-note { font-size:11px; color:#76849a; margin:8px 0; }.save-button { width:100%; color:white; border:0; background:linear-gradient(100deg,#ff6c00,#f45b00); border-radius:9px; padding:9px 15px; font-size:16px; font-weight:700; }#save-result { font-size:12px; color:#246b42; margin-top:8px; }#save-result:empty { display:none; }
++.empty { padding:32px!important; text-align:center; color:var(--muted); }.run-context { color:var(--muted); margin-bottom:10px; }.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }.skip-link { position:fixed; top:-100px; left:12px; z-index:10; background:var(--blue); color:white; padding:10px; }.skip-link:focus { top:10px; }
++@media(min-width:1600px) { main { padding:25px 30px 30px; }.metric { padding:22px; }.panel { padding:24px 26px; }.funnel-row { margin:11px 0; }.duration-row { margin-bottom:15px; }.users-table th,.users-table td { padding:12px; }.activity-panel { padding:26px 22px; }.user-summary { padding:18px 20px; }.timeline-events li { min-height:35px; }.evidence-card { padding:15px; } }
++@media(max-width:1250px) { .top-bar { gap:16px; padding:0 20px; }.main-nav { gap:18px; padding-left:16px; }.brand>b { margin-left:5px; }.account { gap:12px; }.account .sample-status { display:none; }.metric { padding:14px; gap:10px; }.symbol { width:45px; height:45px; }.metric strong { font-size:24px; }.five .metric:last-child strong { font-size:18px; }.filters { gap:15px; }.filters select { min-width:125px; }.evidence-card { flex-wrap:wrap; }.evidence-card button { margin-left:auto; }.event-detail { margin-left:0; }.event-detail>span { margin-left:8px; padding-left:8px; }.search-filters { flex-wrap:wrap; }.search { max-width:none; }.search-filters select { min-width:130px; }.table-footer { flex-wrap:wrap; }.table-footer .footnote { flex-basis:100%; }.user-summary .metric strong { font-size:25px; }.user-heading { flex-wrap:wrap; } }
++@media(max-width:980px) { .top-bar { flex-wrap:wrap; gap:0; padding:12px 20px 0; }.brand { margin-right:auto; }.account { margin-left:0; }.main-nav { order:3; width:100%; justify-content:center; padding:0; gap:36px; margin-top:12px; }.main-nav:before { display:none; }.main-nav a { padding:12px 0; }.five { grid-template-columns:repeat(3,minmax(0,1fr)); }.four { grid-template-columns:repeat(2,minmax(0,1fr)); }.flow-grid,.flow-bottom,.user-grid { grid-template-columns:minmax(0,1fr); }.page-heading { flex-wrap:wrap; gap:12px; }.filters { gap:12px; }.filters label { flex:1; }.filters select { flex:1; }.three { grid-template-columns:repeat(3,minmax(0,1fr)); }.user-summary .metric { padding:14px; gap:10px; }.user-summary .metric strong { font-size:20px; }.user-summary .symbol { width:38px; height:44px; }.incomplete-total { min-width:180px; }.activity-panel>.panel-heading { flex-wrap:wrap; gap:4px; }.view-title { font-size:24px; }.evidence-card { flex-wrap:nowrap; } }
++@media(max-width:640px) { body { font-size:13px; }main { padding:18px 12px; }.top-bar { padding:12px 14px 0; }.brand>svg { width:42px; }.brand>span { font-size:22px; }.brand>b { font-size:10px; margin-left:8px; }.account { font-size:11px; }.account .icon { width:18px; }.main-nav { gap:24px; }.main-nav a { font-size:13px; }.main-nav .icon { width:19px; }.page-heading h1 { font-size:25px; width:100%; }.page-heading time { font-size:12px; padding-left:12px; }.sample-notice { padding:10px 12px; font-size:12px; margin-bottom:12px; }.view-tabs { padding:0 8px; gap:5px; justify-content:space-between; }.view-tabs button { font-size:14px; padding:12px; }.filters { padding:12px; }.filters label { flex-basis:100%; justify-content:space-between; }.filters select { max-width:75%; }.five,.three { grid-template-columns:repeat(2,minmax(0,1fr)); }.metric { padding:15px 12px; gap:10px; }.metric h3 { font-size:11px; }.metric strong { font-size:23px; }.five .metric:last-child strong { font-size:21px; }.five .metric:last-child { grid-column:1/-1; }.symbol { width:40px; height:40px; }.symbol .icon { width:25px; height:25px; }.panel { padding:18px 14px; }h2 { font-size:19px; }.panel-heading { gap:10px; flex-wrap:wrap; }.chart-legend { gap:10px; font-size:10px; }.funnel-row { grid-template-columns:93px minmax(0,1fr) 54px; gap:5px; }.funnel-row>span { font-size:11px; }.funnel-row strong { font-size:12px; }.duration-row { grid-template-columns:95px minmax(0,1fr); gap:5px; }.duration-row>span { font-size:11px; }.duration-bar b { font-size:10px; }.incomplete { gap:14px; flex-wrap:wrap; }.incomplete-total { min-width:100%; display:flex; align-items:center; gap:16px; padding:12px 18px; }.incomplete-total strong { font-size:32px; }.incomplete-total .icon { margin:0; width:26px; }.incomplete-details { padding:0; border:0; }.footnote { font-size:10px; }.failure-table { font-size:11px; }.failure-table th,.failure-table td { padding:7px 6px; }.activity-panel { padding:16px 12px; }.activity-panel .metric { padding:12px 10px; }.activity-panel .metric strong { font-size:24px; }.activity-panel .symbol { width:34px; height:39px; }.activity-panel .symbol .icon { width:23px; }.info-banner { font-size:11px; padding:12px; align-items:flex-start; }.separator { display:none; }.activity-table-panel { padding:12px; }.search-filters { gap:8px; }.search { flex-basis:100%; }.search-filters>label:not(.search) { flex:1; min-width:100px; }.search-filters select { min-width:0; font-size:11px; padding-left:7px; }.table-footer { padding:14px 0 0; font-size:11px; }.pagination { gap:5px; }.pagination button { width:29px; height:29px; }.user-heading>div { flex-wrap:wrap; gap:10px; }#detail-user-id { font-size:28px; }.detail-filters { width:100%; justify-content:space-between; gap:10px!important; }.detail-filters label { flex-direction:column; align-items:flex-start; gap:5px; }.detail-filters select { min-width:110px; max-width:195px; font-size:11px; }.user-summary .three .metric:last-child { grid-column:1/-1; }.user-summary .metric h3 { font-size:11px; }.user-summary .metric strong { font-size:24px; }.user-grid>.panel { padding:16px 12px; }.attempt summary { font-size:11px; padding:10px; }.attempt summary .chip { float:none; margin-left:10px; font-size:9px; }.timeline-events { margin:12px 10px 14px 22px; }.timeline-events li { padding-left:18px; gap:16px; }.timeline-events time { font-size:11px; }.event-detail { padding:8px 10px; font-size:10px; }.event-detail>span { display:block; border:0; margin:4px 0 0; padding:0; }.evidence-card { flex-wrap:wrap; padding:12px; }.evidence-card button { margin-left:auto; }.review-column .panel { padding:16px 12px; } }
+diff --git a/admin_dashboard/src/ticket_guard_admin/static/dashboard.js b/admin_dashboard/src/ticket_guard_admin/static/dashboard.js
+new file mode 100644
+index 0000000..401d4ea
+--- /dev/null
++++ b/admin_dashboard/src/ticket_guard_admin/static/dashboard.js
+@@ -0,0 +1,159 @@
++/* 관리자 화면 샘플 상호작용 · 네트워크 요청 및 DB 접근 없음 */
++(() => {
++  'use strict';
++  const users = JSON.parse(document.getElementById('preview-users').textContent);
++  const byId = (id) => document.getElementById(id);
++  const reviewOwner = document.body.dataset.reviewOwner || '';
++  const reviewScope = document.body.dataset.reviewScope || '';
++  const storageKey = `ticketguard-admin-sample-reviews-v3:${encodeURIComponent(reviewScope)}:${encodeURIComponent(reviewOwner)}`;
++  let reviews = {};
++  try { reviews = JSON.parse(localStorage.getItem(storageKey) || '{}') || {}; } catch { /* 저장 차단 시 메모리 사용 */ }
++  let selectedUser = users[0];
++  let page = 1;
++  const pageSize = 6;
++  const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[char]));
++  const tone = (priority) => priority === '우선 검토' ? 'orange' : priority === '관찰' ? 'blue' : 'gray';
++  const getReview = (user) => {
++    const saved = reviews[user.id];
++    return {
++      status: ['검토 전', '검토 중', '검토 완료'].includes(saved?.status) ? saved.status : user.status,
++      note: typeof saved?.note === 'string' ? saved.note : (user.id === 'USR-2004' ? '반복 요청과 거부 기록의 관계 확인 필요.' : ''),
++    };
++  };
++
++  function renderUsers() {
++    const query = byId('user-search').value.trim().toLowerCase();
++    const performance = byId('scope-performance').value;
++    const rows = users.filter((user, index) => {
++      const matches = (id, value) => byId(id).value === 'all' || byId(id).value === value;
++      return user.id.toLowerCase().includes(query)
++        && matches('signal-filter', user.signal)
++        && matches('priority-filter', user.priority)
++        && matches('status-filter', getReview(user).status)
++        && (performance === 'all' || performance === user.performance)
++        && (byId('scope-session').value === 'all' || String(index % 2 + 1) === byId('scope-session').value)
++        && (byId('scope-period').value === 'today' || user.recent >= '14:55:00');
++    });
++    const counts = [rows.length, ...['우선 검토', '관찰', '데이터 확인'].map((priority) => rows.filter((user) => user.priority === priority).length)];
++    document.querySelectorAll('#view-activity .metric strong').forEach((element, index) => { element.textContent = `${counts[index]}개 ID`; });
++    const pages = Math.max(1, Math.ceil(rows.length / pageSize));
++    page = Math.min(page, pages);
++    const visible = rows.slice((page - 1) * pageSize, page * pageSize);
++    byId('users-body').innerHTML = visible.map((user) => `<tr class="${user.priority === '우선 검토' ? 'priority-row' : ''}">
++      <th scope="row">${escape(user.id)}</th><td><span class="chip ${tone(user.priority)}">${escape(user.priority)}</span></td>
++      <td>${escape(user.signal)}</td><td>${user.priority === '우선 검토' ? `${user.attempts}회 · ${user.count}회` : `${user.count || user.attempts}회`} / 최근 5분</td>
++      <td>${escape(user.performance)}</td><td>${user.recent}</td><td><span class="chip ${getReview(user).status === '검토 중' ? 'blue' : 'gray'}">${escape(getReview(user).status)}</span></td>
++      <td><button class="outline ${tone(user.priority)}" type="button" data-user="${user.id}">상세 보기</button></td></tr>`).join('')
++      || '<tr><td colspan="8" class="empty">조건에 맞는 샘플 데이터 없음</td></tr>';
++    byId('result-count').textContent = rows.length ? `총 ${rows.length}개 ID 중 ${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, rows.length)}` : '총 0개 ID';
++    byId('pagination').innerHTML = `<button type="button" data-page="${page - 1}" ${page === 1 ? 'disabled' : ''} aria-label="이전 페이지">‹</button>`
++      + Array.from({length: pages}, (_, index) => `<button type="button" data-page="${index + 1}" ${page === index + 1 ? 'aria-current="page"' : ''}>${index + 1}</button>`).join('')
++      + `<button type="button" data-page="${page + 1}" ${page === pages ? 'disabled' : ''} aria-label="다음 페이지">›</button>`;
++  }
++
++  function buildAttempts(user) {
++    const denied = user.signal.includes('접근 거부');
++    return Array.from({length: user.attempts}, (_, index) => {
++      const number = user.attempts - index;
++      const recentSeconds = Number(user.recent.slice(0, 2)) * 3600 + Number(user.recent.slice(3, 5)) * 60 + Number(user.recent.slice(6));
++      const end = recentSeconds - index * 28;
++      const formatTime = (seconds) => [Math.floor(seconds / 3600), Math.floor(seconds % 3600 / 60), seconds % 60].map((n) => String(n).padStart(2, '0')).join(':');
++      const labels = ['대기열 진입', '입장 허용', '보안문자 통과', '좌석 선택', '확정 요청'];
++      if (user.signal === '선행 단계 미관측') labels.splice(0, 4);
++      const events = labels.map((label, offset) => ({time: formatTime(end - 72 + offset * 14), label, denied: false}));
++      if (denied) {
++        for (let offset = 0; offset < 3; offset++) events.push({time: formatTime(end - 4 + offset * 2), label: '접근 거부', denied: true});
++      } else {
++        events.push({time: formatTime(end), label: user.signal, denied: false});
++      }
++      return {number, id: `ATT-${user.id.slice(4)}-${String(number).padStart(2, '0')}`, end: formatTime(end), events, denied};
++    });
++  }
++
++  function renderTimeline() {
++    const attempts = buildAttempts(selectedUser).filter((attempt) => byId('detail-period').value === '5' || attempt.end >= '14:59:00');
++    byId('timeline').innerHTML = attempts.map((attempt, index) => `<details class="attempt" ${index === 0 ? 'open' : ''}>
++      <summary>${attempt.id} · ${escape(selectedUser.performance)}${attempt.denied ? '<span class="chip orange">접근 거부 3회</span>' : ''}</summary>
++      <ol class="timeline-events">${attempt.events.map((event, eventIndex) => `<li class="${event.denied ? 'denied-event' : ''}"><time>${event.time}</time><span>${escape(event.label)}</span>${event.denied && eventIndex === attempt.events.length - 1 ? `<div class="event-detail">오류 코드: <b>STALE_REQUEST</b><span>이벤트 ID: <b>EVT-${selectedUser.id.slice(4)}-${String(attempt.number * 3).padStart(3, '0')}</b></span></div>` : ''}</li>`).join('')}</ol></details>`).join('')
++      || '<p class="empty">선택 기간에 관측된 샘플 이벤트 없음</p>';
++  }
++
++  function renderDetail() {
++    const user = selectedUser;
++    byId('detail-user-id').textContent = user.id;
++    byId('detail-priority').textContent = user.priority;
++    byId('detail-priority').className = `chip ${tone(user.priority)}`;
++    byId('detail-status').textContent = getReview(user).status;
++    byId('detail-attempts').textContent = `${user.attempts}회`;
++    byId('detail-denied').textContent = `${user.signal.includes('접근 거부') ? user.count : 0}회`;
++    byId('detail-recent').textContent = `${user.recent} KST`;
++    byId('detail-performance').innerHTML = `<option>${escape(user.performance)}</option>`;
++    byId('review-status').value = getReview(user).status;
++    byId('review-note').value = getReview(user).note;
++    byId('save-result').textContent = '';
++    const evidence = user.signal.includes('접근 거부')
++      ? [{label: '예매 시도 반복', value: `${user.attempts}회`, threshold: '5분 내 5회 이상'}, {label: '접근 거부 반복', value: `${user.count}회`, threshold: '5분 내 3회 이상'}]
++      : [{label: user.signal, value: `${user.count || user.attempts}회`, threshold: '샘플 관측 신호 · 이벤트 확인 필요'}];
++    byId('evidence').innerHTML = evidence.map((item) => `<article class="evidence-card"><span class="evidence-symbol">${item.label.includes('거부') ? '!' : '↻'}</span><div><h3>${escape(item.label)}</h3><p>관측값: <b>최근 5분 ${item.value}</b></p><p>시안용 기준: ${item.threshold}</p></div><button type="button" class="outline orange" data-evidence>근거 이벤트 보기 ›</button></article>`).join('');
++    renderTimeline();
++  }
++
++  function setView() {
++    const parts = location.hash.slice(1).split('/');
++    const view = ['flow', 'activity', 'user'].includes(parts[0]) ? parts[0] : 'flow';
++    if (view === 'user') {
++      selectedUser = users.find((user) => user.id === parts[1]) || selectedUser;
++      byId('detail-period').value = '5';
++      renderDetail();
++    }
++    document.querySelectorAll('.view').forEach((section) => { section.hidden = section.id !== `view-${view}`; });
++    document.querySelectorAll('[data-view]').forEach((button) => {
++      const selected = button.dataset.view === view;
++      button.classList.toggle('selected', selected);
++      if (selected) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
++    });
++    byId('scope-filters').hidden = view === 'user';
++    document.title = `${{flow: '흐름 분석', activity: '의심 활동', user: `${selectedUser.id} 사용자 상세`}[view]} | TicketGuard QA`;
++    renderUsers();
++  }
++
++  document.querySelectorAll('[data-view]').forEach((button) => button.addEventListener('click', () => {
++    location.hash = button.dataset.view === 'user' ? `user/${selectedUser.id}` : button.dataset.view;
++  }));
++  byId('users-body').addEventListener('click', (event) => {
++    const button = event.target.closest('[data-user]');
++    if (button) location.hash = `user/${button.dataset.user}`;
++  });
++  byId('pagination').addEventListener('click', (event) => {
++    const button = event.target.closest('[data-page]');
++    if (button && !button.disabled) { page = Number(button.dataset.page); renderUsers(); }
++  });
++  ['user-search', 'signal-filter', 'priority-filter', 'status-filter'].forEach((id) => byId(id).addEventListener('input', () => { page = 1; renderUsers(); }));
++  byId('scope-filters').addEventListener('submit', (event) => event.preventDefault());
++  byId('scope-filters').addEventListener('change', () => {
++    page = 1;
++    renderUsers();
++    const isDefault = byId('scope-period').value === 'today' && byId('scope-performance').value === 'all' && byId('scope-session').value === 'all';
++    byId('scope-message').textContent = isDefault ? '' : '선택 조건의 흐름 분석 샘플 없음 · 의심 활동 목록 필터 적용';
++    byId('view-flow').querySelectorAll('.metrics, .flow-grid, .flow-bottom').forEach((element) => { element.hidden = !isDefault; });
++  });
++  byId('detail-period').addEventListener('change', renderTimeline);
++  byId('evidence').addEventListener('click', (event) => {
++    if (!event.target.closest('[data-evidence]')) return;
++    byId('detail-period').value = '5';
++    renderTimeline();
++    const attempt = byId('timeline').querySelector('details');
++    if (attempt) { attempt.open = true; attempt.scrollIntoView({behavior: 'smooth', block: 'center'}); attempt.classList.add('highlight'); }
++  });
++  byId('review-form').addEventListener('submit', (event) => {
++    event.preventDefault();
++    reviews[selectedUser.id] = {status: byId('review-status').value, note: byId('review-note').value};
++    let message = '샘플 검토 기록 저장 완료 · 현재 브라우저에만 보관';
++    try { localStorage.setItem(storageKey, JSON.stringify(reviews)); } catch { message = '브라우저 저장 불가 · 현재 화면에서만 유지'; }
++    byId('detail-status').textContent = byId('review-status').value;
++    byId('save-result').textContent = message;
++    renderUsers();
++  });
++  window.addEventListener('hashchange', setView);
++  setView();
++})();
+diff --git a/admin_dashboard/src/ticket_guard_admin/static/live_dashboard.js b/admin_dashboard/src/ticket_guard_admin/static/live_dashboard.js
+new file mode 100644
+index 0000000..8c2ea3e
+--- /dev/null
++++ b/admin_dashboard/src/ticket_guard_admin/static/live_dashboard.js
+@@ -0,0 +1,51 @@
++/* 실제 조회 데이터만 표시 · 이벤트와 판정 생성 금지 */
++(() => {
++  const data = document.getElementById('live-data');
++  if (!data) return;
++  const users = JSON.parse(data.textContent);
++  const get = (id) => document.getElementById(id);
++  const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
++  let page = 1;
++  let selected = users[0];
++  function renderUsers() {
++    const query = get('live-search').value.trim().toLowerCase();
++    const result = get('live-result').value;
++    const rows = users.filter((user) => user.id.toLowerCase().includes(query) && (result === 'all' || (result === 'rejected' ? user.rejected > 0 : user.failed > 0)));
++    const pages = Math.max(1, Math.ceil(rows.length / 10));
++    page = Math.min(page, pages);
++    get('live-users').innerHTML = rows.slice((page-1)*10, page*10).map((user) => `<tr><th>${escape(user.id)}</th><td>${user.attempt_count}</td><td>${user.count}</td><td>${user.rejected}</td><td>${user.failed}</td><td>${escape(user.recent)}</td><td><button class="outline blue" data-live-user="${escape(user.id)}">상세 보기</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">선택 조건의 관측 사용자 없음</td></tr>';
++    get('live-count').textContent = `총 ${rows.length}개 ID · ${page} / ${pages} 페이지`;
++    get('live-pagination').innerHTML = `<button data-page="${page-1}" ${page===1?'disabled':''} aria-label="이전 페이지">‹</button><button aria-current="page">${page}</button><button data-page="${page+1}" ${page===pages?'disabled':''} aria-label="다음 페이지">›</button>`;
++  }
++  function detail() {
++    if (!selected) {
++      get('live-user-id').textContent = '관측 사용자 없음';
++      get('live-user-metrics').innerHTML = '';
++      get('live-timeline').innerHTML = '<p class="empty">선택 조건의 이벤트 없음</p>';
++      get('live-evidence').innerHTML = '';
++      return;
++    }
++    get('live-user-id').textContent = selected.id;
++    get('live-user-metrics').innerHTML = [['예매 시도 · bookingAttemptId', selected.attempt_count+'건'],['거부 · result=rejected',selected.rejected+'건'],['최근 관측 · occurredAt',selected.recent]].map(([label,value]) => `<article class="metric"><div><h3>${label}</h3><strong style="font-size:20px;white-space:normal">${escape(value)}</strong></div></article>`).join('');
++    const groups = new Map();
++    selected.events.forEach((event) => { const key=event.bookingAttemptId; if (!groups.has(key)) groups.set(key,[]); groups.get(key).push(event); });
++    get('live-timeline').innerHTML = [...groups].map(([id,events], index) => `<details class="attempt" ${index===0?'open':''}><summary>${id==='미기록'?'예매 시도 ID 없음':escape(id)}</summary><ol class="timeline-events">${[...events].reverse().map((event) => `<li class="${event.result==='rejected'?'denied-event':''}"><time>${escape(event.time)}</time><span>${escape(event.label)}</span><div class="event-detail">eventType: <b>${escape(event.eventType)}</b> · result: ${escape(event.result)}<br>errorCode: <b>${escape(event.errorCode)}</b><br>eventId: ${escape(event.eventId)}<br>showId: ${escape(event.showId)} · scheduleId: ${escape(event.scheduleId)}</div></li>`).join('')}</ol></details>`).join('');
++    const signals = selected.events.filter((event) => ['failure','rejected'].includes(event.result));
++    get('live-evidence').innerHTML = signals.map((event) => `<article class="evidence-card"><div><h3>${escape(event.label)}</h3><p>${escape(event.time)}</p><p>errorCode: ${escape(event.errorCode)}</p><p>eventId: ${escape(event.eventId)}</p></div></article>`).join('') || '<p class="empty">선택 조건의 실패 · 거부 근거 없음</p>';
++  }
++  function render() {
++    const [requested,id] = location.hash.slice(1).split('/');
++    const view = ['flow','activity','user'].includes(requested) ? requested : 'flow';
++    if (id) { try { selected = users.find((user) => user.id===decodeURIComponent(id)); } catch { selected=undefined; } }
++    document.querySelectorAll('[data-live-panel]').forEach((panel) => { panel.hidden=panel.dataset.livePanel!==view; });
++    document.querySelectorAll('[data-live-view]').forEach((button) => { const active=button.dataset.liveView===view; button.classList.toggle('selected',active); if(active) button.setAttribute('aria-current','page'); else button.removeAttribute('aria-current'); });
++    if(view==='user') detail();
++    renderUsers();
++  }
++  document.querySelectorAll('[data-live-view]').forEach((button) => button.addEventListener('click',() => { location.hash=button.dataset.liveView; }));
++  get('live-users').addEventListener('click',(event) => { const button=event.target.closest('[data-live-user]'); if(button) location.hash='user/'+encodeURIComponent(button.dataset.liveUser); });
++  get('live-pagination').addEventListener('click',(event) => { const button=event.target.closest('[data-page]'); if(button&&!button.disabled) { page=Number(button.dataset.page); renderUsers(); } });
++  ['live-search','live-result'].forEach((id) => get(id).addEventListener('input',() => { page=1; renderUsers(); }));
++  window.addEventListener('hashchange',render);
++  render();
++})();
+diff --git a/admin_dashboard/src/ticket_guard_admin/templates/screen_05_admin_dashboard.html b/admin_dashboard/src/ticket_guard_admin/templates/screen_05_admin_dashboard.html
+new file mode 100644
+index 0000000..d79a61e
+--- /dev/null
++++ b/admin_dashboard/src/ticket_guard_admin/templates/screen_05_admin_dashboard.html
+@@ -0,0 +1,64 @@
++<!doctype html>
++<html lang="ko">
++<head>
++  <meta charset="utf-8">
++  <meta name="viewport" content="width=device-width, initial-scale=1">
++  <title>DB 대시보드 | TicketGuard QA</title>
++  <link rel="stylesheet" href="{{ base_path }}/admin-static/dashboard.css">
++  <script src="{{ base_path }}/admin-static/dashboard.js" defer></script>
++</head>
++<body data-review-owner="{{ admin_user }}" data-review-scope="{{ base_path }}">
++{% macro icon(name) -%}
++<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
++{% if name == 'database' %}<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/>
++{% elif name == 'shield' %}<path d="m12 2 9 4-1 8c-1 4-5 7-8 8-3-1-7-4-8-8L3 6Z"/><path d="M12 8v5m0 4h.01"/>
++{% elif name == 'home' %}<path d="m3 10 9-8 9 8v11h-6v-7H9v7H3Z"/>
++{% elif name == 'flask' %}<path d="M9 2h6m-5 0v7L4 20a1 1 0 0 0 1 2h14a1 1 0 0 0 1-2L14 9V2M8 15h8"/>
++{% elif name == 'ticket' %}<path d="M3 4h18v5a3 3 0 0 0 0 6v5H3v-5a3 3 0 0 0 0-6ZM8 5v2m0 3v2m0 3v3"/>
++{% elif name == 'chart' %}<path d="M5 21v-7h3v7m3 0V8h3v13m3 0V3h3v18"/>
++{% elif name == 'clock' %}<circle cx="12" cy="13" r="9"/><path d="M12 8v5l3 2M9 1h6m-3 0v3"/>
++{% elif name == 'users' %}<path d="M3 22v-3a6 6 0 0 1 12 0v3m3-9a5 5 0 0 1 4 5v3"/><circle cx="9" cy="6" r="4"/><path d="M17 2a4 4 0 0 1 0 8"/>
++{% elif name == 'user' %}<circle cx="12" cy="6" r="4"/><path d="M3 22v-3a9 9 0 0 1 18 0v3"/>
++{% elif name == 'eye' %}<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12Z"/><circle cx="12" cy="12" r="3"/>
++{% elif name == 'search' %}<circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/>
++{% elif name == 'info' %}<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/>
++{% else %}<circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/>{% endif %}
++</svg>
++{%- endmacro %}
++{% macro metric(label, value, name, tone='blue') -%}
++<article class="metric {{ tone }}"><div class="symbol">{{ icon(name) }}</div><div><h3>{{ label }}</h3><strong>{{ value }}</strong></div></article>
++{%- endmacro %}
++<a class="skip-link" href="#main">본문 바로가기</a>
++<header class="top-bar">
++  <a class="brand" href="{{ base_path }}/"><svg viewBox="0 0 64 48" aria-hidden="true"><g transform="rotate(-14 28 26)"><path d="M6 13h38v9a4 4 0 0 0 0 8v9H6v-9a4 4 0 0 0 0-8Z" fill="currentColor"/><path d="M14 17v18" stroke="white" stroke-width="2" stroke-dasharray="3 3"/></g><path d="m45 12 11 5v8c0 8-5 13-11 16-6-3-11-8-11-16v-8Z" fill="white" stroke="currentColor" stroke-width="3"/><path d="m40 26 4 4 6-7" stroke="currentColor" stroke-width="3" fill="none"/></svg><span>티켓가드<small>TICKET GUARD</small></span><b>QA 콘솔</b></a>
++  <nav class="main-nav" aria-label="주 메뉴"><a href="{{ base_path }}/">{{ icon('home') }}홈</a><a href="/qa/runs/new">{{ icon('flask') }}QA 대시보드</a><a href="{{ base_path }}/db" class="active" aria-current="page">{{ icon('database') }}DB 대시보드</a></nav>
++  <div class="account"><span class="sample-status"><i></i>Mock · 샘플 데이터</span><span>{{ icon('user') }}{{ admin_user }}</span></div>
++</header>
++<main id="main">
++  <div class="page-heading"><h1>DB 대시보드 <span>읽기 전용</span></h1><b class="chip blue">샘플 데이터</b><time>{{ snapshot }}</time></div>
++  <div class="sample-notice">샘플 데이터 기반 화면 시안 · 실제 DB 연결 없음</div>
++  {% if run_id %}<p class="run-context">Run ID · {{ run_id }} · 샘플 데이터</p>{% endif %}
++  <nav class="view-tabs" aria-label="DB 대시보드 화면"><button type="button" data-view="flow" class="selected" aria-current="page">흐름 분석</button><button type="button" data-view="activity">의심 활동</button><button type="button" data-view="user">사용자 상세</button></nav>
++  <form class="filters" id="scope-filters"><label>조회 기간: <select id="scope-period"><option value="today">오늘</option><option value="last5">최근 5분</option></select></label><label>공연: <select id="scope-performance"><option value="all">전체 공연</option><option>BLUE HOUR LIVE</option><option>OPEN AIR FESTIVAL</option><option>한여름 밤의 꿈</option></select></label><label>회차: <select id="scope-session"><option value="all">전체 회차</option><option value="1">1회차</option><option value="2">2회차</option></select></label><label>데이터 구분: <select id="scope-data"><option value="sample">일반 샘플</option></select></label><span id="scope-message" role="status"></span></form>
++  <section id="view-flow" class="view" aria-label="흐름 분석">
++    <h2 class="view-title">사용자 흐름 분석</h2>
++    <div class="metrics five">{{ metric('시작한 예매 시도', '1,000건', 'ticket') }}{{ metric('예매 완료', '620건', 'check') }}{{ metric('예매 전환율', '62.0%', 'chart', 'orange') }}{{ metric('대기 시간 중앙값', '24초', 'clock') }}{{ metric('검토 대상', '12개 사용자 ID', 'shield', 'orange') }}</div>
++    <div class="flow-grid"><section class="panel"><div class="panel-heading"><h2>예매 전환 퍼널</h2><span class="chip orange">잠정 집계</span></div><p class="subtitle">조회 기간에 시작한 동일한 예매 시도 기준</p><div class="funnel">{% for label, count in funnel %}<div class="funnel-row"><span>{{ label }}</span><div class="funnel-track"><div class="funnel-bar step-{{ loop.index }}" style="width:{{ count / 1000 * 100 }}%"></div></div><strong>{{ '{:,}'.format(count) }}건</strong></div>{% endfor %}</div></section>
++    <section class="panel"><div class="panel-heading"><h2>단계별 체류 시간</h2><div class="chart-legend"><span><i class="median"></i>중앙값</span><span><i class="p95"></i>p95</span></div></div><p class="subtitle">두 단계의 시각이 모두 관측된 표본 기준</p><div class="durations">{% for label, median, p95 in durations %}<div class="duration-row"><span>{{ label }}</span><div><div class="duration-bar median" style="width:{{ median / 125 * 100 }}%"><b>{{ median }}초</b></div><div class="duration-bar p95" style="width:{{ p95 / 125 * 100 }}%"><b>{{ p95 }}초</b></div></div></div>{% endfor %}</div></section></div>
++    <div class="flow-bottom"><section class="panel incomplete"><div class="incomplete-total">{{ icon('users') }}<h3>미완료</h3><strong>380건</strong></div><div class="incomplete-details"><dl><div><dt>명시적 취소·종료</dt><dd>180건</dd></div><div><dt>만료</dt><dd>70건</dd></div><div><dt>진행 중 · 관측 기준</dt><dd>80건</dd></div><div><dt>후속 관측 없음</dt><dd>50건</dd></div></dl><p class="footnote">{{ icon('info') }}후속 관측 없음은 이탈 확정을 뜻하지 않습니다.</p></div></section>
++    <section class="panel"><h2>예매 실패 · 거부 원인</h2><div class="table-scroll"><table class="failure-table"><thead><tr><th scope="col">원인</th><th scope="col">실패 요청 수</th><th scope="col">고유 예매 시도 수</th></tr></thead><tbody>{% for reason, requests, attempts in failure_reasons %}<tr><th scope="row">{{ reason }}</th><td>{{ requests }}건</td><td>{{ attempts }}건</td></tr>{% endfor %}</tbody></table></div><p class="footnote">{{ icon('info') }}실패 후 재시도하여 완료한 경우 포함</p></section></div>
++  </section>
++  <section id="view-activity" class="view" aria-label="의심 활동" hidden>
++    <div class="panel activity-panel"><div class="panel-heading"><h2 class="view-title">의심 활동 검토</h2><p class="subtitle">반복되는 행동과 관측 근거 확인</p></div><div class="metrics four">{{ metric('검토 대상', '12개 ID', 'users') }}{{ metric('우선 검토', '3개 ID', 'info', 'orange') }}{{ metric('관찰', '7개 ID', 'eye') }}{{ metric('데이터 확인', '2개 ID', 'database', 'gray') }}</div>
++    <div class="info-banner">{{ icon('info') }}<span>여러 신호와 이벤트 근거를 함께 검토하세요. <span class="separator">|</span> 임계값은 시안용 예시이며, 실제 봇 판정 결과가 아닙니다.</span></div>
++    <div class="activity-table-panel"><div class="search-filters"><label class="search">{{ icon('search') }}<input id="user-search" type="search" placeholder="사용자 ID 검색" aria-label="사용자 ID 검색"></label><label><span class="sr-only">신호 종류</span><select id="signal-filter"><option value="all">신호 종류 · 전체</option>{% for signal in ['예매 시도 반복 · 접근 거부', '보안문자 오답', '선행 단계 미관측', '동일 좌석 반복 조회', '짧은 간격의 다중 요청', '비정상적인 접근 패턴'] %}<option>{{ signal }}</option>{% endfor %}</select></label><label><span class="sr-only">검토 우선순위</span><select id="priority-filter"><option value="all">검토 우선순위 · 전체</option><option>우선 검토</option><option>관찰</option><option>데이터 확인</option></select></label><label><span class="sr-only">검토 상태</span><select id="status-filter"><option value="all">검토 상태 · 전체</option><option>검토 전</option><option>검토 중</option><option>검토 완료</option></select></label></div>
++    <div class="table-scroll"><table class="users-table"><thead><tr><th scope="col">사용자 ID</th><th scope="col">우선순위</th><th scope="col">관측 신호</th><th scope="col">횟수 · 시간 구간</th><th scope="col">관련 공연</th><th scope="col">최근 활동</th><th scope="col">검토 상태</th><th scope="col">상세</th></tr></thead><tbody id="users-body"></tbody></table></div><div class="table-footer"><span id="result-count" role="status"></span><div class="pagination" id="pagination" aria-label="목록 페이지"></div><p class="footnote">{{ icon('info') }}사용자 ID 수는 실제 사람 수와 다를 수 있습니다.</p></div></div></div>
++  </section>
++  <section id="view-user" class="view" aria-label="사용자 상세" hidden>
++    <section class="panel user-summary"><a href="#activity" class="breadcrumb">의심 활동 / 사용자 상세</a><div class="user-heading"><div><h2 id="detail-user-id">USR-2004</h2><span class="chip orange" id="detail-priority">우선 검토</span><span class="chip gray" id="detail-status">검토 전</span></div><div class="detail-filters"><label>공연: <select id="detail-performance"></select></label><label>기간: <select id="detail-period"><option value="5">최근 5분</option><option value="1">최근 1분</option></select></label></div></div><div class="metrics three"><article class="metric blue"><div class="symbol">{{ icon('ticket') }}</div><div><h3>최근 5분 예매 시도</h3><strong id="detail-attempts">6회</strong></div></article><article class="metric orange"><div class="symbol">{{ icon('shield') }}</div><div><h3>접근 거부</h3><strong id="detail-denied">18회</strong></div></article><article class="metric blue"><div class="symbol">{{ icon('clock') }}</div><div><h3>최근 활동</h3><strong id="detail-recent">14:58:32 KST</strong></div></article></div></section>
++    <div class="user-grid"><section class="panel"><h2>예매 시도별 타임라인</h2><div id="timeline"></div></section><div class="review-column"><section class="panel"><h2>검토 근거</h2><div id="evidence"></div><p class="footnote">{{ icon('info') }}오래된 탭 · 통신 재시도 등 다른 원인도 확인해야 합니다.</p></section><section class="panel"><h2>검토 기록</h2><form id="review-form"><label>검토 상태<select id="review-status"><option>검토 전</option><option>검토 중</option><option>검토 완료</option></select></label><label>메모<textarea id="review-note" rows="4" maxlength="2000" placeholder="검토 메모"></textarea></label><p class="local-note">샘플 검토 기록 · 현재 브라우저에만 저장</p><button type="submit" class="save-button">저장</button><p id="save-result" role="status" aria-live="polite"></p></form></section></div></div>
++  </section>
++  <script id="preview-users" type="application/json">{{ users | tojson }}</script>
++</main>
++</body>
++</html>
+diff --git a/admin_dashboard/src/ticket_guard_admin/templates/screen_05_live_dashboard.html b/admin_dashboard/src/ticket_guard_admin/templates/screen_05_live_dashboard.html
+new file mode 100644
+index 0000000..0050854
+--- /dev/null
++++ b/admin_dashboard/src/ticket_guard_admin/templates/screen_05_live_dashboard.html
+@@ -0,0 +1,20 @@
++<!doctype html>
++<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DB 관리자 대시보드 | TicketGuard</title><link rel="stylesheet" href="{{ base_path }}/admin-static/dashboard.css"><script src="{{ base_path }}/admin-static/live_dashboard.js" defer></script></head>
++<body>
++<header class="top-bar"><a class="brand" href="/"><span>티켓가드<small>TICKET GUARD</small></span><b>관리자 콘솔</b></a><nav class="main-nav" aria-label="주 메뉴"><a href="/">⌂ 홈</a><a href="/qa/runs/new">QA 대시보드</a><a href="{{ base_path }}/" class="active" aria-current="page">DB 대시보드</a></nav><div class="account"><span class="sample-status">{{ 'DB 연결 실패' if error else 'DB 연결 정상' }}</span><span>{{ admin_user }}</span></div></header>
++<main><div class="page-heading"><h1>DB 대시보드 <span>읽기 전용</span></h1><b class="chip blue">{{ database if not error else '연결 확인 필요' }}</b>{% if not error %}<time>조회 시각 {{ loaded_at }}</time>{% endif %}</div>
++{% if error %}<div class="sample-notice" role="alert">{{ error }}</div>{% else %}
++<div class="sample-notice">조회 원본: {{ database }}.clean_events · 원본 집계: quarantine_events / event_metrics · DB 쓰기 없음</div>
++{% if is_truncated %}<div class="info-banner" role="status">선택 조건 {{ matched }}건 중 최근 {{ limit }}건 분석 · 전체 기간 지표로 해석 불가</div>{% endif %}
++<nav class="view-tabs" aria-label="DB 대시보드 화면"><button data-live-view="flow" class="selected" aria-current="page">흐름 분석</button><button data-live-view="activity">의심 활동</button><button data-live-view="user">사용자 상세</button></nav>
++<form class="filters" method="get"><label>조회 기간: <select name="period">{% for value,label in [('all','전체 기간'),('today','오늘 · KST'),('24h','최근 24시간')] %}<option value="{{ value }}" {{ 'selected' if period == value }}>{{ label }}</option>{% endfor %}</select></label><label>공연 ID: <select name="show"><option value="">전체 공연</option>{% for value in options | map(attribute='show') | reject('equalto',none) | unique | sort %}<option {{ 'selected' if show == value }}>{{ value }}</option>{% endfor %}</select></label><label>회차 ID: <select name="schedule"><option value="">전체 회차</option>{% for value in options | map(attribute='schedule') | reject('equalto',none) | unique | sort %}<option {{ 'selected' if schedule == value }}>{{ value }}</option>{% endfor %}</select></label><label>데이터 구분: <select name="data">{% for value,label in [('all','전체'),('normal','일반 · isSimulation ≠ true'),('simulation','시뮬레이션 · isSimulation = true')] %}<option value="{{ value }}" {{ 'selected' if data_kind == value }}>{{ label }}</option>{% endfor %}</select></label><button class="outline blue" type="submit">조회</button></form>
++<section data-live-panel="flow"><h2 class="view-title">사용자 흐름 분석</h2><div class="metrics five">{% for label,value,tone in [('대기열 시작 예매 시도',starts|string+'건','blue'),('시작 시도 중 예매 성공',completed|string+'건','blue'),('관측 예매 전환율',(conversion|string+'%') if conversion is not none else '집계 불가','orange'),('분석 정제 이벤트',event_counts.values()|sum|string+'건','blue'),('거부 이벤트 사용자',rejected_users|string+'개 ID','orange')] %}<article class="metric {{ tone }}"><div><h3>{{ label }}</h3><strong>{{ value }}</strong></div></article>{% endfor %}</div>
++<div class="flow-grid"><section class="panel"><div class="panel-heading"><h2>단계별 관측 예매 시도</h2><span class="chip orange">bookingAttemptId 기준</span></div><p class="subtitle">단계별 고유 ID 집계 · 선행 단계 누락 가능</p><div class="funnel">{% for label,count in stages %}<div class="funnel-row"><span>{{ label }}</span><div class="funnel-track"><div class="funnel-bar step-{{ loop.index }}" style="width:{{ count / ([1, stages | map(attribute=1) | max] | max) * 100 }}%"></div></div><strong>{{ count }}건</strong></div>{% endfor %}</div></section>
++<section class="panel"><h2>단계별 체류 시간</h2><p class="subtitle">occurredAt · 동일 예매 시도의 양쪽 단계 관측 기준</p><div class="table-scroll"><table><thead><tr><th>단계</th><th>중앙값</th><th>p95</th><th>표본</th></tr></thead><tbody>{% for row in durations %}<tr><th>{{ row.label }}</th><td>{{ row.median|string+'초' if row.median is not none else '미관측' }}</td><td>{{ row.p95|string+'초' if row.p95 is not none else '미관측' }}</td><td>{{ row.count }}건</td></tr>{% endfor %}</tbody></table></div><p class="footnote">최근 이벤트 {{ latest }}</p></section></div>
++<div class="flow-bottom"><section class="panel incomplete"><div class="incomplete-total"><h3>성공 미관측</h3><strong>{{ incomplete }}건</strong></div><div><p>대기열 시작 ID 중 예매 확정 성공 미관측</p><p class="footnote">취소 · 만료 · 진행 중 상태를 임의 추정하지 않음</p></div></section><section class="panel"><h2>예매 실패 · 거부 사유</h2><p class="subtitle">result = failure / rejected · errorCode 원문</p><div class="table-scroll"><table class="failure-table"><thead><tr><th>오류 코드</th><th>이벤트 수</th><th>예매 시도 수</th></tr></thead><tbody>{% for reason,count,attempts in failures %}<tr><th>{{ reason }}</th><td>{{ count }}건</td><td>{{ attempts }}건</td></tr>{% else %}<tr><td colspan="3">실패 · 거부 이벤트 없음</td></tr>{% endfor %}</tbody></table></div></section></div>
++<div class="flow-grid"><section class="panel"><h2>컬렉션 문서 수 · 전체 기간</h2><table><thead><tr><th>컬렉션</th><th>문서 수</th></tr></thead><tbody>{% for name,count in counts.items() %}<tr><th>{{ name }}</th><td>{{ count }}</td></tr>{% endfor %}</tbody></table><p class="footnote">event_metrics 문서 수는 이벤트 수와 다름</p></section><section class="panel"><h2>격리 사유 · 전체 기간</h2><table><thead><tr><th>reason</th><th>문서 수</th></tr></thead><tbody>{% for row in reasons %}<tr><th>{{ row._id or '사유 미기록' }}</th><td>{{ row.count }}</td></tr>{% else %}<tr><td colspan="2">격리 문서 없음</td></tr>{% endfor %}</tbody></table></section></div>
++<section class="panel"><h2>이벤트 유형별 관측 건수</h2><table><thead><tr><th>eventType</th><th>이벤트 수</th></tr></thead><tbody>{% for name,count in event_counts.items() %}<tr><th>{{ name }}</th><td>{{ count }}</td></tr>{% else %}<tr><td colspan="2">선택 조건의 이벤트 없음</td></tr>{% endfor %}</tbody></table></section></section>
++<section data-live-panel="activity" hidden><div class="panel activity-panel"><h2 class="view-title">의심 활동 · 관측 근거</h2><div class="metrics four">{% for label,value in [('관측 사용자 ID',user_count),('거부 이벤트 사용자',rejected_users),('실패 이벤트 사용자',failed_users)] %}<article class="metric"><div><h3>{{ label }}</h3><strong>{{ value }}개 ID</strong></div></article>{% endfor %}</div><div class="info-banner">실제 봇 판정 컬렉션 없음 · 아래 목록은 선택 조건에서 관측된 userId별 이벤트 집계 · 우선순위와 봇 여부 미판정</div><div class="search-filters"><label class="search"><input id="live-search" type="search" placeholder="사용자 ID 검색" aria-label="사용자 ID 검색"></label><label>관측 결과<select id="live-result"><option value="all">전체 사용자</option><option value="rejected">거부 이벤트 있음</option><option value="failure">실패 이벤트 있음</option></select></label></div><div class="table-scroll"><table class="users-table"><thead><tr><th>사용자 ID · userId</th><th>예매 시도 수</th><th>이벤트 수</th><th>거부</th><th>실패</th><th>최근 관측</th><th>상세</th></tr></thead><tbody id="live-users"></tbody></table></div><div class="table-footer"><span id="live-count" role="status"></span><div id="live-pagination" class="pagination" aria-label="목록 페이지"></div></div></div></section>
++<section data-live-panel="user" hidden><div class="panel user-summary"><a href="#activity" class="breadcrumb">의심 활동 / 사용자 상세</a><div class="user-heading"><h2 id="live-user-id">사용자 선택 필요</h2><span class="chip gray">실제 관측 이벤트</span></div><div id="live-user-metrics" class="metrics three"></div></div><div class="user-grid"><section class="panel"><h2>예매 시도별 이벤트 타임라인</h2><div id="live-timeline"></div></section><section class="panel"><h2>검토 근거</h2><p class="subtitle">eventType · result · errorCode 기준</p><div id="live-evidence"></div><h2>검토 기록</h2><p class="info-banner">읽기 전용 조회 · 검토 상태와 메모 저장 기능 미연결</p></section></div></section>
++<script id="live-data" type="application/json">{{ users | tojson }}</script>
++{% endif %}</main></body></html>
+diff --git a/admin_dashboard/tests/conftest.py b/admin_dashboard/tests/conftest.py
+new file mode 100644
+index 0000000..ca937d0
+--- /dev/null
++++ b/admin_dashboard/tests/conftest.py
+@@ -0,0 +1,9 @@
++"""관리자 테스트 설정 · 실제 DB 연결과 QA 패키지 사용 없음"""
++import pytest
++
++from ticket_guard_admin.settings import AdminSettings
++
++
++@pytest.fixture
++def admin_settings():
++    return AdminSettings(mongo_uri="", base_path="/admin", _env_file=None)
+diff --git a/admin_dashboard/tests/test_admin_dashboard_app.py b/admin_dashboard/tests/test_admin_dashboard_app.py
+new file mode 100644
+index 0000000..a765df7
+--- /dev/null
++++ b/admin_dashboard/tests/test_admin_dashboard_app.py
+@@ -0,0 +1,45 @@
++"""관리자 독립 앱 · QA DB 초기화 금지와 게이트웨이 인증"""
++from fastapi.testclient import TestClient
++import subprocess
++import sys
++
++from ticket_guard_admin.app import AdminSettings, create_admin_dashboard_app
++from ticket_guard_admin.mongo_reader import build_dashboard
++
++
++def test_standalone_admin_does_not_initialize_qa_database():
++    # 새 프로세스에서 QA 패키지의 모든 import를 차단하고 관리자 앱 생성.
++    code = '''
++import importlib.abc
++import sys
++class RejectQa(importlib.abc.MetaPathFinder):
++    def find_spec(self, fullname, path=None, target=None):
++        if fullname == "ticket_guard_qa" or fullname.startswith("ticket_guard_qa."):
++            raise AssertionError("QA dependency: " + fullname)
++sys.meta_path.insert(0, RejectQa())
++from ticket_guard_admin.app import create_admin_dashboard_app
++from ticket_guard_admin.settings import AdminSettings
++create_admin_dashboard_app(AdminSettings(mongo_uri="", _env_file=None))
++'''
++    subprocess.run([sys.executable, "-c", code], check=True, capture_output=True, text=True)
++    app = create_admin_dashboard_app(AdminSettings(mongo_uri="", _env_file=None))
++    client = TestClient(app)
++    assert client.get("/").status_code == 403
++    response = client.get("/", headers={"X-Admin-User": "manager"})
++    assert response.status_code == 200
++    assert "DB 조회 실패" in response.text
++    assert "샘플 데이터" not in response.text
++    assert response.headers["cache-control"] == "no-store"
++
++
++def test_live_page_renders_actual_database_and_empty_data(monkeypatch):
++    result = build_dashboard([]) | {"database": "ticketguard", "counts": {"clean_events": 0, "quarantine_events": 0, "event_metrics": 0},
++                                    "matched": 0, "is_truncated": False, "limit": 5000, "reasons": [], "options": [], "loaded_at": "now"}
++    monkeypatch.setattr("ticket_guard_admin.pages.AdminMongoReader.read_dashboard", lambda *args, **kwargs: result)
++    app = create_admin_dashboard_app(AdminSettings(mongo_uri="mongodb://unused/ticketguard", _env_file=None))
++    response = TestClient(app).get("/", headers={"X-Admin-User": "manager"})
++    assert response.status_code == 200
++    assert "ticketguard.clean_events" in response.text
++    assert "집계 불가" in response.text
++    assert 'href="/admin/admin-static/dashboard.css"' in response.text
++    assert "USR-2004" not in response.text
+diff --git a/admin_dashboard/tests/test_admin_dashboard_mongo_reader.py b/admin_dashboard/tests/test_admin_dashboard_mongo_reader.py
+new file mode 100644
+index 0000000..99a8326
+--- /dev/null
++++ b/admin_dashboard/tests/test_admin_dashboard_mongo_reader.py
+@@ -0,0 +1,52 @@
++"""관리자 전용 리더 · 실제 필드 집계와 정보 노출 경계"""
++from datetime import datetime, timedelta, timezone
++
++import mongomock
++import pytest
++
++from ticket_guard_admin.mongo_reader import AdminMongoReader, build_dashboard
++
++
++def event(kind, seconds, **extra):
++    return {"eventId": f"event-{seconds}-{kind}", "userId": "actual-user", "bookingAttemptId": "attempt-real",
++            "occurredAt": datetime(2026, 11, 9, tzinfo=timezone.utc) + timedelta(seconds=seconds),
++            "eventType": kind, "result": "success", **extra}
++
++
++def test_observed_conversion_and_latency_require_matching_attempts():
++    result = build_dashboard([event("queue_enter", 0), event("queue_register", 1), event("queue_admitted", 24),
++                              event("booking_confirm_success", 40),
++                              event("booking_confirm_success", 50, bookingAttemptId="orphan-success")])
++    assert result["starts"] == 1
++    assert result["completed"] == 1
++    assert result["conversion"] == 100
++    assert result["durations"][0] == {"label": "대기열 대기", "median": 24, "p95": 24, "count": 1}
++    assert result["durations"][1]["median"] is None
++    assert result["stages"][-1][1] == 2
++
++
++def test_reader_projects_only_allowed_fields_and_keeps_collection_counts_separate(monkeypatch):
++    client = mongomock.MongoClient("mongodb://localhost/ticketguard")
++    client.ticketguard.clean_events.insert_many([
++        event("queue_enter", 0, details={"password": "<REDACTED>"}, isSimulation=False, showId="show-one"),
++        event("booking_confirm_rejected", 1, result="rejected", errorCode="STALE_REQUEST", showId="show-one"),
++        event("queue_enter", 2, userId="simulation-user", isSimulation=True, showId="show-two"),
++    ])
++    client.ticketguard.quarantine_events.insert_one({"reason": "unsupported_schema", "rawValue": b"never-expose"})
++    client.ticketguard.event_metrics.insert_one({"metricType": "summary"})
++    monkeypatch.setattr("ticket_guard_admin.mongo_reader.MongoClient", lambda *args, **kwargs: client)
++    result = AdminMongoReader("mongodb://localhost/ticketguard").read_dashboard(show="show-one", data_kind="normal")
++    assert result["matched"] == 2
++    assert result["counts"] == {"clean_events": 3, "quarantine_events": 1, "event_metrics": 1}
++    assert result["rejected_users"] == 1
++    assert "never-expose" not in str(result)
++    assert result["failures"] == [("STALE_REQUEST", 1, 1)]
++
++
++def test_reader_requires_uri_and_empty_data_does_not_invent_metrics():
++    with pytest.raises(ValueError):
++        AdminMongoReader("")
++    result = build_dashboard([])
++    assert result["conversion"] is None
++    assert result["users"] == []
++    assert all(row["median"] is None for row in result["durations"])
+diff --git a/admin_dashboard/tests/test_admin_dashboard_pages.py b/admin_dashboard/tests/test_admin_dashboard_pages.py
+new file mode 100644
+index 0000000..ada7053
+--- /dev/null
++++ b/admin_dashboard/tests/test_admin_dashboard_pages.py
+@@ -0,0 +1,52 @@
++"""관리자 05 화면 · DB 미연결과 게이트웨이 인증 경계 회귀 검사"""
++import pytest
++from fastapi.testclient import TestClient
++
++from ticket_guard_admin.preview_data import build_preview_data
++from ticket_guard_admin.app import create_admin_dashboard_app
++from ticket_guard_admin.dependencies import ADMIN_USER_HEADER
++
++
++def test_preview_never_connects_to_system_database(admin_settings, monkeypatch):
++    def reject_connection(*args, **kwargs):
++        pytest.fail("관리자 예시 화면에서 MongoDB 연결 시도")
++
++    admin_settings.mongo_uri = "mongodb://unused.invalid:27017/ticketguard"
++    app = create_admin_dashboard_app(admin_settings)
++    monkeypatch.setattr("pymongo.MongoClient", reject_connection)
++    monkeypatch.setattr("ticket_guard_admin.mongo_reader.MongoClient", reject_connection)
++    client = TestClient(app, headers={ADMIN_USER_HEADER: "admin-preview"})
++    page = client.get("/preview?run_id=%3Cscript%3E")
++    assert page.status_code == 200
++    assert "샘플 데이터 기반 화면 시안 · 실제 DB 연결 없음" in page.text
++    assert all(title in page.text for title in ("흐름 분석", "의심 활동", "사용자 상세"))
++    assert "RUNNING" not in page.text
++    assert "&lt;script&gt;" in page.text
++    assert 'href="/qa/runs/new"' in page.text
++    assert 'href="/admin/admin-static/dashboard.css"' in page.text
++    assert client.get("/admin-static/dashboard.css").status_code == 200
++    assert client.get("/admin-static/dashboard.js").status_code == 200
++
++
++def test_preview_requires_gateway_admin(admin_settings):
++    client = TestClient(create_admin_dashboard_app(admin_settings))
++    assert client.get("/preview").status_code == 403
++    assert client.get("/preview", headers={ADMIN_USER_HEADER: "  "}).status_code == 403
++
++
++def test_preview_review_storage_is_scoped_to_authenticated_admin(admin_settings):
++    client = TestClient(create_admin_dashboard_app(admin_settings))
++    for username in ("admin-one", "admin-two"):
++        page = client.get("/preview", headers={ADMIN_USER_HEADER: username})
++        assert page.status_code == 200
++        assert f'data-review-owner="{username}"' in page.text
++        assert 'data-review-scope="/admin"' in page.text
++
++
++def test_preview_funnel_and_review_counts_are_consistent():
++    preview = build_preview_data()
++    assert [count for _, count in preview["funnel"]] == [1000, 900, 810, 740, 620]
++    assert len(preview["users"]) == 12
++    assert len({user["id"] for user in preview["users"]}) == 12
++    assert {priority: sum(user["priority"] == priority for user in preview["users"])
++            for priority in ("우선 검토", "관찰", "데이터 확인")} == {"우선 검토": 3, "관찰": 7, "데이터 확인": 2}
+diff --git a/compose.gateway.yml b/compose.gateway.yml
+index 0e8baf6..67bbb82 100644
+--- a/compose.gateway.yml
++++ b/compose.gateway.yml
+@@ -31,6 +31,16 @@ services:
+       web:
+         condition: service_healthy
+ 
++  admin-dashboard:
++    image: ticket-guard-admin:dev
++    build: ./admin_dashboard
++    environment:
++      TICKET_GUARD_ADMIN_MONGO_URI: ${TICKET_GUARD_ADMIN_MONGO_URI:-}
++      TICKET_GUARD_ADMIN_BASE_PATH: /admin
++    networks:
++      - default
++      - admin-mongo
++
+   gateway:
+     image: nginx:1.27-alpine
+     ports:
+@@ -42,6 +52,13 @@ services:
+         condition: service_healthy
+       qa-dashboard:
+         condition: service_started
++      admin-dashboard:
++        condition: service_started
+ 
+ volumes:
+   qa-data:
++
++networks:
++  admin-mongo:
++    external: true
++    name: ${TICKET_GUARD_ADMIN_MONGO_NETWORK:-ticket-guard-workspace-db_mongo-backend}
+diff --git a/gateway/nginx.conf b/gateway/nginx.conf
+index 2a3151d..8ddb022 100644
+--- a/gateway/nginx.conf
++++ b/gateway/nginx.conf
+@@ -5,6 +5,21 @@ server {
+     resolver 127.0.0.11 valid=10s;  # Docker DNS · 컨테이너를 다시 띄워도 새 주소로
+     set $web_upstream web:8000;
+     set $qa_upstream qa-dashboard:8000;
++    set $admin_upstream admin-dashboard:8000;
++
++    location = /admin { return 301 /admin/; }
++    location = /qa/db { return 302 /admin/$is_args$args; }
++
++    location /admin/ {
++        auth_request /_check_admin;
++        auth_request_set $admin_user $upstream_http_x_admin_user;
++        error_page 401 = @go_login;
++        proxy_set_header X-Admin-User $admin_user;
++        proxy_set_header Host $http_host;
++        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
++        rewrite ^/admin/(.*)$ /$1 break;
++        proxy_pass http://$admin_upstream;
++    }
+ 
+     location = /qa {
+         return 301 /qa/;

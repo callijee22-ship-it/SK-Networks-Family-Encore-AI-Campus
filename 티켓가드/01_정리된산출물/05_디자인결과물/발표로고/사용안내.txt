@@ -1,0 +1,13 @@
+﻿TicketGuard 도입 애니메이션
+
+권장 파일: TicketGuard_intro_once.gif
+보도 1 → 보도 2 → TicketGuard 로고, 각각 2.5초. 한 번 재생 후 마지막 로고 유지.
+반복용 파일: TicketGuard_intro_loop.gif
+
+PPT 삽입 → 그림 → 이 장치에서 GIF를 선택하고 슬라이드 쇼로 재생하세요.
+편집 화면은 첫 프레임만 보일 수 있습니다. 실제 발표 환경에서 슬라이드 쇼 재생을 확인하세요.
+크기: 1280×720 (16:9). intro-01~03.png는 개별 정지 화면입니다.
+
+출처
+https://www.yna.co.kr/view/AKR20260311076400060
+https://www.mcst.go.kr/site/s_notice/press/pressView.jsp?pMenuCD=0302000000&pSeq=22423

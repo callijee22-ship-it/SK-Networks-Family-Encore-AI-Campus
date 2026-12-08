@@ -1,0 +1,16 @@
+[
+  {
+    "slide": 1,
+    "input": "C:\\Users\\Playdata\\Downloads\\TicketGuard_layered_logo_loop.gif",
+    "sha256": "af03b35875587d1e49ec01afcad7d49c1687d54696b2661200a326f2ead74800",
+    "frames": 69,
+    "loop": 0
+  },
+  {
+    "slide": 2,
+    "input": "C:\\workspace\\Ticket_Guard\\output\\presentation-template\\deliverables\\intro-animation\\TicketGuard_intro_smooth_once.gif",
+    "sha256": "94d28a3691abb384795e2cebae1bc5946881ac197d5d30fd68c5a84d217a25f5",
+    "frames": 80,
+    "loop": "once"
+  }
+]

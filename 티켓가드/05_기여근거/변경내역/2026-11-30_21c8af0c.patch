@@ -1,0 +1,23 @@
+commit 21c8af0c87e16dd2dc17c78d71f87072301f227b
+Author:     류지예 <callijee22@gmail.com>
+AuthorDate: Mon Nov 30 12:27:47 2026 +0900
+Commit:     류지예 <callijee22@gmail.com>
+CommitDate: Mon Nov 30 12:27:48 2026 +0900
+
+    docs: README 스크린샷 오른쪽 스크롤바 제거
+
+diff --git a/docs/images/web-admin-anomaly.jpg b/docs/images/web-admin-anomaly.jpg
+index 65ae4a0..541fe99 100644
+Binary files a/docs/images/web-admin-anomaly.jpg and b/docs/images/web-admin-anomaly.jpg differ
+diff --git a/docs/images/web-admin-flow.jpg b/docs/images/web-admin-flow.jpg
+index 2d151a7..ca1ef30 100644
+Binary files a/docs/images/web-admin-flow.jpg and b/docs/images/web-admin-flow.jpg differ
+diff --git a/docs/images/web-admin-network.jpg b/docs/images/web-admin-network.jpg
+index df6390e..8c745fb 100644
+Binary files a/docs/images/web-admin-network.jpg and b/docs/images/web-admin-network.jpg differ
+diff --git a/docs/images/web-customer-detail.jpg b/docs/images/web-customer-detail.jpg
+index 18e06ef..7af6acd 100644
+Binary files a/docs/images/web-customer-detail.jpg and b/docs/images/web-customer-detail.jpg differ
+diff --git a/docs/images/web-customer-home.jpg b/docs/images/web-customer-home.jpg
+index 534c6e7..c7feabc 100644
+Binary files a/docs/images/web-customer-home.jpg and b/docs/images/web-customer-home.jpg differ

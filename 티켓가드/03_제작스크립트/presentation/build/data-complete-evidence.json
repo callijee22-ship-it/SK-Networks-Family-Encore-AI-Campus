@@ -1,0 +1,353 @@
+{
+  "S01": {
+    "title": "기획 배경 보도·공식 자료",
+    "type": "공개 보도·프로젝트 효과 검증 아님",
+    "refs": [
+      {
+        "url": "https://www.yna.co.kr/view/AKR20260311076400060",
+        "date": "2026-03-11"
+      },
+      {
+        "url": "https://www.mcst.go.kr/site/s_notice/press/pressView.jsp?pSeq=22423",
+        "date": "2026-05-12"
+      }
+    ]
+  },
+  "S02": {
+    "title": "기획과 팀 역할",
+    "type": "프로젝트 목적·구현 범위",
+    "refs": [
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_티켓가드_기획서.pdf",
+        "pages": "1~5"
+      },
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\README.md",
+        "line": 74,
+        "url": "https://github.com/seoloo/Ticket_Guard/blob/5a945314d1f4b2babe226e085e65d9cb41633229/README.md#L74"
+      }
+    ]
+  },
+  "S03": {
+    "title": "AWS 스테이징 구성",
+    "type": "문서에 기재된 배포 구조·실시간 AWS 조회 아님",
+    "refs": [
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_TicketGuard_QA인프라해설서.pdf",
+        "pages": "13~14"
+      }
+    ]
+  },
+  "S04": {
+    "title": "D7 실제 수집 자료",
+    "type": "2026-11-05 HAR 관측·DB 저장 성공 증거와 구분",
+    "refs": [
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_실제 수집 데이터 목록.pdf",
+        "pages": "1~5"
+      }
+    ]
+  },
+  "S05": {
+    "title": "Kafka 병렬 소비와 원본 보관",
+    "type": "현재 코드·별도 원본 소비 그룹",
+    "refs": [
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\raw_consumer\\README.md",
+        "line": 32,
+        "url": "https://github.com/seoloo/Ticket_Guard/blob/5a945314d1f4b2babe226e085e65d9cb41633229/raw_consumer/README.md#L32"
+      },
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\raw_consumer\\main.py",
+        "line": 71,
+        "url": "https://github.com/seoloo/Ticket_Guard/blob/5a945314d1f4b2babe226e085e65d9cb41633229/raw_consumer/main.py#L71"
+      },
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\raw_consumer\\main.py",
+        "line": 123,
+        "url": "https://github.com/seoloo/Ticket_Guard/blob/5a945314d1f4b2babe226e085e65d9cb41633229/raw_consumer/main.py#L123"
+      }
+    ]
+  },
+  "S06": {
+    "title": "최신 Spark 처리 경로·상태",
+    "type": "원격 main 기준 코드·대규모 성능 검증 아님",
+    "refs": [
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\pipeline\\user_flow\\runtime.py",
+        "line": 41,
+        "url": "https://github.com/seoloo/Ticket_Guard/blob/5a945314d1f4b2babe226e085e65d9cb41633229/pipeline/user_flow/runtime.py#L41"
+      },
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\pipeline\\docs\\user_flow.md",
+        "line": 17,
+        "url": "https://github.com/seoloo/Ticket_Guard/blob/5a945314d1f4b2babe226e085e65d9cb41633229/pipeline/docs/user_flow.md#L17"
+      },
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\pipeline\\docs\\network_status.md",
+        "line": 25,
+        "url": "https://github.com/seoloo/Ticket_Guard/blob/5a945314d1f4b2babe226e085e65d9cb41633229/pipeline/docs/network_status.md#L25"
+      },
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\pipeline\\configuration\\ingest.py",
+        "line": 65,
+        "url": "https://github.com/seoloo/Ticket_Guard/blob/5a945314d1f4b2babe226e085e65d9cb41633229/pipeline/configuration/ingest.py#L65"
+      }
+    ]
+  },
+  "S07": {
+    "title": "저장·공개·관리자 조회",
+    "type": "구현 계약·UI, 운영 숫자 반영 완료와 구분",
+    "refs": [
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\pipeline\\user_flow\\store.py",
+        "line": 23,
+        "url": "https://github.com/seoloo/Ticket_Guard/blob/5a945314d1f4b2babe226e085e65d9cb41633229/pipeline/user_flow/store.py#L23"
+      },
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\pipeline\\docs\\contract.md",
+        "line": 7,
+        "url": "https://github.com/seoloo/Ticket_Guard/blob/5a945314d1f4b2babe226e085e65d9cb41633229/pipeline/docs/contract.md#L7"
+      },
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\README.md",
+        "line": 398,
+        "url": "https://github.com/seoloo/Ticket_Guard/blob/5a945314d1f4b2babe226e085e65d9cb41633229/README.md#L398"
+      },
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\TicketGuard_발표자료_사용자초안.pptx",
+        "pages": "10"
+      }
+    ]
+  },
+  "S08": {
+    "title": "QA·매크로 봇·정답 경계",
+    "type": "QA 구현·설명서 화면·시험 조건",
+    "refs": [
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_TicketGuard_QA인프라해설서.pdf",
+        "pages": "3~6"
+      },
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_TicketGuard_QA 및 매크로 봇.pdf",
+        "pages": "34~38"
+      }
+    ]
+  },
+  "S09": {
+    "title": "실제 환경 FAIL·미측정 캡처",
+    "type": "과거 Live Run, 최신 성능 아님",
+    "run": "run-20261124-003145-f7ac",
+    "refs": [
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_TicketGuard_QA 및 매크로 봇.pdf",
+        "pages": "36",
+        "figures": "8-6 / 8-7"
+      }
+    ]
+  },
+  "S10": {
+    "title": "원본 부분 저장·재수신 검증",
+    "type": "2026-11-06 실제 3파티션·14건 표본, 모든 장애 보장 아님",
+    "refs": [
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\raw_consumer\\VALIDATION.md",
+        "line": 36,
+        "url": "https://github.com/seoloo/Ticket_Guard/blob/5a945314d1f4b2babe226e085e65d9cb41633229/raw_consumer/VALIDATION.md#L36"
+      },
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\raw_consumer\\VALIDATION.md",
+        "line": 39,
+        "url": "https://github.com/seoloo/Ticket_Guard/blob/5a945314d1f4b2babe226e085e65d9cb41633229/raw_consumer/VALIDATION.md#L39"
+      },
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\raw_consumer\\main.py",
+        "line": 74,
+        "url": "https://github.com/seoloo/Ticket_Guard/blob/5a945314d1f4b2babe226e085e65d9cb41633229/raw_consumer/main.py#L74"
+      },
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\pipeline\\docs\\user_flow.md",
+        "line": 41,
+        "url": "https://github.com/seoloo/Ticket_Guard/blob/5a945314d1f4b2babe226e085e65d9cb41633229/pipeline/docs/user_flow.md#L41"
+      }
+    ]
+  },
+  "S11": {
+    "title": "지연·미래·형식 오류 정책",
+    "type": "flow 현재 코드, 일부 문서의 과거 설명보다 우선",
+    "refs": [
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\pipeline\\user_flow\\runtime.py",
+        "line": 20,
+        "url": "https://github.com/seoloo/Ticket_Guard/blob/5a945314d1f4b2babe226e085e65d9cb41633229/pipeline/user_flow/runtime.py#L20"
+      },
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\pipeline\\user_flow\\runtime.py",
+        "line": 41,
+        "url": "https://github.com/seoloo/Ticket_Guard/blob/5a945314d1f4b2babe226e085e65d9cb41633229/pipeline/user_flow/runtime.py#L41"
+      },
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\pipeline\\user_flow\\runtime.py",
+        "line": 215,
+        "url": "https://github.com/seoloo/Ticket_Guard/blob/5a945314d1f4b2babe226e085e65d9cb41633229/pipeline/user_flow/runtime.py#L215"
+      },
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\pipeline\\docs\\user_flow.md",
+        "line": 23,
+        "url": "https://github.com/seoloo/Ticket_Guard/blob/5a945314d1f4b2babe226e085e65d9cb41633229/pipeline/docs/user_flow.md#L23"
+      }
+    ]
+  },
+  "S12": {
+    "title": "튜닝 설정·과거 관측 기록",
+    "type": "설정 비교와 다른 조건의 과거 실측·개선률 불가",
+    "refs": [
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\pipeline\\README.md",
+        "line": 51,
+        "url": "https://github.com/seoloo/Ticket_Guard/blob/5a945314d1f4b2babe226e085e65d9cb41633229/pipeline/README.md#L51"
+      },
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\pipeline\\configuration\\ingest.py",
+        "line": 67,
+        "url": "https://github.com/seoloo/Ticket_Guard/blob/5a945314d1f4b2babe226e085e65d9cb41633229/pipeline/configuration/ingest.py#L67"
+      },
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\pipeline\\docs\\validation.md",
+        "line": 61,
+        "url": "https://github.com/seoloo/Ticket_Guard/blob/5a945314d1f4b2babe226e085e65d9cb41633229/pipeline/docs/validation.md#L61"
+      },
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\pipeline\\docs\\validation.md",
+        "line": 69,
+        "url": "https://github.com/seoloo/Ticket_Guard/blob/5a945314d1f4b2babe226e085e65d9cb41633229/pipeline/docs/validation.md#L69"
+      },
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_kakfa-spark 파이프라인.pdf",
+        "pages": "6",
+        "date": "2026-11-24"
+      }
+    ]
+  },
+  "S13": {
+    "title": "즉시 정책·관찰·비동기 분석",
+    "type": "규칙 구현·설정, Spark 판정의 예매 중단 연결은 미구현",
+    "refs": [
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\pipeline\\docs\\anomaly.md",
+        "line": 103,
+        "url": "https://github.com/seoloo/Ticket_Guard/blob/5a945314d1f4b2babe226e085e65d9cb41633229/pipeline/docs/anomaly.md#L103"
+      },
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\pipeline\\docs\\anomaly.md",
+        "line": 21,
+        "url": "https://github.com/seoloo/Ticket_Guard/blob/5a945314d1f4b2babe226e085e65d9cb41633229/pipeline/docs/anomaly.md#L21"
+      },
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\pipeline\\anomaly\\rules.py",
+        "line": 12,
+        "url": "https://github.com/seoloo/Ticket_Guard/blob/5a945314d1f4b2babe226e085e65d9cb41633229/pipeline/anomaly/rules.py#L12"
+      },
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_이상현상 정의와 탐지로직.pdf",
+        "pages": "4·7·10~17"
+      }
+    ]
+  },
+  "S14": {
+    "title": "자원 한계와 현실적인 후속",
+    "type": "문서에 보고된 문제·후속 계획",
+    "refs": [
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_TicketGuard_QA인프라해설서.pdf",
+        "pages": "18~20"
+      },
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\pipeline\\docs\\user_flow.md",
+        "line": 37,
+        "url": "https://github.com/seoloo/Ticket_Guard/blob/5a945314d1f4b2babe226e085e65d9cb41633229/pipeline/docs/user_flow.md#L37"
+      },
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\pipeline\\README.md",
+        "line": 53,
+        "url": "https://github.com/seoloo/Ticket_Guard/blob/5a945314d1f4b2babe226e085e65d9cb41633229/pipeline/README.md#L53"
+      }
+    ]
+  },
+  "S15": {
+    "title": "이전 50명 가상 사용자 시험",
+    "type": "과거 예매·전달 검증·탐지 성과 아님",
+    "refs": [
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_TicketGuard_QA구현.pdf",
+        "pages": "10~11"
+      }
+    ]
+  },
+  "S16": {
+    "title": "11월27일 추출 CSV",
+    "type": "추출 연계 기록·사람 수·탐지율 아님",
+    "refs": [
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_extraction-status.json"
+      },
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_booking-flow.csv"
+      },
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_users.csv"
+      },
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_unattributed.csv"
+      }
+    ]
+  },
+  "S17": {
+    "title": "수집과 민감값 처리",
+    "type": "코드 기준 수집·제외/마스킹·실제 운영 보존 정책 검토는 별도",
+    "refs": [
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\web\\telemetry.py",
+        "line": 12,
+        "url": "https://github.com/seoloo/Ticket_Guard/blob/5a945314d1f4b2babe226e085e65d9cb41633229/web/telemetry.py#L12"
+      },
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\web\\telemetry.py",
+        "line": 98,
+        "url": "https://github.com/seoloo/Ticket_Guard/blob/5a945314d1f4b2babe226e085e65d9cb41633229/web/telemetry.py#L98"
+      },
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_수집데이터 세부명세서.pdf",
+        "pages": "11~14·23~24"
+      }
+    ]
+  },
+  "S18": {
+    "title": "QA 완료·차단·탈락과 채점 범위",
+    "type": "현재 코드 계약·전체 참가자 완료율과 suite PASS 구분",
+    "refs": [
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\qa\\src\\ticket_guard_qa\\domain\\models.py",
+        "line": 260,
+        "url": "https://github.com/seoloo/Ticket_Guard/blob/5a945314d1f4b2babe226e085e65d9cb41633229/qa/src/ticket_guard_qa/domain/models.py#L260"
+      },
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\qa\\src\\ticket_guard_qa\\test_suites\\booking_flow.py",
+        "line": 140,
+        "url": "https://github.com/seoloo/Ticket_Guard/blob/5a945314d1f4b2babe226e085e65d9cb41633229/qa/src/ticket_guard_qa/test_suites/booking_flow.py#L140"
+      }
+    ]
+  },
+  "S19": {
+    "title": "CSV 재집계·산식·추적 결과",
+    "type": "첨부 원본 직접 집계·서비스 전체 성과와 구분",
+    "refs": [
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\build\\data-audit.json"
+      },
+      {
+        "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\build\\audit_presentation_data.py"
+      }
+    ]
+  }
+}

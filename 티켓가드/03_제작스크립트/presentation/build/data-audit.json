@@ -1,0 +1,152 @@
+{
+  "run": "run-20261127-080252-911a",
+  "status": {
+    "runId": "run-20261127-080252-911a",
+    "completed": true,
+    "scannedCount": 95755,
+    "matchedCount": 1863,
+    "unknownCount": 453,
+    "decodeFailures": 0,
+    "serializationFailures": 0,
+    "collectedAt": "2026-11-27T08:43:44.978Z"
+  },
+  "records": 1863,
+  "collections": {
+    "auth_events": 44,
+    "behavior_events": 352,
+    "booking_events": 408,
+    "http_events": 417,
+    "raw_chunks": 104,
+    "unclassified_events": 538
+  },
+  "event_types": {
+    "booking_confirm_fail": {
+      "records": 37,
+      "accounts": 29,
+      "attempts": 29
+    },
+    "booking_confirm_request": {
+      "records": 79,
+      "accounts": 44,
+      "attempts": 44
+    },
+    "booking_confirm_success": {
+      "records": 42,
+      "accounts": 42,
+      "attempts": 42
+    },
+    "captcha_refresh": {
+      "records": 12,
+      "accounts": 3,
+      "attempts": 3
+    },
+    "captcha_success": {
+      "records": 44,
+      "accounts": 44,
+      "attempts": 44
+    },
+    "captcha_wrong": {
+      "records": 12,
+      "accounts": 3,
+      "attempts": 3
+    },
+    "capture_chunk": {
+      "records": 104,
+      "accounts": 26,
+      "attempts": 0
+    },
+    "login_success": {
+      "records": 44,
+      "accounts": 44,
+      "attempts": 0
+    },
+    "page_enter": {
+      "records": 112,
+      "accounts": 30,
+      "attempts": 30
+    },
+    "page_exit": {
+      "records": 82,
+      "accounts": 30,
+      "attempts": 0
+    },
+    "prevention_evaluated": {
+      "records": 277,
+      "accounts": 44,
+      "attempts": 56
+    },
+    "queue_admitted": {
+      "records": 56,
+      "accounts": 44,
+      "attempts": 56
+    },
+    "queue_cancel": {
+      "records": 14,
+      "accounts": 6,
+      "attempts": 14
+    },
+    "queue_enter": {
+      "records": 56,
+      "accounts": 44,
+      "attempts": 56
+    },
+    "queue_register": {
+      "records": 56,
+      "accounts": 44,
+      "attempts": 56
+    },
+    "seat_select": {
+      "records": 158,
+      "accounts": 44,
+      "attempts": 44
+    },
+    "server_request": {
+      "records": 417,
+      "accounts": 44,
+      "attempts": 56
+    },
+    "ticketing_action_received": {
+      "records": 261,
+      "accounts": 44,
+      "attempts": 56
+    }
+  },
+  "users": 44,
+  "fail_errors": {
+    "SEAT_SOLD": 37
+  },
+  "failed_accounts": 29,
+  "failed_then_succeeded_accounts": 27,
+  "failed_without_success_record_accounts": 2,
+  "unknown_count": 453,
+  "unknown_collections": {
+    "behavior_events": 22,
+    "http_events": 345,
+    "performance_events": 40,
+    "unclassified_events": 46
+  },
+  "unknown_missing_user": 453,
+  "unknown_missing_attempt": 453,
+  "example": [
+    {
+      "userId": "qa-user-0053",
+      "bookingAttemptId": "bd22f784-334b-4431-b810-395cbff13f92",
+      "eventType": "booking_confirm_fail",
+      "occurredAt": "2026-11-27T08:03:33.631357+00:00",
+      "errorCode": "SEAT_SOLD"
+    },
+    {
+      "userId": "qa-user-0053",
+      "bookingAttemptId": "bd22f784-334b-4431-b810-395cbff13f92",
+      "eventType": "booking_confirm_success",
+      "occurredAt": "2026-11-27T08:03:34.706840+00:00",
+      "errorCode": ""
+    }
+  ],
+  "sha256": {
+    "Drive_booking-flow.csv": "30c2ec7beed623003ebd412ff772bb1ad2bf33efee4551ea9a003895deff9517",
+    "Drive_users.csv": "a1460d7a82e22ddec24268bb2ede0dc9551fea3d86b9a1fb85dbf3faf12bb6b0",
+    "Drive_unattributed.csv": "ba743e74ff655d38efd8522990606d098119cba8734280d96a41d98e7216207f",
+    "Drive_extraction-status.json": "71cb41f23ffbea222ac21b245d3562b18cf36812cae55137f64e7b9f1608e701"
+  }
+}

@@ -1,0 +1,12 @@
+commit 6cdc7de2639780a4f404c3b31f769c7b32bee659
+Author:     류지예 <callijee22@gmail.com>
+AuthorDate: Tue Dec 1 12:40:37 2026 +0900
+Commit:     류지예 <callijee22@gmail.com>
+CommitDate: Tue Dec 1 12:40:37 2026 +0900
+
+    [류지예] docs에 최종 발표자료 PPT 추가
+
+diff --git a/docs/TicketGuard_발표자료.pptx b/docs/TicketGuard_발표자료.pptx
+new file mode 100644
+index 0000000..e08de2b
+Binary files /dev/null and b/docs/TicketGuard_발표자료.pptx differ

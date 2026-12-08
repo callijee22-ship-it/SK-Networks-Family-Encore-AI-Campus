@@ -1,0 +1,9 @@
+import fs from 'node:fs/promises';
+import {FileBlob,PresentationFile} from 'file:///C:/Users/Playdata/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/@oai/artifact-tool/dist/artifact_tool.mjs';
+import {finalizePresentation} from 'file:///C:/Users/Playdata/.codex/plugins/cache/openai-primary-runtime/presentations/26.1123.11515/skills/presentations/container_tools/artifact_tool_utils.mjs';
+const root='C:/workspace/Ticket_Guard/output/presentation',b=root+'/build/logo-compat';
+const p=await PresentationFile.importPptx(await FileBlob.load(b+'/autoplay-candidate.pptx'));
+for(const n of [1,2,22]){const blob=await p.export({slide:p.slides.items[n-1],format:'png',scale:1});await fs.writeFile(b+`/video-slide-${n}.png`,new Uint8Array(await blob.arrayBuffer()));}
+const skill='C:/Users/Playdata/.codex/plugins/cache/openai-primary-runtime/presentations/26.1123.11515/skills/presentations';
+const result=await finalizePresentation({workspaceDir:root,candidatePath:b+'/autoplay-candidate.pptx',finalPath:root+'/자동재생_수정본/TicketGuard_최종_v6_로고_보도자료_자동재생.pptx',pythonExecutable:'C:/Users/Playdata/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe',integrityValidatorPath:skill+'/container_tools/inspect_presentation_package_integrity.py',layoutValidatorPath:skill+'/container_tools/inspect_presentation_layout_geometry.py',layoutArgs:['--expected-slide-size-emu','12192000,6858000','--validate-heading-fit','--require-native-table-slide','7','--require-native-table-slide','18'],explicitTotalSlideCount:22,requiredNativeTableOwnerSlides:[7,18],materializeLiteralChartWorkbooks:false,verifyArtifactToolImport:true,receiptPath:b+'/final-validation.json'});
+console.log(JSON.stringify({path:result.finalPath,integrity:result.packageIntegrity.status,layout:result.presentationLayout.findingCount,import:result.firstPartyImport.passed}));

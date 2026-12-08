@@ -1,0 +1,219 @@
+﻿원본경로,최근개인수정커밋,작성일,커밋제목
+.dockerignore,5715739362b8daf16bf867f000739df673d66425,2026-11-10T12:25:22+09:00,[류지예] 사용자 UI 통일 및 게시판 페이지·예매 입장 제한 추가
+.env.example,5715739362b8daf16bf867f000739df673d66425,2026-11-10T12:25:22+09:00,[류지예] 사용자 UI 통일 및 게시판 페이지·예매 입장 제한 추가
+AGENTS.md,8c530f88d8c636c57251c7c54a9c627320e50b39,2026-11-09T12:48:27+09:00,[류지예]관리자 전용 대시보드 생성 및 DB연결
+README.md,52d26802df7b855f832e3f9fbc2f11b51d04af61,2026-11-30T14:29:06+09:00,docs: 관리자 대시보드 최신 화면과 사전·사후 탐지 설명 반영
+README.proposed.md,8b1adcf1ddc7d2859a5a2950c07ff465900070e0,2026-11-26T15:24:08+09:00,[류지예 리드미 파비콘 추가
+admin_dashboard/.dockerignore,8c530f88d8c636c57251c7c54a9c627320e50b39,2026-11-09T12:48:27+09:00,[류지예]관리자 전용 대시보드 생성 및 DB연결
+admin_dashboard/.gitignore,8c530f88d8c636c57251c7c54a9c627320e50b39,2026-11-09T12:48:27+09:00,[류지예]관리자 전용 대시보드 생성 및 DB연결
+admin_dashboard/Dockerfile,8c530f88d8c636c57251c7c54a9c627320e50b39,2026-11-09T12:48:27+09:00,[류지예]관리자 전용 대시보드 생성 및 DB연결
+admin_dashboard/README.md,8c530f88d8c636c57251c7c54a9c627320e50b39,2026-11-09T12:48:27+09:00,[류지예]관리자 전용 대시보드 생성 및 DB연결
+admin_dashboard/pyproject.toml,7982714bbe3753edc94c14d0d237611fd44d9d0b,2026-11-09T16:22:46+09:00,[류지예] 몽고DB 접속 수정
+admin_dashboard/src/ticket_guard_admin/__init__.py,8c530f88d8c636c57251c7c54a9c627320e50b39,2026-11-09T12:48:27+09:00,[류지예]관리자 전용 대시보드 생성 및 DB연결
+admin_dashboard/src/ticket_guard_admin/anomaly/__init__.py,f2a4e5c86df1da306806fa603bd160575d2d996a,2026-11-23T14:39:37+09:00,[류지예] Spark 이상탐지 적재 및 관리자 사전·사후 탐지 화면 구현
+admin_dashboard/src/ticket_guard_admin/anomaly/presentation.py,f2a4e5c86df1da306806fa603bd160575d2d996a,2026-11-23T14:39:37+09:00,[류지예] Spark 이상탐지 적재 및 관리자 사전·사후 탐지 화면 구현
+admin_dashboard/src/ticket_guard_admin/anomaly/preview.py,f2a4e5c86df1da306806fa603bd160575d2d996a,2026-11-23T14:39:37+09:00,[류지예] Spark 이상탐지 적재 및 관리자 사전·사후 탐지 화면 구현
+admin_dashboard/src/ticket_guard_admin/anomaly/reader.py,73a9977251f3bde2eaffec4dfaf01ddbeb7e5e6f,2026-11-23T17:48:39+09:00,[류지예]관리자페이지 UI조정
+admin_dashboard/src/ticket_guard_admin/app.py,8c530f88d8c636c57251c7c54a9c627320e50b39,2026-11-09T12:48:27+09:00,[류지예]관리자 전용 대시보드 생성 및 DB연결
+admin_dashboard/src/ticket_guard_admin/dependencies.py,8c530f88d8c636c57251c7c54a9c627320e50b39,2026-11-09T12:48:27+09:00,[류지예]관리자 전용 대시보드 생성 및 DB연결
+admin_dashboard/src/ticket_guard_admin/mongo_reader.py,8c530f88d8c636c57251c7c54a9c627320e50b39,2026-11-09T12:48:27+09:00,[류지예]관리자 전용 대시보드 생성 및 DB연결
+admin_dashboard/src/ticket_guard_admin/pages.py,f2a4e5c86df1da306806fa603bd160575d2d996a,2026-11-23T14:39:37+09:00,[류지예] Spark 이상탐지 적재 및 관리자 사전·사후 탐지 화면 구현
+admin_dashboard/src/ticket_guard_admin/preview_data.py,8c530f88d8c636c57251c7c54a9c627320e50b39,2026-11-09T12:48:27+09:00,[류지예]관리자 전용 대시보드 생성 및 DB연결
+admin_dashboard/src/ticket_guard_admin/settings.py,8c530f88d8c636c57251c7c54a9c627320e50b39,2026-11-09T12:48:27+09:00,[류지예]관리자 전용 대시보드 생성 및 DB연결
+admin_dashboard/src/ticket_guard_admin/static/anomaly.css,f2a4e5c86df1da306806fa603bd160575d2d996a,2026-11-23T14:39:37+09:00,[류지예] Spark 이상탐지 적재 및 관리자 사전·사후 탐지 화면 구현
+admin_dashboard/src/ticket_guard_admin/static/anomaly.js,73a9977251f3bde2eaffec4dfaf01ddbeb7e5e6f,2026-11-23T17:48:39+09:00,[류지예]관리자페이지 UI조정
+admin_dashboard/src/ticket_guard_admin/static/brand_alignment.css,1ce0a5327ee6a36f89d6c25f3946c03ebde2d3f9,2026-11-24T10:28:07+09:00,[류지예]관리자페이지 메인화면 사이드바 조정
+admin_dashboard/src/ticket_guard_admin/static/dashboard.css,7982714bbe3753edc94c14d0d237611fd44d9d0b,2026-11-09T16:22:46+09:00,[류지예] 몽고DB 접속 수정
+admin_dashboard/src/ticket_guard_admin/static/dashboard.js,8c530f88d8c636c57251c7c54a9c627320e50b39,2026-11-09T12:48:27+09:00,[류지예]관리자 전용 대시보드 생성 및 DB연결
+admin_dashboard/src/ticket_guard_admin/static/dashboard_shell.css,73a9977251f3bde2eaffec4dfaf01ddbeb7e5e6f,2026-11-23T17:48:39+09:00,[류지예]관리자페이지 UI조정
+admin_dashboard/src/ticket_guard_admin/static/live_dashboard.js,8c530f88d8c636c57251c7c54a9c627320e50b39,2026-11-09T12:48:27+09:00,[류지예]관리자 전용 대시보드 생성 및 DB연결
+admin_dashboard/src/ticket_guard_admin/static/monitor_navigation.js,f2a4e5c86df1da306806fa603bd160575d2d996a,2026-11-23T14:39:37+09:00,[류지예] Spark 이상탐지 적재 및 관리자 사전·사후 탐지 화면 구현
+admin_dashboard/src/ticket_guard_admin/static/shell.css,7982714bbe3753edc94c14d0d237611fd44d9d0b,2026-11-09T16:22:46+09:00,[류지예] 몽고DB 접속 수정
+admin_dashboard/src/ticket_guard_admin/static/theme_tokens.css,7982714bbe3753edc94c14d0d237611fd44d9d0b,2026-11-09T16:22:46+09:00,[류지예] 몽고DB 접속 수정
+admin_dashboard/src/ticket_guard_admin/templates/brand_mark.svg,7982714bbe3753edc94c14d0d237611fd44d9d0b,2026-11-09T16:22:46+09:00,[류지예] 몽고DB 접속 수정
+admin_dashboard/src/ticket_guard_admin/templates/header.html,b123e821ab5ba953d924e6e791d7253fb0c7265c,2026-11-24T10:59:36+09:00,[류지예] 관리자페이지 세부조정 진행
+admin_dashboard/src/ticket_guard_admin/templates/monitor_anomaly.html,f2a4e5c86df1da306806fa603bd160575d2d996a,2026-11-23T14:39:37+09:00,[류지예] Spark 이상탐지 적재 및 관리자 사전·사후 탐지 화면 구현
+admin_dashboard/src/ticket_guard_admin/templates/monitor_live.html,73a9977251f3bde2eaffec4dfaf01ddbeb7e5e6f,2026-11-23T17:48:39+09:00,[류지예]관리자페이지 UI조정
+admin_dashboard/src/ticket_guard_admin/templates/monitor_navigation.html,b123e821ab5ba953d924e6e791d7253fb0c7265c,2026-11-24T10:59:36+09:00,[류지예] 관리자페이지 세부조정 진행
+admin_dashboard/src/ticket_guard_admin/templates/monitor_preview.html,a387a0a42a95b5218034199c36eb0fc0e401cb85,2026-11-24T17:31:35+09:00,[류지예] 회원가입 이벤트 생성
+admin_dashboard/src/ticket_guard_admin/templates/screen_05_admin_dashboard.html,73a9977251f3bde2eaffec4dfaf01ddbeb7e5e6f,2026-11-23T17:48:39+09:00,[류지예]관리자페이지 UI조정
+admin_dashboard/src/ticket_guard_admin/templates/screen_05_live_dashboard.html,73a9977251f3bde2eaffec4dfaf01ddbeb7e5e6f,2026-11-23T17:48:39+09:00,[류지예]관리자페이지 UI조정
+admin_dashboard/src/ticket_guard_admin/user_flow/pages.py,f2a4e5c86df1da306806fa603bd160575d2d996a,2026-11-23T14:39:37+09:00,[류지예] Spark 이상탐지 적재 및 관리자 사전·사후 탐지 화면 구현
+admin_dashboard/tests/anomaly_browser_check.py,73a9977251f3bde2eaffec4dfaf01ddbeb7e5e6f,2026-11-23T17:48:39+09:00,[류지예]관리자페이지 UI조정
+admin_dashboard/tests/conftest.py,8c530f88d8c636c57251c7c54a9c627320e50b39,2026-11-09T12:48:27+09:00,[류지예]관리자 전용 대시보드 생성 및 DB연결
+admin_dashboard/tests/test_admin_anomaly.py,73a9977251f3bde2eaffec4dfaf01ddbeb7e5e6f,2026-11-23T17:48:39+09:00,[류지예]관리자페이지 UI조정
+admin_dashboard/tests/test_admin_dashboard_app.py,8c530f88d8c636c57251c7c54a9c627320e50b39,2026-11-09T12:48:27+09:00,[류지예]관리자 전용 대시보드 생성 및 DB연결
+admin_dashboard/tests/test_admin_dashboard_mongo_reader.py,8c530f88d8c636c57251c7c54a9c627320e50b39,2026-11-09T12:48:27+09:00,[류지예]관리자 전용 대시보드 생성 및 DB연결
+admin_dashboard/tests/test_admin_dashboard_pages.py,f2a4e5c86df1da306806fa603bd160575d2d996a,2026-11-23T14:39:37+09:00,[류지예] Spark 이상탐지 적재 및 관리자 사전·사후 탐지 화면 구현
+admin_dashboard/tests/test_published_flow.py,a387a0a42a95b5218034199c36eb0fc0e401cb85,2026-11-24T17:31:35+09:00,[류지예] 회원가입 이벤트 생성
+compose.gateway.yml,8c530f88d8c636c57251c7c54a9c627320e50b39,2026-11-09T12:48:27+09:00,[류지예]관리자 전용 대시보드 생성 및 DB연결
+compose.raw.local.yml,7bfcab6969cb5dc6a0bd5f8ee4e258ec1238900d,2026-11-09T10:37:27+09:00,"Revert ""[류지예]몽고디비 기타등등"""
+compose.raw.yml,7bfcab6969cb5dc6a0bd5f8ee4e258ec1238900d,2026-11-09T10:37:27+09:00,"Revert ""[류지예]몽고디비 기타등등"""
+compose.yml,9a14c1fe40eca8657315a43727739dde338d6704,2026-11-25T16:28:21+09:00,[류지예]공연별 예매 오픈·좌석 초기화 구현 및 카테고리 재분류
+config/settings.py,9a14c1fe40eca8657315a43727739dde338d6704,2026-11-25T16:28:21+09:00,[류지예]공연별 예매 오픈·좌석 초기화 구현 및 카테고리 재분류
+config/urls.py,9a14c1fe40eca8657315a43727739dde338d6704,2026-11-25T16:28:21+09:00,[류지예]공연별 예매 오픈·좌석 초기화 구현 및 카테고리 재분류
+docs/TicketGuard_발표자료.pptx,6cdc7de2639780a4f404c3b31f769c7b32bee659,2026-12-01T12:40:37+09:00,[류지예] docs에 최종 발표자료 PPT 추가
+docs/booking-admission.md,5715739362b8daf16bf867f000739df673d66425,2026-11-10T12:25:22+09:00,[류지예] 사용자 UI 통일 및 게시판 페이지·예매 입장 제한 추가
+docs/booking-schedule.md,9a14c1fe40eca8657315a43727739dde338d6704,2026-11-25T16:28:21+09:00,[류지예]공연별 예매 오픈·좌석 초기화 구현 및 카테고리 재분류
+docs/handoff-2026-11-05.md,0779be1a4b8daf1c725142c8e00825715595c403,2026-11-24T12:41:12+09:00,Create handoff-2026-11-05.md
+docs/images/01-system.png,bb011b41a79a8e354204ddedb61cb58fa737b4f0,2026-11-25T12:16:15+09:00,[류지예] README 도식 테마 통일 및 기존 문서 보관
+docs/images/01-system.svg,bb011b41a79a8e354204ddedb61cb58fa737b4f0,2026-11-25T12:16:15+09:00,[류지예] README 도식 테마 통일 및 기존 문서 보관
+docs/images/02-qa-workflow.png,bb011b41a79a8e354204ddedb61cb58fa737b4f0,2026-11-25T12:16:15+09:00,[류지예] README 도식 테마 통일 및 기존 문서 보관
+docs/images/02-qa-workflow.svg,bb011b41a79a8e354204ddedb61cb58fa737b4f0,2026-11-25T12:16:15+09:00,[류지예] README 도식 테마 통일 및 기존 문서 보관
+docs/images/03-web-relations.png,bb011b41a79a8e354204ddedb61cb58fa737b4f0,2026-11-25T12:16:15+09:00,[류지예] README 도식 테마 통일 및 기존 문서 보관
+docs/images/03-web-relations.svg,bb011b41a79a8e354204ddedb61cb58fa737b4f0,2026-11-25T12:16:15+09:00,[류지예] README 도식 테마 통일 및 기존 문서 보관
+docs/images/04-qa-relations.png,bb011b41a79a8e354204ddedb61cb58fa737b4f0,2026-11-25T12:16:15+09:00,[류지예] README 도식 테마 통일 및 기존 문서 보관
+docs/images/04-qa-relations.svg,bb011b41a79a8e354204ddedb61cb58fa737b4f0,2026-11-25T12:16:15+09:00,[류지예] README 도식 테마 통일 및 기존 문서 보관
+docs/images/booking-event-flow.png,4dbc98c618bd2f2aaa9f5cf57062806cdbcf4b93,2026-11-27T13:59:03+09:00,[류지예] 리드미 수정8
+docs/images/t1.png,4dbc98c618bd2f2aaa9f5cf57062806cdbcf4b93,2026-11-27T13:59:03+09:00,[류지예] 리드미 수정8
+docs/images/t2.png,4dbc98c618bd2f2aaa9f5cf57062806cdbcf4b93,2026-11-27T13:59:03+09:00,[류지예] 리드미 수정8
+docs/images/t3.png,4dbc98c618bd2f2aaa9f5cf57062806cdbcf4b93,2026-11-27T13:59:03+09:00,[류지예] 리드미 수정8
+docs/images/t4.png,4dbc98c618bd2f2aaa9f5cf57062806cdbcf4b93,2026-11-27T13:59:03+09:00,[류지예] 리드미 수정8
+docs/images/t5.png,4dbc98c618bd2f2aaa9f5cf57062806cdbcf4b93,2026-11-27T13:59:03+09:00,[류지예] 리드미 수정8
+docs/images/ticketguard-login.png,4dbc98c618bd2f2aaa9f5cf57062806cdbcf4b93,2026-11-27T13:59:03+09:00,[류지예] 리드미 수정8
+docs/images/ticketguard-logo-black.png,8b1adcf1ddc7d2859a5a2950c07ff465900070e0,2026-11-26T15:24:08+09:00,[류지예 리드미 파비콘 추가
+docs/images/ticketguard-logo-purple.png,8b1adcf1ddc7d2859a5a2950c07ff465900070e0,2026-11-26T15:24:08+09:00,[류지예 리드미 파비콘 추가
+docs/images/ticketguard-logo-soft-purple.png,8b1adcf1ddc7d2859a5a2950c07ff465900070e0,2026-11-26T15:24:08+09:00,[류지예 리드미 파비콘 추가
+docs/images/ticketguard-logo-white.png,8b1adcf1ddc7d2859a5a2950c07ff465900070e0,2026-11-26T15:24:08+09:00,[류지예 리드미 파비콘 추가
+docs/images/ticketguard-logo.png,8b1adcf1ddc7d2859a5a2950c07ff465900070e0,2026-11-26T15:24:08+09:00,[류지예 리드미 파비콘 추가
+docs/images/web-admin-anomaly-post.png,52d26802df7b855f832e3f9fbc2f11b51d04af61,2026-11-30T14:29:06+09:00,docs: 관리자 대시보드 최신 화면과 사전·사후 탐지 설명 반영
+docs/images/web-admin-anomaly-pre.png,52d26802df7b855f832e3f9fbc2f11b51d04af61,2026-11-30T14:29:06+09:00,docs: 관리자 대시보드 최신 화면과 사전·사후 탐지 설명 반영
+docs/images/web-admin-anomaly.jpg,21c8af0c87e16dd2dc17c78d71f87072301f227b,2026-11-30T12:27:47+09:00,docs: README 스크린샷 오른쪽 스크롤바 제거
+docs/images/web-admin-flow.jpg,21c8af0c87e16dd2dc17c78d71f87072301f227b,2026-11-30T12:27:47+09:00,docs: README 스크린샷 오른쪽 스크롤바 제거
+docs/images/web-admin-flow.png,52d26802df7b855f832e3f9fbc2f11b51d04af61,2026-11-30T14:29:06+09:00,docs: 관리자 대시보드 최신 화면과 사전·사후 탐지 설명 반영
+docs/images/web-admin-network.jpg,21c8af0c87e16dd2dc17c78d71f87072301f227b,2026-11-30T12:27:47+09:00,docs: README 스크린샷 오른쪽 스크롤바 제거
+docs/images/web-admin-network.png,52d26802df7b855f832e3f9fbc2f11b51d04af61,2026-11-30T14:29:06+09:00,docs: 관리자 대시보드 최신 화면과 사전·사후 탐지 설명 반영
+docs/images/web-customer-detail.jpg,21c8af0c87e16dd2dc17c78d71f87072301f227b,2026-11-30T12:27:47+09:00,docs: README 스크린샷 오른쪽 스크롤바 제거
+docs/images/web-customer-home.jpg,21c8af0c87e16dd2dc17c78d71f87072301f227b,2026-11-30T12:27:47+09:00,docs: README 스크린샷 오른쪽 스크롤바 제거
+docs/mongodb-state.md,a387a0a42a95b5218034199c36eb0fc0e401cb85,2026-11-24T17:31:35+09:00,[류지예] 회원가입 이벤트 생성
+docs/readme-before-diagrams.md,bb011b41a79a8e354204ddedb61cb58fa737b4f0,2026-11-25T12:16:15+09:00,[류지예] README 도식 테마 통일 및 기존 문서 보관
+gateway/nginx.conf,8c530f88d8c636c57251c7c54a9c627320e50b39,2026-11-09T12:48:27+09:00,[류지예]관리자 전용 대시보드 생성 및 DB연결
+mongo/compose.lan.yml,7982714bbe3753edc94c14d0d237611fd44d9d0b,2026-11-09T16:22:46+09:00,[류지예] 몽고DB 접속 수정
+mongo/compose.local.yml,7bfcab6969cb5dc6a0bd5f8ee4e258ec1238900d,2026-11-09T10:37:27+09:00,"Revert ""[류지예]몽고디비 기타등등"""
+output/posters-2026-winter/01-blue-hour-jazz.png,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+output/posters-2026-winter/02-first-snow-classic.png,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+output/posters-2026-winter/03-november-indie.png,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+output/posters-2026-winter/04-winter-ballet.png,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+output/posters-2026-winter/05-warm-soul.png,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+output/posters-2026-winter/generation-prompts.txt,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+output/posters/november-concert-posters.zip,5715739362b8daf16bf867f000739df673d66425,2026-11-10T12:25:22+09:00,[류지예] 사용자 UI 통일 및 게시판 페이지·예매 입장 제한 추가
+output/posters/november-revised-posters.zip,5715739362b8daf16bf867f000739df673d66425,2026-11-10T12:25:22+09:00,[류지예] 사용자 UI 통일 및 게시판 페이지·예매 입장 제한 추가
+output/posters/november-series/01-november-blue.png,5715739362b8daf16bf867f000739df673d66425,2026-11-10T12:25:22+09:00,[류지예] 사용자 UI 통일 및 게시판 페이지·예매 입장 제한 추가
+output/posters/november-series/02-warm-november.png,5715739362b8daf16bf867f000739df673d66425,2026-11-10T12:25:22+09:00,[류지예] 사용자 UI 통일 및 게시판 페이지·예매 입장 제한 추가
+output/posters/november-series/03-before-winter.png,5715739362b8daf16bf867f000739df673d66425,2026-11-10T12:25:22+09:00,[류지예] 사용자 UI 통일 및 게시판 페이지·예매 입장 제한 추가
+output/posters/winter-concert-poster.png,5715739362b8daf16bf867f000739df673d66425,2026-11-10T12:25:22+09:00,[류지예] 사용자 UI 통일 및 게시판 페이지·예매 입장 제한 추가
+output/project-report-2026-11-24/TicketGuard_개인작업정리_20261124.html,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+output/project-report-2026-11-24/TicketGuard_개인작업정리_20261124.pdf,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+output/project-report-2026-11-24/report-content.json,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+output/winter-posters-5.zip,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+pipeline/anomaly/__init__.py,f2a4e5c86df1da306806fa603bd160575d2d996a,2026-11-23T14:39:37+09:00,[류지예] Spark 이상탐지 적재 및 관리자 사전·사후 탐지 화면 구현
+pipeline/anomaly/rules.py,73a9977251f3bde2eaffec4dfaf01ddbeb7e5e6f,2026-11-23T17:48:39+09:00,[류지예]관리자페이지 UI조정
+pipeline/anomaly/store.py,73a9977251f3bde2eaffec4dfaf01ddbeb7e5e6f,2026-11-23T17:48:39+09:00,[류지예]관리자페이지 UI조정
+pipeline/check.py,ee3ba7243fd8b0c83cb8efcf77714f73506330e4,2026-11-06T14:28:30+09:00,[설호현] Spark 결과 DB 및 QA 대시보드 연결
+pipeline/database/anomaly_permissions.js,f2a4e5c86df1da306806fa603bd160575d2d996a,2026-11-23T14:39:37+09:00,[류지예] Spark 이상탐지 적재 및 관리자 사전·사후 탐지 화면 구현
+pipeline/docs/anomaly.md,f2a4e5c86df1da306806fa603bd160575d2d996a,2026-11-23T14:39:37+09:00,[류지예] Spark 이상탐지 적재 및 관리자 사전·사후 탐지 화면 구현
+pipeline/ingestion/mongo_writer.py,f2a4e5c86df1da306806fa603bd160575d2d996a,2026-11-23T14:39:37+09:00,[류지예] Spark 이상탐지 적재 및 관리자 사전·사후 탐지 화면 구현
+pipeline/main.py,f2a4e5c86df1da306806fa603bd160575d2d996a,2026-11-23T14:39:37+09:00,[류지예] Spark 이상탐지 적재 및 관리자 사전·사후 탐지 화면 구현
+pipeline/mongo_writer.py,7bfcab6969cb5dc6a0bd5f8ee4e258ec1238900d,2026-11-09T10:37:27+09:00,"Revert ""[류지예]몽고디비 기타등등"""
+pipeline/normalize.py,7bfcab6969cb5dc6a0bd5f8ee4e258ec1238900d,2026-11-09T10:37:27+09:00,"Revert ""[류지예]몽고디비 기타등등"""
+pipeline/settings.py,7bfcab6969cb5dc6a0bd5f8ee4e258ec1238900d,2026-11-09T10:37:27+09:00,"Revert ""[류지예]몽고디비 기타등등"""
+pipeline/tests/anomaly_integration.py,f2a4e5c86df1da306806fa603bd160575d2d996a,2026-11-23T14:39:37+09:00,[류지예] Spark 이상탐지 적재 및 관리자 사전·사후 탐지 화면 구현
+pipeline/tests/test_anomaly.py,73a9977251f3bde2eaffec4dfaf01ddbeb7e5e6f,2026-11-23T17:48:39+09:00,[류지예]관리자페이지 UI조정
+qa/pyproject.toml,ee3ba7243fd8b0c83cb8efcf77714f73506330e4,2026-11-06T14:28:30+09:00,[설호현] Spark 결과 DB 및 QA 대시보드 연결
+qa/src/ticket_guard_qa/admin_dashboard/__init__.py,3dafb1db36c8bde8904e0ea608bd4162e848f444,2026-11-09T10:37:15+09:00,"Revert ""[류지예]mongoDB관리자대시보드 연결 수정"""
+qa/src/ticket_guard_qa/admin_dashboard/admin_dashboard_app.py,3dafb1db36c8bde8904e0ea608bd4162e848f444,2026-11-09T10:37:15+09:00,"Revert ""[류지예]mongoDB관리자대시보드 연결 수정"""
+qa/src/ticket_guard_qa/admin_dashboard/routes/__init__.py,3dafb1db36c8bde8904e0ea608bd4162e848f444,2026-11-09T10:37:15+09:00,"Revert ""[류지예]mongoDB관리자대시보드 연결 수정"""
+qa/src/ticket_guard_qa/admin_dashboard/routes/routes.py,3dafb1db36c8bde8904e0ea608bd4162e848f444,2026-11-09T10:37:15+09:00,"Revert ""[류지예]mongoDB관리자대시보드 연결 수정"""
+qa/src/ticket_guard_qa/admin_dashboard/static/.gitkeep,3dafb1db36c8bde8904e0ea608bd4162e848f444,2026-11-09T10:37:15+09:00,"Revert ""[류지예]mongoDB관리자대시보드 연결 수정"""
+qa/src/ticket_guard_qa/admin_dashboard/templates/admin_home.html,3dafb1db36c8bde8904e0ea608bd4162e848f444,2026-11-09T10:37:15+09:00,"Revert ""[류지예]mongoDB관리자대시보드 연결 수정"""
+qa/src/ticket_guard_qa/command_line.py,3dafb1db36c8bde8904e0ea608bd4162e848f444,2026-11-09T10:37:15+09:00,"Revert ""[류지예]mongoDB관리자대시보드 연결 수정"""
+qa/src/ticket_guard_qa/dashboard/dashboard_app.py,7bfcab6969cb5dc6a0bd5f8ee4e258ec1238900d,2026-11-09T10:37:27+09:00,"Revert ""[류지예]몽고디비 기타등등"""
+qa/src/ticket_guard_qa/dashboard/routes/db_dashboard_routes.py,7bfcab6969cb5dc6a0bd5f8ee4e258ec1238900d,2026-11-09T10:37:27+09:00,"Revert ""[류지예]몽고디비 기타등등"""
+qa/src/ticket_guard_qa/dashboard/static/css/screen_layout.css,1ce0a5327ee6a36f89d6c25f3946c03ebde2d3f9,2026-11-24T10:28:07+09:00,[류지예]관리자페이지 메인화면 사이드바 조정
+qa/src/ticket_guard_qa/dashboard/templates/layout.html,b123e821ab5ba953d924e6e791d7253fb0c7265c,2026-11-24T10:59:36+09:00,[류지예] 관리자페이지 세부조정 진행
+qa/src/ticket_guard_qa/dashboard/templates/screen_01_home.html,b123e821ab5ba953d924e6e791d7253fb0c7265c,2026-11-24T10:59:36+09:00,[류지예] 관리자페이지 세부조정 진행
+qa/src/ticket_guard_qa/dashboard/templates/screen_02_test_setup.html,9c27d2b787107bb5d2f23c40f3e6ac024d7bffd3,2026-11-09T17:06:13+09:00,[류지예]관리자 대시보드 UI수정
+qa/src/ticket_guard_qa/dashboard/templates/screen_05_db_dashboard.html,7bfcab6969cb5dc6a0bd5f8ee4e258ec1238900d,2026-11-09T10:37:27+09:00,"Revert ""[류지예]몽고디비 기타등등"""
+qa/src/ticket_guard_qa/qa_database/tables.py,7bfcab6969cb5dc6a0bd5f8ee4e258ec1238900d,2026-11-09T10:37:27+09:00,"Revert ""[류지예]몽고디비 기타등등"""
+qa/src/ticket_guard_qa/settings.py,3dafb1db36c8bde8904e0ea608bd4162e848f444,2026-11-09T10:37:15+09:00,"Revert ""[류지예]mongoDB관리자대시보드 연결 수정"""
+qa/src/ticket_guard_qa/system_targets/live_mongo_reader.py,7bfcab6969cb5dc6a0bd5f8ee4e258ec1238900d,2026-11-09T10:37:27+09:00,"Revert ""[류지예]몽고디비 기타등등"""
+raw_consumer/.env.example,7bfcab6969cb5dc6a0bd5f8ee4e258ec1238900d,2026-11-09T10:37:27+09:00,"Revert ""[류지예]몽고디비 기타등등"""
+raw_consumer/README.md,7bfcab6969cb5dc6a0bd5f8ee4e258ec1238900d,2026-11-09T10:37:27+09:00,"Revert ""[류지예]몽고디비 기타등등"""
+raw_consumer/main.py,7bfcab6969cb5dc6a0bd5f8ee4e258ec1238900d,2026-11-09T10:37:27+09:00,"Revert ""[류지예]몽고디비 기타등등"""
+raw_consumer/outage_test.py,7bfcab6969cb5dc6a0bd5f8ee4e258ec1238900d,2026-11-09T10:37:27+09:00,"Revert ""[류지예]몽고디비 기타등등"""
+static/app.css,a387a0a42a95b5218034199c36eb0fc0e401cb85,2026-11-24T17:31:35+09:00,[류지예] 회원가입 이벤트 생성
+static/app.js,9a14c1fe40eca8657315a43727739dde338d6704,2026-11-25T16:28:21+09:00,[류지예]공연별 예매 오픈·좌석 초기화 구현 및 카테고리 재분류
+static/boards.css,5715739362b8daf16bf867f000739df673d66425,2026-11-10T12:25:22+09:00,[류지예] 사용자 UI 통일 및 게시판 페이지·예매 입장 제한 추가
+static/browser-support.js,6b97ded2cee3ac53b780d80969cba340c0a4139c,2026-11-11T09:04:22+09:00,[류지예] 오류 처리 화면 추가 및 메인 테마 공통화
+static/console-account.css,b123e821ab5ba953d924e6e791d7253fb0c7265c,2026-11-24T10:59:36+09:00,[류지예] 관리자페이지 세부조정 진행
+static/console-account.js,c1a4d31977791ba94ee1be91e197bc5363771b19,2026-11-24T10:39:39+09:00,"[류지예]로그아웃 버튼 추가,메인 상단바 고정"
+static/console-navigation.css,b123e821ab5ba953d924e6e791d7253fb0c7265c,2026-11-24T10:59:36+09:00,[류지예] 관리자페이지 세부조정 진행
+static/errors.css,6b97ded2cee3ac53b780d80969cba340c0a4139c,2026-11-11T09:04:22+09:00,[류지예] 오류 처리 화면 추가 및 메인 테마 공통화
+static/images/01-blue-hour-jazz.png,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+static/images/02-first-snow-classic.png,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+static/images/03-november-indie.png,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+static/images/04-winter-ballet.png,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+static/images/05-warm-soul.png,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+static/images/blue-hour.png,5715739362b8daf16bf867f000739df673d66425,2026-11-10T12:25:22+09:00,[류지예] 사용자 UI 통일 및 게시판 페이지·예매 입장 제한 추가
+static/images/hero.png,5715739362b8daf16bf867f000739df673d66425,2026-11-10T12:25:22+09:00,[류지예] 사용자 UI 통일 및 게시판 페이지·예매 입장 제한 추가
+static/images/november.png,5715739362b8daf16bf867f000739df673d66425,2026-11-10T12:25:22+09:00,[류지예] 사용자 UI 통일 및 게시판 페이지·예매 입장 제한 추가
+static/images/open-air.png,5715739362b8daf16bf867f000739df673d66425,2026-11-10T12:25:22+09:00,[류지예] 사용자 UI 통일 및 게시판 페이지·예매 입장 제한 추가
+static/images/warm.png,5715739362b8daf16bf867f000739df673d66425,2026-11-10T12:25:22+09:00,[류지예] 사용자 UI 통일 및 게시판 페이지·예매 입장 제한 추가
+static/images/winter.png,5715739362b8daf16bf867f000739df673d66425,2026-11-10T12:25:22+09:00,[류지예] 사용자 UI 통일 및 게시판 페이지·예매 입장 제한 추가
+static/previews/free-board-data.js,5715739362b8daf16bf867f000739df673d66425,2026-11-10T12:25:22+09:00,[류지예] 사용자 UI 통일 및 게시판 페이지·예매 입장 제한 추가
+static/previews/free-board-left.html,5715739362b8daf16bf867f000739df673d66425,2026-11-10T12:25:22+09:00,[류지예] 사용자 UI 통일 및 게시판 페이지·예매 입장 제한 추가
+static/previews/notice-a-left.html,5715739362b8daf16bf867f000739df673d66425,2026-11-10T12:25:22+09:00,[류지예] 사용자 UI 통일 및 게시판 페이지·예매 입장 제한 추가
+static/previews/notice-a.html,5715739362b8daf16bf867f000739df673d66425,2026-11-10T12:25:22+09:00,[류지예] 사용자 UI 통일 및 게시판 페이지·예매 입장 제한 추가
+static/previews/notice-b.html,5715739362b8daf16bf867f000739df673d66425,2026-11-10T12:25:22+09:00,[류지예] 사용자 UI 통일 및 게시판 페이지·예매 입장 제한 추가
+static/previews/notice-left-preview.css,5715739362b8daf16bf867f000739df673d66425,2026-11-10T12:25:22+09:00,[류지예] 사용자 UI 통일 및 게시판 페이지·예매 입장 제한 추가
+static/previews/notice-preview.css,5715739362b8daf16bf867f000739df673d66425,2026-11-10T12:25:22+09:00,[류지예] 사용자 UI 통일 및 게시판 페이지·예매 입장 제한 추가
+static/previews/notice-preview.js,5715739362b8daf16bf867f000739df673d66425,2026-11-10T12:25:22+09:00,[류지예] 사용자 UI 통일 및 게시판 페이지·예매 입장 제한 추가
+static/telemetry.js,6b97ded2cee3ac53b780d80969cba340c0a4139c,2026-11-11T09:04:22+09:00,[류지예] 오류 처리 화면 추가 및 메인 테마 공통화
+templates/base.html,6b97ded2cee3ac53b780d80969cba340c0a4139c,2026-11-11T09:04:22+09:00,[류지예] 오류 처리 화면 추가 및 메인 테마 공통화
+templates/boards/list.html,6b97ded2cee3ac53b780d80969cba340c0a4139c,2026-11-11T09:04:22+09:00,[류지예] 오류 처리 화면 추가 및 메인 테마 공통화
+templates/components/connection.html,6b97ded2cee3ac53b780d80969cba340c0a4139c,2026-11-11T09:04:22+09:00,[류지예] 오류 처리 화면 추가 및 메인 테마 공통화
+templates/errors/404.html,6b97ded2cee3ac53b780d80969cba340c0a4139c,2026-11-11T09:04:22+09:00,[류지예] 오류 처리 화면 추가 및 메인 테마 공통화
+templates/errors/500.html,6b97ded2cee3ac53b780d80969cba340c0a4139c,2026-11-11T09:04:22+09:00,[류지예] 오류 처리 화면 추가 및 메인 테마 공통화
+templates/page.html,9a14c1fe40eca8657315a43727739dde338d6704,2026-11-25T16:28:21+09:00,[류지예]공연별 예매 오픈·좌석 초기화 구현 및 카테고리 재분류
+tests/booking-inventory.cjs,9a14c1fe40eca8657315a43727739dde338d6704,2026-11-25T16:28:21+09:00,[류지예]공연별 예매 오픈·좌석 초기화 구현 및 카테고리 재분류
+tmp/build_progress_report.py,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+tmp/reference-reports/db-cover.png,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+tmp/reference-reports/db-dictionary.png,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+tmp/reference-reports/db.txt,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+tmp/reference-reports/qa-cover.png,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+tmp/reference-reports/qa-structure.png,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+tmp/reference-reports/qa-ui.png,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+tmp/reference-reports/qa.txt,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+tmp/report-check-5.png,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+tmp/report-check-6.png,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+tmp/report-final-1.png,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+tmp/report-final-2.png,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+tmp/report-final-3.png,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+tmp/report-final-4.png,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+tmp/report-final-5.png,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+tmp/report-final-6.png,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+tmp/report-final-7.png,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+web/accounts.py,a387a0a42a95b5218034199c36eb0fc0e401cb85,2026-11-24T17:31:35+09:00,[류지예] 회원가입 이벤트 생성
+web/board_views.py,5715739362b8daf16bf867f000739df673d66425,2026-11-10T12:25:22+09:00,[류지예] 사용자 UI 통일 및 게시판 페이지·예매 입장 제한 추가
+web/booking_schedule.py,9a14c1fe40eca8657315a43727739dde338d6704,2026-11-25T16:28:21+09:00,[류지예]공연별 예매 오픈·좌석 초기화 구현 및 카테고리 재분류
+web/booking_store.py,9a14c1fe40eca8657315a43727739dde338d6704,2026-11-25T16:28:21+09:00,[류지예]공연별 예매 오픈·좌석 초기화 구현 및 카테고리 재분류
+web/error_views.py,6b97ded2cee3ac53b780d80969cba340c0a4139c,2026-11-11T09:04:22+09:00,[류지예] 오류 처리 화면 추가 및 메인 테마 공통화
+web/event_schema.py,a387a0a42a95b5218034199c36eb0fc0e401cb85,2026-11-24T17:31:35+09:00,[류지예] 회원가입 이벤트 생성
+web/login_guard.py,6b97ded2cee3ac53b780d80969cba340c0a4139c,2026-11-11T09:04:22+09:00,[류지예] 오류 처리 화면 추가 및 메인 테마 공통화
+web/middleware.py,6b97ded2cee3ac53b780d80969cba340c0a4139c,2026-11-11T09:04:22+09:00,[류지예] 오류 처리 화면 추가 및 메인 테마 공통화
+web/poster_catalog.py,9a14c1fe40eca8657315a43727739dde338d6704,2026-11-25T16:28:21+09:00,[류지예]공연별 예매 오픈·좌석 초기화 구현 및 카테고리 재분류
+web/prevention.py,9a14c1fe40eca8657315a43727739dde338d6704,2026-11-25T16:28:21+09:00,[류지예]공연별 예매 오픈·좌석 초기화 구현 및 카테고리 재분류
+web/prevention_store.py,9a14c1fe40eca8657315a43727739dde338d6704,2026-11-25T16:28:21+09:00,[류지예]공연별 예매 오픈·좌석 초기화 구현 및 카테고리 재분류
+web/services.py,9a14c1fe40eca8657315a43727739dde338d6704,2026-11-25T16:28:21+09:00,[류지예]공연별 예매 오픈·좌석 초기화 구현 및 카테고리 재분류
+web/templatetags/__init__.py,6b97ded2cee3ac53b780d80969cba340c0a4139c,2026-11-11T09:04:22+09:00,[류지예] 오류 처리 화면 추가 및 메인 테마 공통화
+web/templatetags/assets.py,6b97ded2cee3ac53b780d80969cba340c0a4139c,2026-11-11T09:04:22+09:00,[류지예] 오류 처리 화면 추가 및 메인 테마 공통화
+web/test_accounts.py,a387a0a42a95b5218034199c36eb0fc0e401cb85,2026-11-24T17:31:35+09:00,[류지예] 회원가입 이벤트 생성
+web/test_admission.py,5715739362b8daf16bf867f000739df673d66425,2026-11-10T12:25:22+09:00,[류지예] 사용자 UI 통일 및 게시판 페이지·예매 입장 제한 추가
+web/test_board_pages.py,6b97ded2cee3ac53b780d80969cba340c0a4139c,2026-11-11T09:04:22+09:00,[류지예] 오류 처리 화면 추가 및 메인 테마 공통화
+web/test_booking_schedule.py,9a14c1fe40eca8657315a43727739dde338d6704,2026-11-25T16:28:21+09:00,[류지예]공연별 예매 오픈·좌석 초기화 구현 및 카테고리 재분류
+web/test_error_pages.py,6b97ded2cee3ac53b780d80969cba340c0a4139c,2026-11-11T09:04:22+09:00,[류지예] 오류 처리 화면 추가 및 메인 테마 공통화
+web/test_login_guard.py,6b97ded2cee3ac53b780d80969cba340c0a4139c,2026-11-11T09:04:22+09:00,[류지예] 오류 처리 화면 추가 및 메인 테마 공통화
+web/test_poster_catalog.py,9a14c1fe40eca8657315a43727739dde338d6704,2026-11-25T16:28:21+09:00,[류지예]공연별 예매 오픈·좌석 초기화 구현 및 카테고리 재분류
+web/test_qa_hooks.py,5715739362b8daf16bf867f000739df673d66425,2026-11-10T12:25:22+09:00,[류지예] 사용자 UI 통일 및 게시판 페이지·예매 입장 제한 추가
+web/tests.py,48c92058fd8586fa1f15e902d114214054b59e3f,2026-11-24T12:35:47+09:00,[류지예]로그인 DB변경 및 예매정보변경
+web/views.py,9a14c1fe40eca8657315a43727739dde338d6704,2026-11-25T16:28:21+09:00,[류지예]공연별 예매 오픈·좌석 초기화 구현 및 카테고리 재분류

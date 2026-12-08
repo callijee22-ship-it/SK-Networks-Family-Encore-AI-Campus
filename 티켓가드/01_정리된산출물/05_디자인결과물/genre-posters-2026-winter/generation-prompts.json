@@ -1,0 +1,42 @@
+{
+  "tool": "built-in image_gen",
+  "note": "Fictional events. Category labels follow the user attachment. Website catalog is not changed by this generation task.",
+  "specs": [
+    {
+      "file": "01-concert-winter-frequency",
+      "genre": "콘서트",
+      "title": "겨울의 주파수",
+      "prompt": "Use case: ads-marketing. Create ONE complete professional Korean performance poster as a portrait 2:3 full-bleed flat image, ideally 1024x1536. This is a fictional late-November / early-December 2026 event for a ticketing website. Strong thumbnail readability and carefully typeset accurate Korean. No mockup, frame, website UI, sponsor logos, QR, watermark, celebrity likeness or extra invented text. Make a finished genre-specific poster. GENRE: live alternative rock / pop CONCERT. Large Korean title \"겨울의 주파수\", English \"WINTER FREQUENCY\". Electric cobalt, neon lime and black, modern high-energy photographic music editorial. Anonymous singer silhouette onstage holding a microphone and an electric guitarist, striking diagonal beams and analog sound-wave lines, a few tiny white snow flecks, winter night arena atmosphere. Big condensed sans-serif concert typography, almost brutalist graphic composition, not Christmas jazz. Exact text only: \"콘서트\" / \"겨울의 주파수\" / \"WINTER FREQUENCY\" / \"2026.12.04 · 20:00\" / \"파동 라이브홀\". Korean title is the primary hero."
+    },
+    {
+      "file": "02-musical-snow-clock",
+      "genre": "뮤지컬",
+      "title": "눈꽃 시계탑",
+      "prompt": "Use case: ads-marketing. Create ONE complete professional Korean performance poster as a portrait 2:3 full-bleed flat image, ideally 1024x1536. This is a fictional late-November / early-December 2026 event for a ticketing website. Strong thumbnail readability and carefully typeset accurate Korean. No mockup, frame, website UI, sponsor logos, QR, watermark, celebrity likeness or extra invented text. Make a finished genre-specific poster. GENRE: original fantasy MUSICAL, obviously narrative theatre with actors and elaborate stage scenery. Title \"눈꽃 시계탑\", English \"THE SNOW CLOCK\". Cinematic hand-painted theatrical key art: enormous luminous clock tower above a snow-dusted old European town, two anonymous adult protagonists in winter coats reaching toward each other from opposing curved staircases, warm golden clock mechanism and deep teal starry night, red scarf as subtle accent. Grand fantastical stage spectacle, ornate but readable golden serif type and clear Korean lettering. Not a band concert or instrument poster. Exact text only: \"창작 뮤지컬\" / \"눈꽃 시계탑\" / \"THE SNOW CLOCK\" / \"2026.12.05 — 12.27\" / \"은하 대극장\". Make the actors and narrative clock central, title prominent."
+    },
+    {
+      "file": "03-theatre-last-letter",
+      "genre": "연극",
+      "title": "마지막 편지",
+      "prompt": "Use case: ads-marketing. Create ONE complete professional Korean performance poster as a portrait 2:3 full-bleed flat image, ideally 1024x1536. This is a fictional late-November / early-December 2026 event for a ticketing website. Strong thumbnail readability and carefully typeset accurate Korean. No mockup, frame, website UI, sponsor logos, QR, watermark, celebrity likeness or extra invented text. Make a finished genre-specific poster. GENRE: intimate contemporary spoken THEATRE DRAMA, not music. Title \"마지막 편지\", English \"THE LAST LETTER\". Premium minimalist dramatic arts poster: a single wooden chair in a dark empty black-box theatre, an opened cream envelope and a handwritten folded letter on the chair, one narrow slant of warm light, a ghostly snowy window shadow projected behind it. Restrained charcoal, bone ivory and a small vermilion accent. Tactile paper grain, fine black-and-white photographic treatment, emotionally suggestive absence. Very large elegant Korean title with dramatic negative space and tiny restrained red English subtitle. Exact text only: \"연극\" / \"마지막 편지\" / \"THE LAST LETTER\" / \"2026.11.28 — 12.20\" / \"여백 소극장\". Do not include any microphones, musical instruments, music notes or singers."
+    },
+    {
+      "file": "04-festival-winter-village",
+      "genre": "페스티벌",
+      "title": "윈터 빌리지",
+      "prompt": "Use case: ads-marketing. Create ONE complete professional Korean performance poster as a portrait 2:3 full-bleed flat image, ideally 1024x1536. This is a fictional late-November / early-December 2026 event for a ticketing website. Strong thumbnail readability and carefully typeset accurate Korean. No mockup, frame, website UI, sponsor logos, QR, watermark, celebrity likeness or extra invented text. Make a finished genre-specific poster. GENRE: winter outdoor arts and culture FESTIVAL, not a solo music concert. Title \"윈터 빌리지\", English \"WINTER VILLAGE FESTIVAL\". Delightful sophisticated panoramic illustrated winter village viewed from an elevated angle, assembled vertically into a collectible poster: snowy small cabins with craft stalls, hot drink kiosk, warm string lights, a tiny outdoor performance gazebo, families and couples in colorful coats, installation sculptures, small evergreen trees. Coral red, cream, evergreen and sky blue in clean contemporary textured screenprint / illustrated travel-poster style. Joyful daytime-to-dusk winter weekend atmosphere. Bold friendly display title in the upper third with breathing room, small organized event details below. Exact text only: \"겨울 문화예술 페스티벌\" / \"윈터 빌리지\" / \"WINTER VILLAGE FESTIVAL\" / \"2026.12.12 — 12.13\" / \"눈빛 문화공원\" / \"공연 · 아트마켓 · 겨울 체험\". This should unmistakably look like a multi-activity festival with a whole village, not a band gig."
+    },
+    {
+      "file": "05-classical-winter-chamber",
+      "genre": "클래식",
+      "title": "겨울 실내악",
+      "prompt": "Use case: ads-marketing. Create ONE complete professional Korean performance poster as a portrait 2:3 full-bleed flat image, ideally 1024x1536. This is a fictional late-November / early-December 2026 event for a ticketing website. Strong thumbnail readability and carefully typeset accurate Korean. No mockup, frame, website UI, sponsor logos, QR, watermark, celebrity likeness or extra invented text. Make a finished genre-specific poster. GENRE: classical CHAMBER MUSIC concert, elegant and restrained, not jazz or pop. Title \"겨울 실내악\", English \"WINTER CHAMBER\". Contemporary fine-art classical poster on ivory paper: expressive ultramarine and warm graphite drawing of a cello, violin and an open grand piano, abstract winter tree branches and four small warm light marks suggesting a chamber ensemble, sparse geometric arrangement with large white space. Fine pencil, dry brush and subtle letterpress texture. Refined black serif English title balanced with large precisely spaced Korean title. Quiet blue-gray winter mood, sophisticated arts-centre publication quality. Exact text only: \"클래식\" / \"겨울 실내악\" / \"WINTER CHAMBER\" / \"2026.12.06 · 17:00\" / \"고요 아트홀\" / \"PIANO · VIOLIN · VIOLA · CELLO\". No saxophone, microphone or festival elements."
+    },
+    {
+      "file": "06-dance-white-breath",
+      "genre": "무용",
+      "title": "하얀 숨",
+      "prompt": "Use case: ads-marketing. Create ONE complete professional Korean performance poster as a portrait 2:3 full-bleed flat image, ideally 1024x1536. This is a fictional late-November / early-December 2026 event for a ticketing website. Strong thumbnail readability and carefully typeset accurate Korean. No mockup, frame, website UI, sponsor logos, QR, watermark, celebrity likeness or extra invented text. Make a finished genre-specific poster. GENRE: contemporary DANCE performance, not a ballet or singing concert. Title \"하얀 숨\", English \"WHITE BREATH\". Expressive editorial performance photography of two anonymous adult contemporary dancers in flowing ivory and dusty pale blue costumes, bare feet, captured in powerful sculptural counterbalanced motion. One dancer grounded and bending while the other sweeps upward, translucent fabric tracing a single broad airborne arc like breath in cold winter air. Deep muted blue background, soft icy silver side light, light stage haze. Bodies anatomically coherent, elegant dynamic whole-body composition, generous breathing space, a large graceful Korean title and refined minimalist typography. No tutu, pointe shoes, microphone, instruments or literal music notes. Exact text only: \"현대무용\" / \"하얀 숨\" / \"WHITE BREATH\" / \"2026.12.13 · 18:00\" / \"숨결 무용극장\". Make movement and human expression the visual story."
+    }
+  ]
+}

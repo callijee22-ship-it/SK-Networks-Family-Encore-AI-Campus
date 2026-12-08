@@ -1,0 +1,210 @@
+[
+  {
+    "title": "TicketGuard_QA 및 매크로 봇.pdf",
+    "drive_url": "https://drive.google.com/file/d/1HzsvUcsfdH8AKoRETCHhlqRt9Tqg8jrs/view?usp=drivesdk",
+    "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_TicketGuard_QA 및 매크로 봇.pdf",
+    "bytes": 1571292,
+    "sha256": "ae7c6b132aac3a8fcf2e50c71dd8b2c7296df5254e747ca2262871bfad12d9b3",
+    "status": "downloaded"
+  },
+  {
+    "title": "users.csv",
+    "drive_url": "https://drive.google.com/file/d/1jg-qOVv_JXocuMuZ3xUBVoJLMAq-wwfn/view?usp=drivesdk",
+    "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_users.csv",
+    "bytes": 944,
+    "sha256": "a1460d7a82e22ddec24268bb2ede0dc9551fea3d86b9a1fb85dbf3faf12bb6b0",
+    "status": "downloaded"
+  },
+  {
+    "title": "extraction-errors.csv",
+    "drive_url": "https://drive.google.com/file/d/1cz8c7Lk1gU0dSeGaWt0huTb5ZQWkuRLm/view?usp=drivesdk",
+    "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_extraction-errors.csv",
+    "bytes": 38,
+    "sha256": "d82cd589352ae41d66ed2682e64c767d0d35ad7b81cca4b46a7891a7178536ef",
+    "status": "downloaded"
+  },
+  {
+    "title": "DB 전체구조 ERD.png",
+    "drive_url": "https://drive.google.com/file/d/1fC1VGerzIfpehrwU0Yvqw6rpnoyRZd73/view?usp=drivesdk",
+    "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_DB 전체구조 ERD.png",
+    "bytes": 1687826,
+    "sha256": "d9737417575626c2705fb3f59a1e835794970b080dd7a5f20c2b5a426a7bee6b",
+    "status": "downloaded"
+  },
+  {
+    "title": "extraction-status.json",
+    "drive_url": "https://drive.google.com/file/d/1XwBx8pP2D4heBc-nIh8m2LEw709_wUo1/view?usp=drivesdk",
+    "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_extraction-status.json",
+    "bytes": 232,
+    "sha256": "71cb41f23ffbea222ac21b245d3562b18cf36812cae55137f64e7b9f1608e701",
+    "status": "downloaded"
+  },
+  {
+    "title": "대시보드시안3.png",
+    "drive_url": "https://drive.google.com/file/d/1MA0k7KbqlwVYfvDFu3OxdyywOyhnvex7/view?usp=drivesdk",
+    "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_대시보드시안3.png",
+    "bytes": 1385581,
+    "sha256": "a40b60cb62d24548cdb808f33e380e1ba43979c244c0d63af65066e16506bfdf",
+    "status": "downloaded"
+  },
+  {
+    "title": "TicketGuard_QA구현.pdf",
+    "drive_url": "https://drive.google.com/file/d/1GWr1wXHi6Jv8vY6mfX1-2mGT9mOYBwiu/view?usp=drivesdk",
+    "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_TicketGuard_QA구현.pdf",
+    "bytes": 345248,
+    "sha256": "2502e3082847066dcc87d3f053b18dac58c8d3d4c676cd0978624d23d2c26436",
+    "status": "downloaded"
+  },
+  {
+    "title": "identifiers.json",
+    "drive_url": "https://drive.google.com/file/d/1vZXfGKgDptF6Yooe5zQRIwY6fY5kEmdx/view?usp=drivesdk",
+    "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_identifiers.json",
+    "bytes": 154629,
+    "sha256": "60a7d60732390f1eb34ad28daa55e59b9ece7611ceadb9e7ed7bc21f813873cb",
+    "status": "downloaded"
+  },
+  {
+    "title": "QA 대시보드 작업 프로세스_20261106.png",
+    "drive_url": "https://drive.google.com/file/d/1sj-ruRWA-p1bf3W0L50PvYlL-__UhXGv/view?usp=drivesdk",
+    "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_QA 대시보드 작업 프로세스_20261106.png",
+    "bytes": 176028,
+    "sha256": "d2a3cf019cdc535ba4e31bd5eafe04b9adb1f70fa05bf5f6c6a33f5de0e845e4",
+    "status": "downloaded"
+  },
+  {
+    "title": "원본데이터 적재 컬렉션.pdf",
+    "drive_url": "https://drive.google.com/file/d/12GT8aLjFECLCQqjqMohl9mq9XRdImYWt/view?usp=drivesdk",
+    "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_원본데이터 적재 컬렉션.pdf",
+    "bytes": 150805,
+    "sha256": "f87e33d2726f07c2d63645aa75f978b9be0f08df7a6f1a84688bfe20bfd65cb6",
+    "status": "downloaded"
+  },
+  {
+    "title": "대시보드 시안1.png",
+    "drive_url": "https://drive.google.com/file/d/1QYdNM3cFK_tmcZSmB4wDZzoFs2Nyf_xj/view?usp=drivesdk",
+    "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_대시보드 시안1.png",
+    "bytes": 1334003,
+    "sha256": "56b56ee29deecbe486391ddf1c963589c5e1ea5880ae4936c5390ae595b8e8b6",
+    "status": "downloaded"
+  },
+  {
+    "title": "이상현상 정의와 탐지로직.pdf",
+    "drive_url": "https://drive.google.com/file/d/1GdnCMODC7OYbCdVQ84ZPSJlvsQrP2hbP/view?usp=drivesdk",
+    "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_이상현상 정의와 탐지로직.pdf",
+    "bytes": 472638,
+    "sha256": "d84abd2dd2ee7dc873b944572ba22ff9a939c5017cf1698a76857f882fe0cace",
+    "status": "downloaded"
+  },
+  {
+    "title": "입력-kafka 데이터 형태.pdf",
+    "drive_url": "https://drive.google.com/file/d/1ZZnqg4fGe0_NRrxXH8mkiGD0_BBptFt4/view?usp=drivesdk",
+    "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_입력-kafka 데이터 형태.pdf",
+    "bytes": 223501,
+    "sha256": "db15c2413154bec2afd97c6b1e141746a5c5f6f3131a7b9ae2f4897f69f2c138",
+    "status": "downloaded"
+  },
+  {
+    "title": "수집데이터 세부명세서.pdf",
+    "drive_url": "https://drive.google.com/file/d/1XjzV_A1J-XGSGViM1umHNjBK3PUu4SEB/view?usp=drivesdk",
+    "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_수집데이터 세부명세서.pdf",
+    "bytes": 248236,
+    "sha256": "5c4dc1cc4405d916dc8185f6afb91849ba8864ef880df51969de560c63c6d5f4",
+    "status": "downloaded"
+  },
+  {
+    "title": "DB 전체 구조.pdf",
+    "drive_url": "https://drive.google.com/file/d/1iu0iHx_QedG3btPu0yOWtO-povfPO7OA/view?usp=drivesdk",
+    "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_DB 전체 구조.pdf",
+    "bytes": 1881084,
+    "sha256": "0f5c1f6dd8956df8bd7dc8d3b778a4438ccbf48721d798f78f5fbb3d1c3c1ed3",
+    "status": "downloaded"
+  },
+  {
+    "title": "AWS_DEPLOYMENT_MANUAL (1).pdf",
+    "drive_url": "https://drive.google.com/file/d/1Gmdi4b_qT-2JO-7t2r5VNAxjOm4TzKbl/view?usp=drivesdk",
+    "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_AWS_DEPLOYMENT_MANUAL (1).pdf",
+    "bytes": 279836,
+    "sha256": "3a823bdade91a29a5b19c6098e110f41ee97677060a960ab2c3af1f41ec0e5a3",
+    "status": "downloaded"
+  },
+  {
+    "title": "실제 수집 데이터 목록.pdf",
+    "drive_url": "https://drive.google.com/file/d/1IXpoO6Pi36nw02KbInkJsOPmKdut5wc1/view?usp=drivesdk",
+    "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_실제 수집 데이터 목록.pdf",
+    "bytes": 130270,
+    "sha256": "d9e6b3fa420e252ca659f82c71ea7f6a72cdd642b2ce9ce7d7718d15afd8b327",
+    "status": "downloaded"
+  },
+  {
+    "title": "TicketGuard_QA인프라해설서.pdf",
+    "drive_url": "https://drive.google.com/file/d/1YnO-VAedVh2PC-gxENAmcIqha2FKvAXN/view?usp=drivesdk",
+    "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_TicketGuard_QA인프라해설서.pdf",
+    "bytes": 400372,
+    "sha256": "069d6fee005fe62cd26a839635b1bf019d71d7f7e29dda475c489a9b0105e10d",
+    "status": "downloaded"
+  },
+  {
+    "title": "kafka-spark 파이프라인.png",
+    "drive_url": "https://drive.google.com/file/d/1dTTobKyZDa7fOzoQ6ToNny83O7uQ835g/view?usp=drivesdk",
+    "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_kafka-spark 파이프라인.png",
+    "bytes": 3223222,
+    "sha256": "d5b750281e8eeec88db82ef47a1cd5f20496087bfcab47ce9c33de522da833e0",
+    "status": "downloaded"
+  },
+  {
+    "title": "db구성 분기 로직.png",
+    "drive_url": "https://drive.google.com/file/d/1aPzn3yk39AhZ9IB-TbL0FsgtfDXITiJ6/view?usp=drivesdk",
+    "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_db구성 분기 로직.png",
+    "bytes": 154754,
+    "sha256": "84246f0ff73a3c78eaf50fbb58a2fb6f4d2b099e46bcd111775993804b046cfe",
+    "status": "downloaded"
+  },
+  {
+    "title": "예매 단계에 따른 수집 데이터 목록 및 예외처리 구조.png",
+    "drive_url": "https://drive.google.com/file/d/1zDSblFuqirJ7Ff_jtyVjHPYgRTmNArPt/view?usp=drivesdk",
+    "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_예매 단계에 따른 수집 데이터 목록 및 예외처리 구조.png",
+    "bytes": 1901567,
+    "sha256": "5cc2638c958900e0d4f07be43fdb74759adc9952f41c7e14caf03acebb34109c",
+    "status": "downloaded"
+  },
+  {
+    "title": "대시보드시안2.png",
+    "drive_url": "https://drive.google.com/file/d/1HRRpDbExdGT7Z2Z-tOXdlgq_YqFfhbHj/view?usp=drivesdk",
+    "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_대시보드시안2.png",
+    "bytes": 1436426,
+    "sha256": "3666692e5b43828d47e361116671bac4396dd11fdb87c94af3f038ecb24b104a",
+    "status": "downloaded"
+  },
+  {
+    "title": "unattributed.csv",
+    "drive_url": "https://drive.google.com/file/d/1SHiiprAGRN7hcGXwsGCO-2dskZmzndnX/view?usp=drivesdk",
+    "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_unattributed.csv",
+    "bytes": 5613471,
+    "sha256": "ba743e74ff655d38efd8522990606d098119cba8734280d96a41d98e7216207f",
+    "status": "downloaded"
+  },
+  {
+    "title": "kakfa-spark 파이프라인.pdf",
+    "drive_url": "https://drive.google.com/file/d/1EAa_Rweujfna1WL8Eo-6OT35gF-iVsSF/view?usp=drivesdk",
+    "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_kakfa-spark 파이프라인.pdf",
+    "bytes": 2552299,
+    "sha256": "ec3aa90a18a304a93ed5e66507be4726ab2192d1d44f09d72b1afb8f02a2e232",
+    "status": "downloaded"
+  },
+  {
+    "title": "booking-flow.csv",
+    "drive_url": "https://drive.google.com/file/d/1HQTapBGmj4Dlewv7v6POBv3HHbnfuVnx/view?usp=drivesdk",
+    "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_booking-flow.csv",
+    "bytes": 13694363,
+    "sha256": "30c2ec7beed623003ebd412ff772bb1ad2bf33efee4551ea9a003895deff9517",
+    "status": "downloaded"
+  },
+  {
+    "title": "티켓가드_기획서.pdf",
+    "drive_url": "https://drive.google.com/file/d/1oRxdA6qV7-j9mvYKRL5rQoBy2Ew-QqtK/view?usp=drivesdk",
+    "path": "C:\\workspace\\Ticket_Guard\\output\\presentation\\sources\\Drive_티켓가드_기획서.pdf",
+    "bytes": 3917075,
+    "sha256": "293ba61df528ee280e38f50b05e2f0612d1cc73d63dab2b00f69e0ff2c8b513e",
+    "status": "downloaded"
+  }
+]

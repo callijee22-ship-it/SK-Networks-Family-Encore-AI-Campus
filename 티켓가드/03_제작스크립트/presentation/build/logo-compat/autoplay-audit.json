@@ -1,0 +1,26 @@
+[
+  {
+    "slide": 1,
+    "media": "logo",
+    "start_delay_ms": 0,
+    "loop": true,
+    "shape_id": "3",
+    "embedded": true
+  },
+  {
+    "slide": 2,
+    "media": "news",
+    "start_delay_ms": 0,
+    "loop": false,
+    "shape_id": "3",
+    "embedded": true
+  },
+  {
+    "slide": 22,
+    "media": "logo",
+    "start_delay_ms": 0,
+    "loop": true,
+    "shape_id": "3",
+    "embedded": true
+  }
+]

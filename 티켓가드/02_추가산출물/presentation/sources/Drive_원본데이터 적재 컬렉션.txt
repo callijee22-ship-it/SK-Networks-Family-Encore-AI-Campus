@@ -1,0 +1,211 @@
+TICKET GUARD / DATA ARCHITECTURE
+Kafka 원본 컬렉션 설계
+원본 보존 · 청크 재조립 · 성격별 분류 · 추적과 재처리
+2026.11.06 | 설계안 v1.0 | 코드·DB 변경 없음 1
+원본은 그대로 보관하고, 조회용 문서는 별도 분류 작업으로 생성한다.
+항목 확정 구성
+프로젝트 C:/workspace/Ticket_Guard
+공통 입력 kafka:9092 / ticketguard.events.v1
+본인 소비 그룹 ticketguard-raw-db-v1
+MongoDB mongo-raw:27020 / ticketguard_raw
+현재 저장 raw_events / key·value Binary 원본
+추가 설계 분류 컬렉션 8개 + 관리 컬렉션 2개
+설계 범위
+본인: 원문 해석, 전송 청크 재조립, 분류, 검색용 필드 추출, 원본 추적 및 재처리 관리. 팀원: Spark 기반 업무 정제, 의미
+상 중복 제거, 통계와 집계. 기존 웹·Kafka·팀원 DB는 유지한다.
+확인 근거와 관측 범위
+raw_consumer/main.py, web/event_schema.py, web/events.py의 현재 코드를 확인했다. 앞선 DB 표본에서 v1·v2 혼재,
+미등록 이벤트 및 청크 전송을 확인했다. 당시 7,858개 레코드 중 청크 510개가 29개 조립 그룹으로 검증됐다. 이 수치
+는 과거 조회 시점의 표본이며 현재 건수로 보장하지 않는다.
+핵심 원칙
+raw_events는 불변 원본이다. 분류 결과는 원본에서 재생성할 수 있어야 한다. Kafka offset은 원본 저장 후 커밋하며, 분
+류 성공과 결합하지 않는다. eventId가 같아도 서로 다른 Kafka 수신 기록을 삭제하지 않는다.TICKET GUARD / DATA ARCHITECTURE
+01. 전체 데이터 흐름
+공통 입력은 공유하고, 원본 적재와 팀원 처리 경로는 독립시킨다.
+2026.11.06 | 설계안 v1.0 | 코드·DB 변경 없음 2
+공통 웹 → Kafka
+ticketguard.events.v1 / 파티션 3개
+본인 Python Consumer
+group: ticketguard-raw-db-v1
+팀원 Spark
+독립 소비 그룹·checkpoint
+raw_events
+Kafka 위치 + 원문 Binary + 적재 시각
+팀원 DB
+정제·업무 중복 제거·집계
+원문 해석 · 청크 검증·재조립
+지원 버전 확인 → 명시적 규칙 분류
+관리 컬렉션
+chunk_assemblies
+processing_states
+상태
+분류 컬렉션 8개
+behavior_events · booking_events · auth_events · http_events
+performance_events · browser_errors · collector_events · unclassified_events
+적재와 분류의 장애 경계
+Consumer는 원본 저장 성공 후 Kafka 위치를 커밋한다. 별도 분류 작업이 실패해도 원본 수신을 계속할 수 있다. 분류
+작업은 결정적 키로 결과를 먼저 저장하고 처리 상태를 완료한다. 중간 장애는 같은 입력을 재처리해 복구한다.
+전송 단위와 이벤트 단위
+일반 메시지는 원본 1건이 논리 이벤트 1건이다. capture_chunk는 원본 여러 건이 이벤트 1건을 구성한다. 청크 자체를
+업무 이벤트로 세거나, 불완전한 내용을 완료 이벤트로 저장하지 않는다.TICKET GUARD / DATA ARCHITECTURE
+02. 컬렉션별 역할
+이벤트 이름마다 컬렉션을 만들지 않고 조회 목적과 데이터 성격으로 구분한다.
+2026.11.06 | 설계안 v1.0 | 코드·DB 변경 없음 3
+컬렉션 대상 eventType 예시 주요 내용
+raw_events 모든 Kafka 레코드 원문·위치·headers
+behavior_events page_enter/exit, search_change, genre_change,
+show/schedule/seat_select, seat_cancel, quantity_change,
+ui_interaction, page_lifecycle
+페이지·검색·선택·UI
+booking_events queue_*, captcha_*, booking_* 중 확인된 명시적 목록,
+connection_timeout
+대기열·보안문자·예매
+auth_events login_success, login_fail 로그인 시도 결과
+http_events browser_request_start/body, browser_response_headers,
+browser_request, server_request, server_response_headers
+요청·응답·시간·예외
+performance_events resource_timing, navigation_timing, performance_entry 로딩·렌더링 측정값
+browser_errors browser_error 오류 종류·위치·내용
+collector_events collector_limitation, scenario_executed 수집 한계·개발 시나리오
+unclassified_events 지원 스키마의 미등록 이벤트 이벤트 전체와 분류 사유
+chunk_assemblies capture_chunk의 조립 그룹 누락·상충·해시·조각 참조
+processing_states 원본/조립본의 처리 단위 규칙 버전·실패·재처리
+정의된 이벤트와 관측된 이벤트
+소스에는 captcha_wrong, booking_confirm_fail, server_response_headers 등이 정의되어 있으나 앞선 표본에서는 관측되지 않
+았다. 반면 new_simulation_observation, nested_performance_fixture 등 확장·시험 이벤트가 관측됐다. 분류는
+(schemaVersion, eventType)의 명시적 규칙으로 관리한다. 표의 *는 설명용이며 접두어 자동 분류를 뜻하지 않는다.TICKET GUARD / DATA ARCHITECTURE
+03. 컬렉션 관계와 문서 구조
+일반 이벤트는 1:1, 청크 이벤트는 N:1로 원본을 추적한다.
+2026.11.06 | 설계안 v1.0 | 코드·DB 변경 없음 4
+raw_events
+Kafka 레코드 1건
+chunk_assemblies
+N개 청크 → 조립본 1건
+N:1
+processing_states
+입력별·규칙 버전별 1건
+1:N 버전 1:N 버전
+분류 문서
+성공 처리당 최대 1건
+1:0..1
+영역 필드·의미
+_id 입력 식별자와 규칙 버전으로 만든 결정적 키
+origin sourceId, topic, rawId 또는 assemblyId. 일반 문서는 partition/offset도 포함
+processing ruleVersion, processedAt. 실행 이력은 processing_states에 기록
+event 원래 JSON 객체 전체. details/capture와 알 수 없는 추가 필드도 유지
+lookup occurredAtDate, receivedAtDate, observationSource, requestId, serverRequestId, parseIssues
+origin.sourceId는 Kafka 출처 세대다. event.source는 browser/server이고 lookup.observationSource는 이를 검색용으로 복사
+한다. 청크의 모든 수신 위치는 조립 상태의 원본 참조를 통해 추적한다.TICKET GUARD / DATA ARCHITECTURE
+04. 고유 키와 조회 인덱스
+eventId와 requestId는 고유 키로 사용하지 않는다.
+2026.11.06 | 설계안 v1.0 | 코드·DB 변경 없음 5
+대상 결정적 고유 키 재료
+raw_events 기존 source + topic + partition + offset
+일반 분류 문서 raw + rawId + ruleVersion
+청크 분류 문서 assembled + assemblyId + ruleVersion
+chunk_assemblies sourceId + topic + recordId + sha256 + count + totalBytes + encoding
+processing_states inputKind + inputId + ruleVersion
+타입과 순서가 고정된 배열을 직렬화해 해시한다. 같은 eventId가 다른 Kafka 위치로 들어오면 원본과 일반 분류 결과를 각각
+보존한다. 규칙 버전 변경 시 기존 분류 문서와 별도 결과를 만들 수 있다.
+컬렉션 권장 인덱스 후보
+raw_events source, topic, partition, offset의 복합 인덱스
+분류 컬렉션 공통 event.eventType + lookup.occurredAtDate 내림차순
+behavior_events event.pageInstanceId + lookup.occurredAtDate
+booking_events event.bookingAttemptId + lookup.occurredAtDate
+auth_events event.userId + lookup.occurredAtDate
+http_events lookup.requestId / lookup.serverRequestId 각각 비고유
+performance_events event.details.entry.entryType + lookup.occurredAtDate
+browser_errors event.pageViewId + lookup.occurredAtDate
+collector_events event.details.kind + lookup.occurredAtDate
+unclassified_events event.eventType + lookup.occurredAtDate
+chunk_assemblies status + lastSeenAt / sourceId + topic + recordId
+processing_states status + nextRetryAt / runId
+식별자 검색은 문자열이 존재하는 문서만 포함하는 partial index를 검토한다. 실제 조회 패턴에 맞춰 최소한으로 생성한다. 새 DB 인
+덱스는 아직 생성하지 않았다.TICKET GUARD / DATA ARCHITECTURE
+05. 청크·실패·재처리 정책
+완료 이벤트와 수집/처리 실패를 구분한다.
+2026.11.06 | 설계안 v1.0 | 코드·DB 변경 없음 6
+청크 검증 순서
+① index·count 범위 및 메타데이터 일치 → ② Base64 검증 → ③ 전체 index 확보 → ④ totalBytes와 SHA-256 검증
+→ ⑤ JSON 해석 및 복원 eventId와 recordId 일치 확인
+상황 상태·처리
+청크 일부만 도착 collecting. 대기 시간 초과 시 timed_out_incomplete; 늦은 조각 도착 시 재검토
+동일 index·동일 내용 재수신 모든 raw 참조 보존. 조립에서는 한 번 사용
+동일 index·서로 다른 내용 conflicting. 덮어쓰지 않고 분류 중지
+바이트·해시·형식 검증 실패 invalid. 원본과 실패 원인 유지
+완성 complete. 실제 eventType에 따라 분류
+파싱 실패 / JSON 비객체 parse_failed / unsupported_shape
+미지원 버전 / 미등록 타입 unsupported_schema / unclassified
+null / 빈 payload tombstone / empty_payload. 서로 구분
+BSON 표현·크기 한도 문제 materialization_failed. 원본 유지, 강제 손실 변환 금지
+식별자와 시각
+원문의 문자열·null·누락을 구분한다. 잘못된 식별자 타입을 임의로 문자열화하지 않는다. occurredAt/receivedAt 원문을 유지
+하고 유효할 때만 BSON Date 검색 필드를 만든다. 변환 실패는 null과 parseIssues로 기록하며 현재 시각으로 대체하지 않는
+다. Kafka offset은 Int64, timestamp는 원본 밀리초·타입으로 보존한다.
+재전송·분류 버전
+청크 조립은 같은 recordId의 재전송을 묶되 모든 수신 흔적을 남긴다. 시도별 구분이 필요하면 생산자에 전송 시도 ID가 추가
+로 필요하다. 결과를 멱등 저장한 후 상태를 완료하며, 재실행 시 동일 결과로 복구한다. 상태에는 inputId, ruleVersion, runId,
+attempts, 오류 코드와 결과 참조를 기록한다.TICKET GUARD / DATA ARCHITECTURE
+06. 문서 예시
+모든 값은 가상 값이며 공통 필드 일부를 생략한 설명용 예시다.
+2026.11.06 | 설계안 v1.0 | 코드·DB 변경 없음 7
+일반 이벤트 → behavior_events
+{
+ _id: "hash(raw, raw-001, classify-v1)",
+ origin: {kind: "raw", sourceId: "demo-gen-1",
+ rawId: "raw-001", topic: "ticketguard.events.v1",
+ partition: 0, offset: NumberLong("12")},
+ processing: {ruleVersion: "classify-v1", processedAt: ISODate("...")},
+ event: {schemaVersion: 1, eventType: "seat_select", source: "browser",
+ details: {seatId: "A1", selectedCount: 1}},
+ lookup: {observationSource: "browser", occurredAtDate: ISODate("...")}
+}
+실제 저장 시 원문 JSON 전체를 event에 보존하고 나머지 공통 식별자·시각도 유지한다.
+청크 조립 상태 → chunk_assemblies
+{
+ _id: "assembly-001", sourceId: "demo-gen-1",
+ topic: "ticketguard.events.v1", recordId: "logical-event-001",
+ sha256: "<가상 해시>", encoding: "base64-json-utf8",
+ expectedCount: 2, totalBytes: 18000, status: "complete",
+ parts: [{index: 0, rawIds: ["raw-002", "raw-004"]},
+ {index: 1, rawIds: ["raw-003"]}]
+}
+복원 문서는 origin.assemblyId로 연결한다. 조각 참조가 커지면 별도 참조 컬렉션으로 분리하여 문서 한도를 지킨다.
+새 이벤트 → unclassified_events
+{
+ _id: "hash(raw, raw-005, classify-v1)",
+ origin: {kind: "raw", sourceId: "demo-gen-1", rawId: "raw-005"},
+ processing: {ruleVersion: "classify-v1", reason: "unknown_event_type"},
+ event: {schemaVersion: 2, eventType: "future_observation",
+ details: {additionalField: "sample"}, capture: {status: "complete"}}
+}TICKET GUARD / DATA ARCHITECTURE
+07. 용량·통합·결정 사항
+원본에서 재생성할 수 있는 조회 구조를 만든다.
+2026.11.06 | 설계안 v1.0 | 코드·DB 변경 없음 8
+저장량 증가
+원본 Binary와 해석된 JSON 문서를 함께 저장하므로 용량이 증가한다. HTTP 본문, 성능 객체, Base64 청크와 재전송, 인
+덱스 크기에 따라 달라지므로 단순 두 배로 계산하지 않는다. 분류 문서에는 key/value와 headers 전체를 다시 복사하지
+ 않고 원본을 참조한다. 청크 상태에도 조각 본문 대신 참조를 저장한다.
+확정 전제와 미결정 항목
+구분 내용
+확정 전제 공통 웹·Kafka·토픽 유지. 본인 전용 그룹·DB. 원본 불변 보존. 팀원 Spark·DB와 분리.
+설계 제안 분류 8개 + 관리 2개. 독립 분류 작업. event 원문 객체와 lookup 분리. 버전별 결정적 키.
+추가 결정 최종 이벤트 매핑, 청크 대기 시간·크기·참조 개수 제한, 대용량 저장 방식, 규칙 버전 전환·과거 결과 보관, 인
+덱스와 보관 기간.
+팀 통합 경계
+청크 조립의 동일 조각 처리는 전송 복원에 필요한 기술적 처리다. 업무 이벤트를 eventId로 제거하거나 성공률·실패율
+을 계산하지 않는다. HTTP 시작·본문·응답은 각각 저장하고 requestId/serverRequestId로 연결한다. 서로 다른 관측을 임
+의로 하나의 요청 기록으로 합치지 않는다.
+다음 단계
+1. 컬렉션 분류표와 청크 정책 확정
+2. 문서 계약·고유 키·인덱스 명세 확정
+3. 원본을 변경하지 않는 분류 작업 구현
+4. 재처리·상충 청크·미등록 이벤트·문서 한도 검증
+5. 팀원 Spark와 역할 및 데이터 계약 검토
+확인한 프로젝트 소스
+C:/workspace/Ticket_Guard/raw_consumer/main.py
+C:/workspace/Ticket_Guard/web/event_schema.py
+C:/workspace/Ticket_Guard/web/events.py
+C:/workspace/Ticket_Guard/web/telemetry.py
+C:/workspace/Ticket_Guard/static/telemetry.js
+이 문서는 설계 결과물이다. 컬렉션 생성, 데이터 이동·삭제, 코드 변경은 수행하지 않았다.

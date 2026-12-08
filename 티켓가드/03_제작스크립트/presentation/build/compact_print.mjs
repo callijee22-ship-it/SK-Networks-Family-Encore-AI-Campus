@@ -1,0 +1,6 @@
+import fs from 'node:fs/promises';
+import {FileBlob,PresentationFile} from 'file:///C:/Users/Playdata/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/@oai/artifact-tool/dist/artifact_tool.mjs';
+const root='C:/workspace/Ticket_Guard/output/presentation/build/compact-print';
+const p=await PresentationFile.importPptx(await FileBlob.load(root+'/static-for-print.pptx'));
+for(let i=0;i<p.slides.items.length;i++){const b=await p.export({slide:p.slides.items[i],format:'png',scale:1.5});await fs.writeFile(root+`/slide-${String(i+1).padStart(2,'0')}.png`,new Uint8Array(await b.arrayBuffer()));}
+console.log('Rendered all 22 slides with printable still frames.');

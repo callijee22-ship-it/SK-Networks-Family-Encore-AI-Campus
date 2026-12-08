@@ -1,0 +1,499 @@
+commit 7bfcab6969cb5dc6a0bd5f8ee4e258ec1238900d
+Author:     류지예 <callijee22@gmail.com>
+AuthorDate: Mon Nov 9 10:37:27 2026 +0900
+Commit:     류지예 <callijee22@gmail.com>
+CommitDate: Mon Nov 9 10:37:27 2026 +0900
+
+    Revert "[류지예]몽고디비 기타등등"
+    
+    This reverts commit 2ac21335f23f3765576b72c9b11493bac727aa01.
+
+diff --git a/.env.example b/.env.example
+index f545f3a..bf2c9b7 100644
+--- a/.env.example
++++ b/.env.example
+@@ -25,9 +25,7 @@ MONGO_WRITER_USERNAME=CHANGE_ME_WRITER_USERNAME
+ MONGO_WRITER_PASSWORD=CHANGE_ME_WRITER_PASSWORD
+ MONGO_DATABASE=ticketguard
+ # Local host port for Compass; Docker-internal MongoDB remains on 27017.
+-RESULT_DB_HOST_PORT=27018
+-RAW_DB_HOST_PORT=27020
+-RESULT_MONGO_DATABASE=ticketguard_results
++MONGO_HOST_PORT=27017
+ # QA dashboard read-only URI; configure locally, never commit credentials.
+ TICKET_GUARD_QA_SYSTEM_MONGO_URI=
+ 
+diff --git a/compose.raw.local.yml b/compose.raw.local.yml
+index f24f7ed..10898a8 100644
+--- a/compose.raw.local.yml
++++ b/compose.raw.local.yml
+@@ -1,4 +1,4 @@
+ services:
+   mongo-raw:
+     ports:
+-      - '127.0.0.1:${RAW_MONGO_HOST_PORT:-27020}:27017'
++      - '127.0.0.1:27020:27020'
+diff --git a/compose.raw.yml b/compose.raw.yml
+index 9032d65..d7a8add 100644
+--- a/compose.raw.yml
++++ b/compose.raw.yml
+@@ -13,7 +13,6 @@ services:
+       RAW_BATCH_WRITE_SECONDS: ${RAW_BATCH_WRITE_SECONDS:-35}
+       RAW_ROUTING_FINGERPRINT: ${RAW_ROUTING_FINGERPRINT:-54e2a7c73316ed633ef5a445ff9dc0b87b44cd302b8af93f8c9cce586f6f8b1b}
+       RAW_MONGO_HOST: mongo-raw
+-      RAW_MONGO_PORT: ${RAW_MONGO_PORT:-27017}
+       RAW_MONGO_DATABASE: ${RAW_MONGO_DATABASE:-ticketguard_raw}
+       RAW_MONGO_WRITER_USERNAME: ${RAW_MONGO_WRITER_USERNAME:?Set writer}
+       RAW_MONGO_WRITER_PASSWORD: ${RAW_MONGO_WRITER_PASSWORD:?Set writer password}
+@@ -26,7 +25,7 @@ services:
+     stop_grace_period: 60s
+   mongo-raw:
+     image: mongo:8.0.34
+-    command: [mongod, --auth, --bind_ip_all]
++    command: [mongod, --auth, --bind_ip_all, --port, '27020']
+     environment:
+       MONGO_INITDB_ROOT_USERNAME: ${RAW_MONGO_ROOT_USERNAME:?Set admin}
+       MONGO_INITDB_ROOT_PASSWORD: ${RAW_MONGO_ROOT_PASSWORD:?Set admin password}
+@@ -42,7 +41,7 @@ services:
+       - ./raw_consumer/mongo/verify.js:/opt/raw/verify.js:ro
+       - ./raw_consumer/mongo/setup.js:/opt/raw/setup.js:ro
+     healthcheck:
+-      test: [CMD, mongosh, --quiet, --norc, /opt/raw/healthcheck.js]
++      test: [CMD, mongosh, --quiet, --norc, --port, '27020', /opt/raw/healthcheck.js]
+       interval: 10s
+       timeout: 5s
+       retries: 12
+diff --git a/compose.yml b/compose.yml
+index e60dac7..58183ba 100644
+--- a/compose.yml
++++ b/compose.yml
+@@ -94,7 +94,7 @@ services:
+     environment:
+       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:-}
+       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-}
+-      MONGO_INITDB_DATABASE: ${RESULT_MONGO_DATABASE:-ticketguard_results}
++      MONGO_INITDB_DATABASE: ${MONGO_DATABASE:-ticketguard}
+       MONGO_WRITER_USERNAME: ${MONGO_WRITER_USERNAME:-}
+       MONGO_WRITER_PASSWORD: ${MONGO_WRITER_PASSWORD:-}
+     entrypoint: ["bash", "/opt/mongo/start.sh"]
+@@ -130,7 +130,7 @@ services:
+       KAFKA_EVENTS_TOPIC: ${KAFKA_EVENTS_TOPIC:-ticketguard.events.v1}
+       SPARK_MONGO_HOST: ${SPARK_MONGO_HOST:-ticket-guard-workspace-db-mongo-1}
+       SPARK_MONGO_PORT: ${SPARK_MONGO_PORT:-27017}
+-      MONGO_DATABASE: ${RESULT_MONGO_DATABASE:-ticketguard_results}
++      MONGO_DATABASE: ${MONGO_DATABASE:-ticketguard}
+       MONGO_WRITER_USERNAME: ${MONGO_WRITER_USERNAME:-}
+       MONGO_WRITER_PASSWORD: ${MONGO_WRITER_PASSWORD:-}
+       SPARK_CHECKPOINT_DIR: ${SPARK_CHECKPOINT_DIR:-/checkpoints/spark-consumer}
+diff --git a/mongo/compose.local.yml b/mongo/compose.local.yml
+index 2eff2a2..9f04c31 100644
+--- a/mongo/compose.local.yml
++++ b/mongo/compose.local.yml
+@@ -2,4 +2,4 @@
+ services:
+   mongo:
+     ports:
+-      - "127.0.0.1:${RESULT_DB_HOST_PORT:-27018}:27017"
++      - "127.0.0.1:${MONGO_HOST_PORT:-27017}:27017"
+diff --git a/pipeline/mongo_writer.py b/pipeline/mongo_writer.py
+index f250705..e40b3bb 100644
+--- a/pipeline/mongo_writer.py
++++ b/pipeline/mongo_writer.py
+@@ -1,6 +1,5 @@
+ import time
+ from datetime import datetime, timezone
+-from statistics import median
+ from functools import partial
+ from pymongo import MongoClient, UpdateOne
+ from pymongo.errors import AutoReconnect, BulkWriteError, NetworkTimeout, WTimeoutError
+@@ -134,90 +133,7 @@ def refresh_metrics(config):
+         collection.replace_one({'_id': 'summary'}, summary, upsert=True)
+         for item in metrics.values():
+             collection.replace_one({'_id': item['_id']}, item, upsert=True)
+-        _refresh_dashboard_collections(db)
+         print(f'pipeline metrics_refreshed event_types={len(metrics)} quarantine={quarantine_count}', flush=True)
+     finally:
+         if client is not None:
+             client.close()
+-
+-
+-def _refresh_dashboard_collections(db):
+-    """Build dashboard read models only from clean_events; never touch raw_events."""
+-    clean = list(db.clean_events.find({}, {'_id': 0}))
+-    by_attempt = {}
+-    for event in clean:
+-        attempt = event.get('bookingAttemptId') or event.get('userId') or 'anonymous'
+-        by_attempt.setdefault(attempt, []).append(event)
+-    for events in by_attempt.values():
+-        events.sort(key=lambda item: item.get('occurredAt') or datetime.min.replace(tzinfo=timezone.utc))
+-
+-    completed = sum(any(e.get('eventType') == 'booking_confirm_success' for e in events) for events in by_attempt.values())
+-    flow = {'_id': 'summary', 'startedAttempts': len(by_attempt), 'completedAttempts': completed,
+-            'conversionRate': completed / len(by_attempt) if by_attempt else 0,
+-            'incompleteAttempts': max(len(by_attempt) - completed, 0), 'refreshedAt': datetime.now(timezone.utc)}
+-    db.flow_metrics.replace_one({'_id': flow['_id']}, flow, upsert=True)
+-    stages = ('queue_enter', 'queue_admitted', 'captcha_success', 'seat_select', 'booking_confirm_success')
+-    db.funnel_metrics.replace_one({'_id': 'summary'}, {'_id': 'summary', 'stages': [
+-        {'stage': stage, 'count': sum(any(e.get('eventType') == stage for e in events) for events in by_attempt.values())}
+-        for stage in stages]}, upsert=True)
+-    failures = {}
+-    for event in clean:
+-        if event.get('result') in ('failure', 'rejected'):
+-            key = (event.get('eventType'), event.get('errorCode'), (event.get('details') or {}).get('action'), event.get('showId'), event.get('scheduleId'))
+-            failures[key] = failures.get(key, 0) + 1
+-    db.failure_reason_metrics.delete_many({})
+-    if failures:
+-        db.failure_reason_metrics.insert_many([
+-            {'eventType': key[0], 'errorCode': key[1], 'action': key[2], 'showId': key[3], 'scheduleId': key[4], 'count': count}
+-            for key, count in failures.items()
+-        ])
+-    users = {}
+-    for event in clean:
+-        user = event.get('userId')
+-        if not user:
+-            continue
+-        item = users.setdefault(user, {'_id': user, 'userId': user, 'signals': [], 'signalCount': 0,
+-                                      'lastActivityAt': event.get('occurredAt'), 'showId': event.get('showId'),
+-                                      'scheduleId': event.get('scheduleId'), 'reviewStatus': 'unreviewed'})
+-        if event.get('occurredAt') and event['occurredAt'] > item['lastActivityAt']:
+-            item['lastActivityAt'] = event['occurredAt']
+-        if event.get('result') == 'rejected':
+-            item['signals'].append('접근 거부 반복')
+-        if event.get('eventType') == 'captcha_wrong':
+-            item['signals'].append('보안문자 오답 반복')
+-        item['signalCount'] = len(item['signals'])
+-    db.suspicious_users.delete_many({})
+-    suspicious = [item for item in users.values() if item['signalCount']]
+-    if suspicious:
+-        db.suspicious_users.insert_many(suspicious)
+-    db.user_activity_metrics.delete_many({})
+-    if users:
+-        db.user_activity_metrics.insert_many([
+-            {'_id': user, 'userId': user, 'recentBookingAttempts': len({e.get('bookingAttemptId') for e in clean if e.get('userId') == user and e.get('bookingAttemptId')}),
+-             'accessDeniedCount': sum(e.get('result') == 'rejected' for e in clean if e.get('userId') == user),
+-             'lastActivityAt': item['lastActivityAt'], 'showIds': list({e.get('showId') for e in clean if e.get('userId') == user and e.get('showId')}),
+-             'scheduleIds': list({e.get('scheduleId') for e in clean if e.get('userId') == user and e.get('scheduleId')}),
+-             'timeline': [{'eventId': e.get('eventId'), 'eventType': e.get('eventType'), 'occurredAt': e.get('occurredAt'), 'errorCode': e.get('errorCode')} for e in clean if e.get('userId') == user]}
+-            for user, item in users.items()
+-        ])
+-    segment_pairs = (
+-        ('queue_enter', 'queue_admitted', 'queue_to_admitted'),
+-        ('queue_admitted', 'captcha_success', 'admitted_to_captcha'),
+-        ('captcha_success', 'seat_select', 'captcha_to_seat'),
+-        ('seat_select', 'booking_confirm_success', 'seat_to_confirm'),
+-    )
+-    segments = []
+-    for first, second, name in segment_pairs:
+-        values = []
+-        for events in by_attempt.values():
+-            starts = [e.get('occurredAt') for e in events if e.get('eventType') == first]
+-            ends = [e.get('occurredAt') for e in events if e.get('eventType') == second]
+-            if starts and ends:
+-                delta = (min(ends) - min(starts)).total_seconds() * 1000
+-                if delta >= 0:
+-                    values.append(delta)
+-        values.sort()
+-        p95 = values[min(len(values) - 1, max(0, int(len(values) * 0.95) - 1))] if values else None
+-        segments.append({'segment': name, 'medianMs': median(values) if values else None, 'p95Ms': p95, 'sampleCount': len(values)})
+-    db.stage_latency_metrics.replace_one({'_id': 'summary'}, {'_id': 'summary', 'segments': segments,
+-        'refreshedAt': datetime.now(timezone.utc)}, upsert=True)
+diff --git a/pipeline/normalize.py b/pipeline/normalize.py
+deleted file mode 100644
+index ca3e6aa..0000000
+--- a/pipeline/normalize.py
++++ /dev/null
+@@ -1,74 +0,0 @@
+-"""Validate Kafka event JSON and create sanitized Spark result documents."""
+-import json
+-import re
+-from datetime import datetime, timezone
+-from uuid import UUID
+-
+-ALLOWED_EVENT_TYPES = {
+-    'page_enter', 'page_exit', 'search_change', 'genre_change', 'show_select',
+-    'schedule_select', 'seat_select', 'seat_cancel', 'quantity_change',
+-    'login_success', 'login_fail', 'queue_enter', 'queue_register',
+-    'queue_admitted', 'queue_cancel', 'connection_timeout', 'captcha_success',
+-    'captcha_wrong', 'captcha_refresh', 'captcha_limit_reached',
+-    'booking_access_rejected', 'booking_not_open', 'booking_confirm_request',
+-    'booking_confirm_success', 'booking_confirm_fail', 'booking_confirm_rejected',
+-    'booking_confirm_replayed', 'scenario_executed',
+-}
+-REQUIRED = ('schemaVersion', 'eventId', 'eventType', 'occurredAt', 'receivedAt')
+-SENSITIVE = re.compile(r'(password|passwd|token|secret|captcha.?answer|security.?code|authorization)', re.I)
+-
+-
+-def _utc(value, name):
+-    if not isinstance(value, str):
+-        raise ValueError(f'invalid_{name}')
+-    try:
+-        parsed = datetime.fromisoformat(value.replace('Z', '+00:00'))
+-    except ValueError:
+-        raise ValueError(f'invalid_{name}') from None
+-    if parsed.tzinfo is None:
+-        raise ValueError(f'invalid_{name}')
+-    return parsed.astimezone(timezone.utc)
+-
+-
+-def _sanitize(value):
+-    if isinstance(value, dict):
+-        return {key: _sanitize(item) for key, item in value.items() if not SENSITIVE.search(str(key))}
+-    if isinstance(value, list):
+-        return [_sanitize(item) for item in value]
+-    return value
+-
+-
+-def normalize(raw, transport):
+-    """Return (clean, quarantine), with sensitive input omitted from quarantine."""
+-    base = {'kafka': {key: transport[key] for key in ('topic', 'partition', 'offset', 'timestamp')}}
+-    try:
+-        if raw is None:
+-            raise ValueError('empty_value')
+-        event = json.loads(bytes(raw).decode('utf-8') if not isinstance(raw, str) else raw)
+-        if not isinstance(event, dict):
+-            raise ValueError('event_not_object')
+-        missing = [name for name in REQUIRED if not event.get(name)]
+-        if missing:
+-            raise ValueError('missing_' + '_'.join(missing))
+-        if event['schemaVersion'] not in ('1', '1.0', 1):
+-            raise ValueError('unsupported_schema_version')
+-        UUID(str(event['eventId']))
+-        if event['eventType'] not in ALLOWED_EVENT_TYPES:
+-            raise ValueError('unsupported_event_type')
+-        occurred = _utc(event['occurredAt'], 'occurredAt')
+-        received = _utc(event['receivedAt'], 'receivedAt')
+-        result = _sanitize(event)
+-        result['occurredAt'] = occurred
+-        result['receivedAt'] = received
+-        result['_id'] = str(event['eventId'])
+-        result['kafka'] = base['kafka']
+-        return result, None
+-    except (UnicodeDecodeError, json.JSONDecodeError, TypeError, ValueError) as exc:
+-        reason = str(exc) or 'invalid_event'
+-        quarantine = {
+-            '_id': f"{transport['topic']}:{transport['partition']}:{transport['offset']}",
+-            'failureReason': reason[:120],
+-            'kafka': base['kafka'],
+-            'receivedAt': datetime.now(timezone.utc),
+-        }
+-        return None, quarantine
+diff --git a/pipeline/settings.py b/pipeline/settings.py
+index 1cbe2b4..e6942a9 100644
+--- a/pipeline/settings.py
++++ b/pipeline/settings.py
+@@ -44,7 +44,7 @@ class Settings:
+         group_id = os.environ.get('SPARK_KAFKA_GROUP_ID', 'ticketguard-spark-consumer')
+         topic = os.environ.get('KAFKA_EVENTS_TOPIC', 'ticketguard.events.v1')
+         host = os.environ.get('SPARK_MONGO_HOST', 'ticket-guard-workspace-db-mongo-1')
+-        database = os.environ.get('RESULT_MONGO_DATABASE', os.environ.get('MONGO_DATABASE', 'ticketguard_results'))
++        database = os.environ.get('MONGO_DATABASE', 'ticketguard')
+         checkpoint = os.environ.get('SPARK_CHECKPOINT_DIR', '/checkpoints/spark-consumer')
+         if not kafka or not re.fullmatch(r'[A-Za-z0-9._-]+', topic) or topic in ('.', '..'):
+             raise ValueError('Invalid Kafka address or topic')
+diff --git a/qa/src/ticket_guard_qa/dashboard/dashboard_app.py b/qa/src/ticket_guard_qa/dashboard/dashboard_app.py
+index 6c1e06a..1ff3f35 100644
+--- a/qa/src/ticket_guard_qa/dashboard/dashboard_app.py
++++ b/qa/src/ticket_guard_qa/dashboard/dashboard_app.py
+@@ -32,7 +32,6 @@ def create_dashboard_app(settings: Settings | None = None) -> FastAPI:
+     app.state.run_service = RunService(settings, session_factory, progress_stream)
+     app.state.run_service.run_repository.mark_unfinished_runs_as_error(datetime.now(timezone.utc))
+     app.state.answer_key_repository = AnswerKeyRepository(session_factory)
+-    app.state.qa_session_factory = session_factory
+     app.state.target_status_checker = TargetStatusChecker(settings)
+ 
+     templates = Jinja2Templates(directory=DASHBOARD_DIR / "templates")
+diff --git a/qa/src/ticket_guard_qa/dashboard/routes/db_dashboard_routes.py b/qa/src/ticket_guard_qa/dashboard/routes/db_dashboard_routes.py
+index f551d36..5d2555f 100644
+--- a/qa/src/ticket_guard_qa/dashboard/routes/db_dashboard_routes.py
++++ b/qa/src/ticket_guard_qa/dashboard/routes/db_dashboard_routes.py
+@@ -1,6 +1,5 @@
+ """05 DB 대시보드 · 정답은 QA DB · 판정은 시스템 DB(읽기 전용) · 시스템 쪽에 쓰지 않음"""
+-from datetime import datetime, timezone
+-from fastapi import APIRouter, Form, Request
++from fastapi import APIRouter, Request
+ from fastapi.responses import HTMLResponse
+ 
+ from ticket_guard_qa.dashboard.dependencies import render_screen
+@@ -18,8 +17,7 @@ def show_db_dashboard(request: Request, run_id: str | None = None) -> HTMLRespon
+     error_message = None
+     if settings.system_mongo_uri:
+         try:
+-            reader = LiveMongoPipelineReader(settings.system_mongo_uri)
+-            summary = {**reader.summary(), **reader.dashboard_data()}
++            summary = LiveMongoPipelineReader(settings.system_mongo_uri).summary()
+         except Exception:
+             error_message = "시스템 MongoDB를 읽을 수 없습니다. 연결 설정과 read-only 권한을 확인하세요."
+     return render_screen(request, "screen_05_db_dashboard.html", {
+@@ -31,22 +29,6 @@ def show_db_dashboard(request: Request, run_id: str | None = None) -> HTMLRespon
+     })
+ 
+ 
+-@router.post("/db/reviews/{user_id}", response_class=HTMLResponse)
+-def save_review(request: Request, user_id: str, status: str = Form("unreviewed"), memo: str = Form("")) -> HTMLResponse:
+-    session = request.app.state.qa_session_factory()
+-    try:
+-        from ticket_guard_qa.qa_database.tables import DashboardReviewRecord
+-        record = session.get(DashboardReviewRecord, user_id) or DashboardReviewRecord(user_id=user_id)
+-        record.status, record.memo = status[:30], memo[:4000]
+-        record.reviewer = getattr(request.state, "admin_user", "")[:120]
+-        record.reviewed_at = datetime.now(timezone.utc)
+-        session.add(record)
+-        session.commit()
+-    finally:
+-        session.close()
+-    return show_db_dashboard(request)
+-
+-
+ @router.get("/db/sessions/{session_key}", response_class=HTMLResponse)
+ def show_session_trace(request: Request, session_key: str, run_id: str | None = None) -> HTMLResponse:
+     # TODO(MongoDB 연결 후): QA 정답 VS 시스템 판정 · 예매 단계별 흐름 · DB 기록
+diff --git a/qa/src/ticket_guard_qa/dashboard/templates/screen_05_db_dashboard.html b/qa/src/ticket_guard_qa/dashboard/templates/screen_05_db_dashboard.html
+index 349e6e4..2edb95d 100644
+--- a/qa/src/ticket_guard_qa/dashboard/templates/screen_05_db_dashboard.html
++++ b/qa/src/ticket_guard_qa/dashboard/templates/screen_05_db_dashboard.html
+@@ -4,18 +4,10 @@
+ <h1 class="page-heading">DB 대시보드 <span class="muted">읽기 전용{% if run_id %} · {{ run_id }}{% endif %}</span></h1>
+ {% if not_ready_message %}<p class="notice is-db">{{ not_ready_message }}</p>{% endif %}
+ {% if pipeline_summary %}
+-<nav class="sub-tabs"><a class="is-active">흐름 분석</a><a>의심 활동</a><a>사용자 상세</a></nav>
+ <section class="card-grid">
+   <section class="card card-padding"><h2>정제 이벤트</h2><p class="metric-value">{{ pipeline_summary.clean_events }}</p></section>
+   <section class="card card-padding"><h2>격리 이벤트</h2><p class="metric-value">{{ pipeline_summary.quarantine_events }}</p></section>
+-  <section class="card card-padding"><h2>예매 전환율</h2><p class="metric-value">{{ '%.1f'|format(pipeline_summary.flow.conversionRate * 100) }}%</p></section>
+-  <section class="card card-padding"><h2>검토 대상 사용자</h2><p class="metric-value">{{ pipeline_summary.suspicious|length }}</p></section>
+ </section>
+-<section class="card card-padding"><h2>예매 전환 퍼널</h2><table><thead><tr><th>단계</th><th>건수</th></tr></thead><tbody>{% for stage in pipeline_summary.funnel.stages %}<tr><td>{{ stage.stage }}</td><td>{{ stage.count }}</td></tr>{% else %}<tr><td colspan="2">집계 데이터가 없습니다.</td></tr>{% endfor %}</tbody></table></section>
+-<section class="card card-padding"><h2>단계별 체류 시간</h2><table><thead><tr><th>구간</th><th>중앙값(ms)</th><th>p95(ms)</th><th>표본</th></tr></thead><tbody>{% for segment in pipeline_summary.latency.segments %}<tr><td>{{ segment.segment }}</td><td>{{ segment.medianMs }}</td><td>{{ segment.p95Ms }}</td><td>{{ segment.sampleCount }}</td></tr>{% else %}<tr><td colspan="4">집계 데이터가 없습니다.</td></tr>{% endfor %}</tbody></table></section>
+-<section class="card card-padding"><h2>예매 실패·거부 원인</h2><table><thead><tr><th>이벤트</th><th>오류 코드</th><th>action</th><th>건수</th></tr></thead><tbody>{% for failure in pipeline_summary.failures %}<tr><td>{{ failure.eventType }}</td><td>{{ failure.errorCode }}</td><td>{{ failure.action }}</td><td>{{ failure.count }}</td></tr>{% else %}<tr><td colspan="4">실패·거부 데이터가 없습니다.</td></tr>{% endfor %}</tbody></table></section>
+-<section class="card card-padding"><h2>의심 활동</h2><table><thead><tr><th>사용자 ID</th><th>신호</th><th>횟수</th><th>최근 활동</th><th>검토 상태</th></tr></thead><tbody>{% for user in pipeline_summary.suspicious %}<tr><td>{{ user.userId }}</td><td>{{ user.signals|join(', ') }}</td><td>{{ user.signalCount }}</td><td>{{ user.lastActivityAt }}</td><td>{{ user.reviewStatus }}</td></tr>{% else %}<tr><td colspan="5">검토 대상이 없습니다.</td></tr>{% endfor %}</tbody></table></section>
+-<section class="card card-padding"><h2>사용자 상세</h2><table><thead><tr><th>사용자 ID</th><th>최근 예매 시도</th><th>접근 거부</th><th>최근 활동</th></tr></thead><tbody>{% for user in pipeline_summary.users %}<tr><td>{{ user.userId }}</td><td>{{ user.recentBookingAttempts }}</td><td>{{ user.accessDeniedCount }}</td><td>{{ user.lastActivityAt }}</td></tr>{% else %}<tr><td colspan="4">사용자 활동 데이터가 없습니다.</td></tr>{% endfor %}</tbody></table></section>
+ <section class="card card-padding">
+   <h2>이벤트 타입별 집계</h2>
+   <table><thead><tr><th>이벤트 타입</th><th>전체</th><th>성공</th><th>실패</th><th>거부</th></tr></thead><tbody>
+diff --git a/qa/src/ticket_guard_qa/qa_database/tables.py b/qa/src/ticket_guard_qa/qa_database/tables.py
+index 1022840..b5b4d12 100644
+--- a/qa/src/ticket_guard_qa/qa_database/tables.py
++++ b/qa/src/ticket_guard_qa/qa_database/tables.py
+@@ -73,13 +73,3 @@ class SavedCaseRecord(BaseTable):
+     related_code: Mapped[str] = mapped_column(String(10))  # E01 ~ E22 · T1 ~ T2
+     note: Mapped[str] = mapped_column(Text, default="")
+     saved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+-
+-
+-class DashboardReviewRecord(BaseTable):
+-    __tablename__ = "dashboard_reviews"
+-
+-    user_id: Mapped[str] = mapped_column(String(120), primary_key=True)
+-    status: Mapped[str] = mapped_column(String(30), default="unreviewed")
+-    memo: Mapped[str] = mapped_column(Text, default="")
+-    reviewer: Mapped[str] = mapped_column(String(120), default="")
+-    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+diff --git a/qa/src/ticket_guard_qa/system_targets/live_mongo_reader.py b/qa/src/ticket_guard_qa/system_targets/live_mongo_reader.py
+index 90c5a16..31461f9 100644
+--- a/qa/src/ticket_guard_qa/system_targets/live_mongo_reader.py
++++ b/qa/src/ticket_guard_qa/system_targets/live_mongo_reader.py
+@@ -37,21 +37,6 @@ class LiveMongoPipelineReader:
+             'metrics': metrics,
+         }
+ 
+-    def dashboard_data(self) -> dict[str, Any]:
+-        """Read-only result collections for the three DB dashboard views."""
+-        if not self.mongo_uri:
+-            raise ValueError("system_mongo_uri is not configured")
+-        with MongoClient(self.mongo_uri, serverSelectionTimeoutMS=3000, readPreference='secondaryPreferred') as client:
+-            database = client.get_default_database()
+-            return {
+-                'flow': database.flow_metrics.find_one({'_id': 'summary'}, {'_id': 0}) or {},
+-                'funnel': database.funnel_metrics.find_one({'_id': 'summary'}, {'_id': 0}) or {},
+-                'latency': database.stage_latency_metrics.find_one({'_id': 'summary'}, {'_id': 0}) or {},
+-                'failures': list(database.failure_reason_metrics.find({}, {'_id': 0}).sort('count', -1).limit(20)),
+-                'suspicious': list(database.suspicious_users.find({}, {'_id': 0}).sort('signalCount', -1).limit(100)),
+-                'users': list(database.user_activity_metrics.find({}, {'_id': 0}).sort('lastActivityAt', -1).limit(100)),
+-            }
+-
+     def read_gold_latency_sec(self, run_id: str) -> list[float]:
+         # TODO(MongoDB 연결 후): events.receivedAt → aggregates 반영 시각 차이
+         raise NotImplementedError("Kafka · Spark · MongoDB 없음 · AGENTS.md 5장")
+diff --git a/raw_consumer/.env.example b/raw_consumer/.env.example
+index f56ce26..aaaaeeb 100644
+--- a/raw_consumer/.env.example
++++ b/raw_consumer/.env.example
+@@ -4,8 +4,6 @@ RAW_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+ RAW_KAFKA_TOPIC=ticketguard.events.v1
+ RAW_KAFKA_GROUP_ID=ticketguard-raw-db-v1
+ RAW_MONGO_DATABASE=ticketguard_raw
+-RAW_MONGO_PORT=27017
+-RAW_MONGO_HOST_PORT=27020
+ RAW_MONGO_ROOT_USERNAME=CHANGE_ME_ADMIN
+ RAW_MONGO_ROOT_PASSWORD=CHANGE_ME_ADMIN_PASSWORD
+ RAW_MONGO_WRITER_USERNAME=CHANGE_ME_WRITER
+diff --git a/raw_consumer/README.md b/raw_consumer/README.md
+index 5ecf9aa..fcc5ca7 100644
+--- a/raw_consumer/README.md
++++ b/raw_consumer/README.md
+@@ -11,7 +11,7 @@ Kafka를 작은 배치로 읽고 종류별 컬렉션에 원본을 직접 저장
+ | 프로젝트 / 서비스 | ticket-guard-raw / raw-consumer, mongo-raw |
+ | Kafka / 토픽 | kafka:9092 / ticketguard.events.v1 |
+ | 그룹 | ticketguard-raw-db-v1 |
+-| DB | mongo-raw:27017 / ticketguard_raw |
++| DB | mongo-raw:27020 / ticketguard_raw |
+ | 네트워크 | 공통 ticket-guard_default + 전용 raw-backend |
+ | 호스트 DB 관리 접속 | local override 사용 시 localhost:27020 |
+ | 배치 | 200건 / 첫 메시지 후 1초 / key+value+headers 4 MiB |
+@@ -72,7 +72,7 @@ Kafka offset이 다르면 payload/eventId가 같아도 별도 문서다.
+ docker compose --env-file raw_consumer/.env -f compose.raw.yml config --quiet
+ docker compose --env-file raw_consumer/.env -f compose.raw.yml build raw-consumer
+ docker compose --env-file raw_consumer/.env -f compose.raw.yml -f compose.raw.local.yml up -d --wait mongo-raw
+-docker compose --env-file raw_consumer/.env -f compose.raw.yml exec -T mongo-raw mongosh --quiet --norc --port 27017 /opt/raw/setup.js
++docker compose --env-file raw_consumer/.env -f compose.raw.yml exec -T mongo-raw mongosh --quiet --norc --port 27020 /opt/raw/setup.js
+ docker compose --env-file raw_consumer/.env -f compose.raw.yml up -d --no-deps raw-consumer
+ ```
+ 
+@@ -84,10 +84,10 @@ raw_events 인덱스는 변경하지 않는다. TTL/업무 validator는 없다.
+ 현재 실행 중인 DB를 재생성하지 않고 setup만 적용하려면 다음도 가능하다.
+ 
+ ```powershell
+-Get-Content -Raw raw_consumer/mongo/setup.js | docker compose --env-file raw_consumer/.env -f compose.raw.yml exec -T mongo-raw mongosh --quiet --norc --port 27017 --file /dev/stdin
++Get-Content -Raw raw_consumer/mongo/setup.js | docker compose --env-file raw_consumer/.env -f compose.raw.yml exec -T mongo-raw mongosh --quiet --norc --port 27020 --file /dev/stdin
+ ```
+ 
+-컨테이너 내부 서비스 통신은 27017을 사용하고, 호스트에서 Compass로 접속할 때만 27020을 사용한다.
++공식 Mongo 초기화 임시 서버는 27017을 쓰지만 운영 실행·인증·healthcheck·조회는 27020이다.
+ DB 호스트 공개가 필요 없으면 compose.raw.local.yml을 생략한다.
+ 
+ ## 실행·조회
+@@ -95,7 +95,7 @@ DB 호스트 공개가 필요 없으면 compose.raw.local.yml을 생략한다.
+ ```powershell
+ docker compose --env-file raw_consumer/.env -f compose.raw.yml ps -a
+ docker compose --env-file raw_consumer/.env -f compose.raw.yml logs --tail 30 raw-consumer
+-docker compose --env-file raw_consumer/.env -f compose.raw.yml exec -T mongo-raw mongosh --quiet --norc --port 27017 /opt/raw/verify.js
++docker compose --env-file raw_consumer/.env -f compose.raw.yml exec -T mongo-raw mongosh --quiet --norc --port 27020 /opt/raw/verify.js
+ docker compose --env-file raw_consumer/.env -f compose.raw.yml stop raw-consumer
+ ```
+ 
+diff --git a/raw_consumer/main.py b/raw_consumer/main.py
+index b52dc73..03c80f6 100644
+--- a/raw_consumer/main.py
++++ b/raw_consumer/main.py
+@@ -131,7 +131,7 @@ def kafka_config(group=None):
+ 
+ def mongo_client():
+     return MongoClient(
+-        host=os.environ.get('RAW_MONGO_HOST', 'mongo-raw'), port=int(os.environ.get('RAW_MONGO_PORT', '27017')),
++        host=os.environ.get('RAW_MONGO_HOST', 'mongo-raw'), port=27020,
+         username=required('RAW_MONGO_WRITER_USERNAME'),
+         password=required('RAW_MONGO_WRITER_PASSWORD'),
+         authSource=os.environ.get('RAW_MONGO_DATABASE', 'ticketguard_raw'),
+diff --git a/raw_consumer/outage_test.py b/raw_consumer/outage_test.py
+index 6222c1e..ae18c20 100644
+--- a/raw_consumer/outage_test.py
++++ b/raw_consumer/outage_test.py
+@@ -27,7 +27,7 @@ c = Consumer({'bootstrap.servers': bootstrap, 'group.id': group,
+               'enable.auto.commit': False, 'enable.auto.offset.store': False,
+               'auto.offset.reset': 'error'})
+ c.subscribe([topic], on_assign=assign)
+-client = MongoClient(host='mongo-raw', port=int(os.environ.get('RAW_MONGO_PORT', '27017')),
++client = MongoClient(host='mongo-raw', port=27020,
+                      username=os.environ['RAW_MONGO_WRITER_USERNAME'],
+                      password=os.environ['RAW_MONGO_WRITER_PASSWORD'],
+                      authSource=os.environ['RAW_MONGO_DATABASE'], directConnection=True,

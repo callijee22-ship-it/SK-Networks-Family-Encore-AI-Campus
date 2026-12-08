@@ -1,0 +1,67 @@
+﻿TicketGuard · Drive 자료 확인 및 발표자료 반영
+확인일: 2026-11-29
+원본 폴더: https://drive.google.com/drive/folders/15PfaztYcQNX4KocI-ywiSMTcSEYdIkwA
+
+26개 프로젝트 자료를 sources에 저장: PDF 12 / 이미지 8 / CSV 4 / JSON 2. 설치 파일 2개는 목록에만 기록.
+반영: AWS 실행 구조 6쪽 / 실제 클릭 기록 7쪽 / 원본 분기 8쪽 / 봇 7종 11쪽 / 독립 QA 12쪽 / 규칙 역할 13쪽 / 한계 18쪽 / 최신 CSV 부록 20쪽.
+이전 50명 시험(17쪽)과 11월27일 CSV 추출(20쪽)은 서로 다른 자료다.
+디자인 참고: https://design-diversity.vercel.app/pack/ppt-dark-tech/ 및 https://design-diversity.vercel.app/pack/ppt-data-infographic-heavy/
+현재 AWS 서버나 DB에 직접 접속하지 않았으며 문서·CSV·저장소 구현을 대조했다.
+
+자료 목록
+SessionManagerPluginSetup.exe | 설치 파일: 발표 근거에서 제외, 실행·설치 안 함
+https://drive.google.com/file/d/1Rw7SLSp6yWYW7ObKQOP4jOnmCJ31jtxJ/view?usp=drivesdk
+AWSCLIV2.msi | 설치 파일: 발표 근거에서 제외, 실행·설치 안 함
+https://drive.google.com/file/d/1lSW7vUgFawXFrOUfoXZ3RPiaO84Qvfc0/view?usp=drivesdk
+티켓가드_기획서.pdf | 자료 내려받음
+https://drive.google.com/file/d/1oRxdA6qV7-j9mvYKRL5rQoBy2Ew-QqtK/view?usp=drivesdk
+TicketGuard_QA 및 매크로 봇.pdf | 자료 내려받음
+https://drive.google.com/file/d/1HzsvUcsfdH8AKoRETCHhlqRt9Tqg8jrs/view?usp=drivesdk
+TicketGuard_QA구현.pdf | 자료 내려받음
+https://drive.google.com/file/d/1GWr1wXHi6Jv8vY6mfX1-2mGT9mOYBwiu/view?usp=drivesdk
+DB 전체구조 ERD.png | 자료 내려받음
+https://drive.google.com/file/d/1fC1VGerzIfpehrwU0Yvqw6rpnoyRZd73/view?usp=drivesdk
+TicketGuard_QA인프라해설서.pdf | 자료 내려받음
+https://drive.google.com/file/d/1YnO-VAedVh2PC-gxENAmcIqha2FKvAXN/view?usp=drivesdk
+이상현상 정의와 탐지로직.pdf | 자료 내려받음
+https://drive.google.com/file/d/1GdnCMODC7OYbCdVQ84ZPSJlvsQrP2hbP/view?usp=drivesdk
+수집데이터 세부명세서.pdf | 자료 내려받음
+https://drive.google.com/file/d/1XjzV_A1J-XGSGViM1umHNjBK3PUu4SEB/view?usp=drivesdk
+예매 단계에 따른 수집 데이터 목록 및 예외처리 구조.png | 자료 내려받음
+https://drive.google.com/file/d/1zDSblFuqirJ7Ff_jtyVjHPYgRTmNArPt/view?usp=drivesdk
+DB 전체 구조.pdf | 자료 내려받음
+https://drive.google.com/file/d/1iu0iHx_QedG3btPu0yOWtO-povfPO7OA/view?usp=drivesdk
+kakfa-spark 파이프라인.pdf | 자료 내려받음
+https://drive.google.com/file/d/1EAa_Rweujfna1WL8Eo-6OT35gF-iVsSF/view?usp=drivesdk
+kafka-spark 파이프라인.png | 자료 내려받음
+https://drive.google.com/file/d/1dTTobKyZDa7fOzoQ6ToNny83O7uQ835g/view?usp=drivesdk
+대시보드시안3.png | 자료 내려받음
+https://drive.google.com/file/d/1MA0k7KbqlwVYfvDFu3OxdyywOyhnvex7/view?usp=drivesdk
+대시보드시안2.png | 자료 내려받음
+https://drive.google.com/file/d/1HRRpDbExdGT7Z2Z-tOXdlgq_YqFfhbHj/view?usp=drivesdk
+대시보드 시안1.png | 자료 내려받음
+https://drive.google.com/file/d/1QYdNM3cFK_tmcZSmB4wDZzoFs2Nyf_xj/view?usp=drivesdk
+원본데이터 적재 컬렉션.pdf | 자료 내려받음
+https://drive.google.com/file/d/12GT8aLjFECLCQqjqMohl9mq9XRdImYWt/view?usp=drivesdk
+QA 대시보드 작업 프로세스_20261106.png | 자료 내려받음
+https://drive.google.com/file/d/1sj-ruRWA-p1bf3W0L50PvYlL-__UhXGv/view?usp=drivesdk
+db구성 분기 로직.png | 자료 내려받음
+https://drive.google.com/file/d/1aPzn3yk39AhZ9IB-TbL0FsgtfDXITiJ6/view?usp=drivesdk
+실제 수집 데이터 목록.pdf | 자료 내려받음
+https://drive.google.com/file/d/1IXpoO6Pi36nw02KbInkJsOPmKdut5wc1/view?usp=drivesdk
+입력-kafka 데이터 형태.pdf | 자료 내려받음
+https://drive.google.com/file/d/1ZZnqg4fGe0_NRrxXH8mkiGD0_BBptFt4/view?usp=drivesdk
+AWS_DEPLOYMENT_MANUAL (1).pdf | 자료 내려받음
+https://drive.google.com/file/d/1Gmdi4b_qT-2JO-7t2r5VNAxjOm4TzKbl/view?usp=drivesdk
+identifiers.json | 자료 내려받음
+https://drive.google.com/file/d/1vZXfGKgDptF6Yooe5zQRIwY6fY5kEmdx/view?usp=drivesdk
+extraction-status.json | 자료 내려받음
+https://drive.google.com/file/d/1XwBx8pP2D4heBc-nIh8m2LEw709_wUo1/view?usp=drivesdk
+users.csv | 자료 내려받음
+https://drive.google.com/file/d/1jg-qOVv_JXocuMuZ3xUBVoJLMAq-wwfn/view?usp=drivesdk
+booking-flow.csv | 자료 내려받음
+https://drive.google.com/file/d/1HQTapBGmj4Dlewv7v6POBv3HHbnfuVnx/view?usp=drivesdk
+unattributed.csv | 자료 내려받음
+https://drive.google.com/file/d/1SHiiprAGRN7hcGXwsGCO-2dskZmzndnX/view?usp=drivesdk
+extraction-errors.csv | 자료 내려받음
+https://drive.google.com/file/d/1cz8c7Lk1gU0dSeGaWt0huTb5ZQWkuRLm/view?usp=drivesdk

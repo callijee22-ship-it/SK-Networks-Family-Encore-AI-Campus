@@ -1,0 +1,414 @@
+{% extends "layout.html" %}
+{% from "screen_parts.html" import suite_tooltip, test_steps %}
+{% block title %}Run 설정 | TicketGuard QA{% endblock %}
+{% block head %}
+<style>
+  .setup-grid { display: grid; grid-template-columns: 1fr 440px; gap: 24px; align-items: start; }
+  .setup-row { display: grid; grid-template-columns: 200px 1fr; gap: 16px; align-items: center; padding: 16px 0; border-top: 1px solid var(--soft-line-color); }
+  .setup-row:first-of-type { border-top: 0; }
+  .setup-row .row-title { font-size: 16px; font-weight: 700; }
+  .setup-row .row-hint { font-size: 13px; color: var(--muted-text-color); }
+  .user-count { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .user-count input[type=range] { width: 220px; accent-color: var(--qa-blue); }
+  .user-count .big-number { font-size: 26px; font-weight: 800; min-width: 96px; }
+  .number-input { width: 96px; height: 40px; border: 1.5px solid #DCE2EA; border-radius: 999px; padding: 0 14px; font-size: 14.5px; font-weight: 600; }
+  .traffic-bar { display: flex; height: 34px; border-radius: 10px; overflow: hidden; font-size: 13px; font-weight: 800; color: #fff; }
+  .traffic-bar span { display: flex; align-items: center; justify-content: center; transition: width .2s; white-space: nowrap; overflow: hidden; }
+  .traffic-inputs { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+  .traffic-inputs label { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
+  .traffic-inputs input { width: 64px; height: 34px; border: 1.5px solid #DCE2EA; border-radius: 8px; padding: 0 8px; font-weight: 700; }
+  .traffic-sum.is-wrong { color: var(--fail-red-text); font-weight: 800; }
+  .switch { position: relative; width: 56px; height: 32px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch span { position: absolute; inset: 0; background: #CBD3DF; border-radius: 999px; cursor: pointer; transition: .2s; }
+  .switch span::before { content: ""; position: absolute; width: 24px; height: 24px; left: 4px; top: 4px; background: #fff; border-radius: 50%; transition: .2s; }
+  .switch input:checked + span { background: var(--qa-blue); }
+  .switch input:checked + span::before { transform: translateX(24px); }
+  .criteria-chip { background: var(--gray-chip-background); border-radius: 8px; padding: 5px 11px; font-size: 13px; font-weight: 700; color: var(--strong-text-color); }
+  .summary-panel { padding: 26px; position: sticky; top: 96px; }  /* 고정 카드는 칸 맨 아래 · 아래에 다른 카드를 두면 덮음 */
+  .summary-row { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; font-size: 14.5px; color: var(--sub-text-color); }
+  .summary-row span { white-space: nowrap; }
+  .summary-row b { color: var(--text-color); text-align: right; }
+  .summary-box { background: var(--qa-blue-soft); border: 1px solid var(--line-color); border-radius: 14px; padding: 10px 18px; margin: 14px 0 20px; }
+  .chip.is-static { cursor: default; background: var(--gray-chip-background); }
+  .wave-input { display: inline-flex; align-items: center; gap: 8px; margin-left: 6px; font-size: 14.5px; font-weight: 700; color: var(--sub-text-color); }
+  .wave-input[hidden], #wave-preview[hidden], .wave-warning[hidden], .wave-blocks[hidden] { display: none; }
+  .wave-sentence { margin-top: 10px; font-size: 14.5px; color: var(--sub-text-color); }
+  .wave-sentence b { color: var(--qa-blue-text); }
+  .wave-blocks { display: flex; gap: 6px; margin-top: 8px; }
+  .wave-block { flex: 1; min-width: 0; border-radius: 10px; background: var(--qa-blue-light); color: var(--qa-blue-text); text-align: center; padding: 7px 4px; font-size: 13px; font-weight: 800; white-space: nowrap; }
+  .wave-block span { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted-text-color); overflow: hidden; text-overflow: ellipsis; }
+  .wave-block.is-more { flex: 0 0 auto; padding: 7px 12px; background: var(--gray-chip-background); color: var(--sub-text-color); }
+  .wave-warning { margin-top: 10px; font-size: 13.5px; font-weight: 700; color: var(--fail-red-text); background: var(--fail-red-light); border: 1px solid #F6C2C4; border-radius: 10px; padding: 8px 12px; }
+  [data-target-only][hidden] { display: none; }
+  .estimate-list { list-style: none; margin: 4px 0 6px; padding: 8px 0 0; border-top: 1px dashed #CBD6EA; }
+  .estimate-list li { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 13.5px; color: var(--sub-text-color); }
+  .estimate-list li span:first-child { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .estimate-list b { color: var(--text-color); font-variant-numeric: tabular-nums; }
+  .estimate-source { font-size: 11.5px; font-weight: 700; border-radius: 6px; padding: 1px 6px; background: var(--gray-chip-background); color: var(--muted-text-color); }
+  .estimate-source.is-recent { background: var(--pass-green-light); color: var(--pass-green); }
+  .suite-toggle { margin-top: 8px; white-space: nowrap; }
+  .busy-card { margin-bottom: 18px; padding: 20px 22px; border-style: dashed; }
+  .busy-timer { display: flex; align-items: center; justify-content: center; gap: 10px; background: var(--db-orange-light); color: var(--db-orange-text); border: 1px solid #F8C9A6; border-radius: 12px; padding: 12px; font-weight: 800; margin: 12px 0; }
+  .busy-timer b { font-size: 24px; letter-spacing: .02em; }
+</style>
+{% endblock %}
+{% block steps %}{{ test_steps(1) }}{% endblock %}
+{% block content %}
+<div class="setup-grid">
+  <form id="setup-form" class="card card-padding" method="post" action="{{ base_path }}/runs">
+    <h1 class="page-heading">Run 설정</h1>
+    <div class="sub-text" style="margin-bottom:10px">기본값 · 기획서 합격 기준 기준 · 필요한 항목만 변경</div>
+    {% if error_message %}<div class="notice is-error"><i data-lucide="circle-alert"></i>{{ error_message }}</div>{% endif %}
+
+    <div class="setup-row">
+      <div class="row-title">테스트 대상</div>
+      <div class="chips">
+        <label class="chip"><input type="radio" name="target_kind" value="fake" {{ 'checked' if run_config.target_kind.value == 'fake' }}><i data-lucide="flask-conical"></i>Mock <span class="chip-hint">시스템 불필요</span></label>
+        <label class="chip"><input type="radio" name="target_kind" value="live" {{ 'checked' if run_config.target_kind.value == 'live' }}><i data-lucide="server"></i>Live <span class="chip-hint">현재 Django</span></label>
+      </div>
+    </div>
+
+    <div class="setup-row">
+      <div><div class="row-title">Suite</div><div class="row-hint">복수 선택 가능</div>
+        <button type="button" class="button is-soft is-small suite-toggle" id="suite-toggle"><i data-lucide="list-checks"></i><span>전체 선택</span></button></div>
+      <div class="chips suite-chips">
+        {% for suite in suites %}
+        <label class="chip is-multi suite-chip" data-label="{{ suite.title }}"><input type="checkbox" name="suite_names" value="{{ suite.suite_name }}" aria-describedby="suite-guide-{{ suite.suite_name }}" {{ 'checked' if suite.suite_name in run_config.suite_names }}>{{ suite.title }}
+          {{ suite_tooltip(suite) }}
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="setup-row">
+      <div><div class="row-title">가상 사용자(VU)</div><div class="row-hint">동시 접속 정상 트래픽 · 봇</div></div>
+      <div class="user-count">
+        <input id="user-range" type="range" min="10" max="1000" step="10" value="{{ run_config.virtual_user_count }}">
+        <span class="big-number"><span id="user-count-text">{{ run_config.virtual_user_count }}</span>명</span>
+        {% for preset in virtual_user_presets %}
+        <button type="button" class="chip" data-user-preset="{{ preset }}">{{ preset }}</button>
+        {% endfor %}
+        <input id="user-count-input" class="number-input" type="number" name="virtual_user_count" min="1" value="{{ run_config.virtual_user_count }}" aria-label="수동 입력">
+      </div>
+    </div>
+
+    {% set is_wave_entry = run_config.wave_size > 0 %}
+    <div class="setup-row">
+      <div><div class="row-title">접속 방식</div><div class="row-hint">회차 안에서는 동시 진입</div></div>
+      <div>
+        <div class="chips">
+          <label class="chip"><input type="radio" name="entry_mode" value="burst" {{ 'checked' if not is_wave_entry }}>한 번에 전원 진입</label>
+          <label class="chip"><input type="radio" name="entry_mode" value="wave" {{ 'checked' if is_wave_entry }}>나눠서 진입</label>
+          <span class="wave-input" id="wave-input" {{ 'hidden' if not is_wave_entry }}>회차당 <input id="wave-size-input" class="number-input" type="number" name="wave_size" min="1" value="{{ run_config.wave_size or default_wave_size }}" aria-label="회차당 인원">명</span>
+        </div>
+        <div id="wave-preview" {{ 'hidden' if not is_wave_entry }}>
+          <div class="wave-sentence" id="wave-sentence"></div>
+          <div class="wave-blocks" id="wave-blocks"></div>
+          <div class="wave-warning" id="wave-warning" hidden></div>
+        </div>
+      </div>
+    </div>
+
+    {% set is_auto_limit = run_config.duration_sec == auto_time_limit_value %}
+    <div class="setup-row" data-target-only="fake">
+      <div class="row-title">테스트 시간</div>
+      <div class="chips"><span class="chip is-static"><i data-lucide="timer"></i>Mock · {{ fake_run_duration_sec }}초 시뮬레이션</span></div>
+    </div>
+    <div class="setup-row" data-target-only="live">
+      <div><div class="row-title">Suite별 최대 시간</div><div class="row-hint">트래픽 Suite 1개 기준</div></div>
+      <div class="chips">
+        <label class="chip"><input type="radio" name="duration_sec" value="{{ auto_time_limit_value }}" {{ 'checked' if is_auto_limit }}><i data-lucide="sparkles"></i>자동 <span class="chip-hint" id="auto-limit-hint">예상 시간 × 2</span></label>
+        {% for preset in duration_presets_sec %}
+        <label class="chip"><input type="radio" name="duration_sec" value="{{ preset }}" {{ 'checked' if preset == run_config.duration_sec }}>{{ preset }}초</label>
+        {% endfor %}
+        {% if not is_auto_limit and run_config.duration_sec not in duration_presets_sec %}
+        <label class="chip"><input type="radio" name="duration_sec" value="{{ run_config.duration_sec }}" checked>{{ run_config.duration_sec }}초</label>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="setup-row">
+      <div><div class="row-title">트래픽 구성</div><div class="row-hint">합계 100% · 나머지 비율 자동 조정</div></div>
+      <div>
+        <div class="traffic-bar" id="traffic-bar">
+          {% for info in traffic_types %}<span data-share="percent_{{ info.actor_type.value }}" style="background:var(--{{ info.color_token }})">{{ info.short_name }}</span>{% endfor %}
+        </div>
+        <div class="traffic-inputs">
+          {% set mix = run_config.traffic_mix %}
+          {% for info in traffic_types %}
+          <label title="{{ info.type_name }}">{{ '정상' if not info.actor_type.is_bot else '봇 ' ~ info.short_name }} <input type="number" min="0" max="100" name="percent_{{ info.actor_type.value }}" value="{{ mix.percent_of(info.actor_type) }}"></label>
+          {% endfor %}
+          <span class="traffic-sum" id="traffic-sum"></span>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <span class="row-hint">{% for info in traffic_types if info.actor_type.is_bot %}{{ info.short_name }} {{ info.type_name }}{{ ' · ' if not loop.last }}{% endfor %} · 최신 프로필 적용</span>
+          <span class="spacer"></span>
+          <a class="button is-soft is-small" href="{{ base_path }}/bots"><i data-lucide="bot"></i>봇 프로필</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="setup-row">
+      <div class="row-title">결과 알림</div>
+      <div class="chips">
+        {% for policy, title in alert_policy_titles.items() %}
+        <label class="chip"><input type="radio" name="alert_policy" value="{{ policy.value }}" {{ 'checked' if policy == run_config.alert_policy }}>{{ title }}</label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="setup-row">
+      <div><div class="row-title">합격 기준</div><div class="row-hint">기획서 21쪽</div></div>
+      <div class="chips">
+        {% for criterion in pass_criteria %}
+        <span class="criteria-chip">{{ criterion.title }} {{ criterion.comparison.value | threshold(criterion.threshold, criterion.metric_name) }}</span>
+        {% endfor %}
+        <span class="muted row"><i data-lucide="lock"></i>변경 시 관리자 승인 필요</span>
+      </div>
+    </div>
+  </form>
+
+  <aside>
+    {% if active_run_id %}
+    <section class="card busy-card">
+      <b>다른 Run 실행 중</b>
+      <div class="busy-timer"><i data-lucide="clock"></i>{{ active_run_id[-11:] }} 종료까지 <b id="busy-remaining" data-remaining-sec="{{ active_run_remaining_sec or 0 }}">--:--</b></div>
+      <a class="button is-outline" style="width:100%" href="{{ base_path }}/runs/{{ active_run_id }}/live">Run 모니터</a>
+    </section>
+    {% endif %}
+    <section class="card summary-panel">
+      <h2 class="section-heading" style="font-size:24px">Run 요약</h2>
+      <div style="margin-top:14px">
+        <div class="summary-row"><span>대상</span><b id="summary-target"></b></div>
+        <div class="summary-row"><span>Suite</span><b id="summary-suites"></b></div>
+        <div class="summary-row"><span>Ground Truth</span><b style="color:var(--pass-green)">자동 생성 ✓</b></div>
+        <div class="summary-row"><span>결과 알림</span><b id="summary-alert"></b></div>
+      </div>
+      <div class="summary-box">
+        <div class="summary-row"><span>조건</span><b id="summary-condition"></b></div>
+        <div class="summary-row"><span>예상 소요</span><b id="summary-duration" style="color:var(--qa-blue-text);font-size:20px"></b></div>
+        <ul class="estimate-list" id="estimate-list" hidden></ul>
+      </div>
+      <button class="button is-wide" type="submit" form="setup-form" {{ 'disabled' if active_run_id }}><i data-lucide="play"></i>Run 시작</button>
+      {% if latest_run_id %}
+      <div style="text-align:center;margin-top:14px"><a class="muted" href="{{ base_path }}/runs/new?from_run_id={{ latest_run_id }}">이전 Run 조건 불러오기 · {{ latest_run_id[-11:] }}</a></div>
+      {% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const setupForm = document.getElementById("setup-form");
+  const fakeRunDurationSec = {{ fake_run_duration_sec }};
+  const userRange = document.getElementById("user-range");
+  const userInput = document.getElementById("user-count-input");
+  const userText = document.getElementById("user-count-text");
+  const trafficSegments = [...document.querySelectorAll("#traffic-bar [data-share]")];
+  const trafficInputs = trafficSegments.map((segment) => setupForm.elements[segment.dataset.share]);
+  const segmentLabelByField = Object.fromEntries(trafficSegments.map((segment) => [segment.dataset.share, segment.textContent]));
+  const MIN_PERCENT_FOR_NUMBER = 8;  // 좁은 칸은 이름만
+
+  function rebalanceTraffic(changedInput) {
+    const clampPercent = (value) => Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+    const changedPercent = clampPercent(changedInput.value);
+    changedInput.value = changedPercent;
+    const remainingPercent = 100 - changedPercent;
+    const otherInputs = trafficInputs.filter((input) => input !== changedInput);
+    const weights = otherInputs.map((input) => clampPercent(input.value));
+    const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
+    // 기존 상대 비율 유지 · 모두 0이면 균등 배분 · 정수 반올림 잔여분 보정
+    const shares = otherInputs.map((input, index) => {
+      const exact = remainingPercent * (totalWeight ? weights[index] / totalWeight : 1 / otherInputs.length);
+      return { input, index, value: Math.floor(exact), remainder: exact - Math.floor(exact) };
+    });
+    const remainderCount = remainingPercent - shares.reduce((sum, share) => sum + share.value, 0);
+    [...shares].sort((left, right) => right.remainder - left.remainder || left.index - right.index)
+      .slice(0, remainderCount).forEach((share) => { share.value += 1; });
+    shares.forEach((share) => { share.input.value = share.value; });
+  }
+
+  function setUserCount(count) {
+    userRange.value = count; userInput.value = count; userText.textContent = count; refreshSummary();
+  }
+  userRange.addEventListener("input", () => setUserCount(userRange.value));
+  userInput.addEventListener("input", () => setUserCount(userInput.value));
+  document.querySelectorAll("[data-user-preset]").forEach((button) =>
+    button.addEventListener("click", () => setUserCount(button.dataset.userPreset)));
+
+  function refreshTrafficBar() {
+    let totalPercent = 0;
+    trafficSegments.forEach((segment) => {
+      const field = segment.dataset.share;
+      const percent = Number(setupForm.elements[field].value) || 0;
+      totalPercent += percent;
+      segment.style.width = percent + "%";
+      segment.textContent = percent >= MIN_PERCENT_FOR_NUMBER ? `${segmentLabelByField[field]} ${percent}%` : (percent ? segmentLabelByField[field] : "");
+    });
+    const sumText = document.getElementById("traffic-sum");
+    sumText.textContent = `합계 ${totalPercent}%`;
+    sumText.classList.toggle("is-wrong", totalPercent !== 100);
+  }
+
+  function readCheckedLabels(fieldName) {
+    return [...setupForm.querySelectorAll(`input[name=${fieldName}]:checked`)].map((input) => input.closest("label").dataset.label || input.closest("label").textContent.trim());  // 말풍선 글 제외
+  }
+
+  const suiteTitleByName = {{ suite_title_by_name | tojson }};
+  const estimateUrl = "{{ base_path }}/runs/estimate";
+  const ESTIMATE_DELAY_MS = 300;  // 입력 멈춘 뒤 한 번만 계산
+  let estimateTimer = null;
+  let estimateRequestNumber = 0;
+
+  function formatDuration(seconds) {
+    return seconds < 60 ? `${Math.round(seconds)}초` : `${Math.max(Math.round(seconds / 60), 1)}분`;
+  }
+
+  function showTargetRows(targetKind) {
+    document.querySelectorAll("[data-target-only]").forEach((row) => { row.hidden = row.dataset.targetOnly !== targetKind; });
+  }
+
+  function readTimeLimitText() {
+    const limitSec = Number(setupForm.elements.duration_sec.value);
+    return limitSec ? `최대 ${limitSec}초` : "최대 시간 자동";
+  }
+
+  function showEstimate(estimate) {
+    const list = document.getElementById("estimate-list");
+    if (estimate.low_sec === undefined) { list.hidden = true; return; }
+    document.getElementById("summary-duration").textContent =
+      estimate.low_sec === estimate.high_sec ? `약 ${formatDuration(estimate.total_sec)}` : `약 ${formatDuration(estimate.low_sec)} ~ ${formatDuration(estimate.high_sec)}`;
+    document.getElementById("auto-limit-hint").textContent =
+      estimate.is_time_limit_auto ? `${estimate.traffic_time_limit_sec}초` : "예상 시간 × 2";
+    list.replaceChildren(...estimate.suites.map((suite) => {
+      const item = document.createElement("li");
+      const isRecent = suite.source === "recent";
+      item.innerHTML = `<span></span><span class="estimate-source ${isRecent ? "is-recent" : ""}">${isRecent ? "실측" : "계산"}</span><b></b>`;
+      item.firstElementChild.textContent = suiteTitleByName[suite.suite_name] || suite.suite_name;
+      item.lastElementChild.textContent = formatDuration(suite.seconds);
+      return item;
+    }));
+    list.hidden = estimate.suites.length === 0;
+  }
+
+  function requestEstimate() {
+    const requestNumber = ++estimateRequestNumber;  // 늦게 온 이전 응답 무시
+    fetch(estimateUrl, { method: "POST", body: new FormData(setupForm) })
+      .then((response) => response.ok ? response.json() : null)
+      .then((estimate) => { if (estimate && requestNumber === estimateRequestNumber) showEstimate(estimate); })
+      .catch(() => {});
+  }
+
+  const MAX_WAVE_BLOCKS = 10;  // 회차가 많으면 앞 회차 + "외 N회"
+  const startButton = document.querySelector("button[type=submit][form=setup-form]");
+  const isRunLocked = startButton.disabled;  // 다른 Run 실행 중
+
+  function buildWaveBlock(title, detail, isMore = false) {
+    const block = document.createElement("div");
+    block.className = isMore ? "wave-block is-more" : "wave-block";
+    block.textContent = title;
+    if (detail) { const range = document.createElement("span"); range.textContent = detail; block.append(range); }
+    return block;
+  }
+
+  function refreshWavePreview() {
+    // 접속 방식 · 나눠서 진입 = 회차 문장 · 블록 · 잘못된 값 경고 · 결과 = 요약 문구
+    const isWave = setupForm.elements.entry_mode.value === "wave";
+    document.getElementById("wave-input").hidden = !isWave;
+    document.getElementById("wave-preview").hidden = !isWave;
+    if (!isWave) return { title: "한 번에 전원 진입", isValid: true };
+    const total = Math.floor(Number(userInput.value) || 0);
+    const size = Math.floor(Number(setupForm.elements.wave_size.value) || 0);
+    const warning = document.getElementById("wave-warning");
+    const sentence = document.getElementById("wave-sentence");
+    const blocks = document.getElementById("wave-blocks");
+    if (size < 1 || size > total) {
+      warning.textContent = size > total ? `회차당 ${size}명 · VU ${total}명보다 큼 · 1 ~ ${total}명 사이 입력 필요` : "회차당 인원 1명 이상 입력 필요";
+      warning.hidden = false; sentence.hidden = true; blocks.hidden = true;
+      return { title: "회차당 인원 확인 필요", isValid: false };
+    }
+    warning.hidden = true; sentence.hidden = false; blocks.hidden = false;
+    const fullWaveCount = Math.floor(total / size);
+    const lastWaveSize = total % size;
+    const waveCount = fullWaveCount + (lastWaveSize ? 1 : 0);
+    const title = `${size}명씩 ${fullWaveCount}회${lastWaveSize ? ` + 마지막 ${lastWaveSize}명` : ""}`;
+    sentence.innerHTML = `${total}명을 <b>${title}</b>${lastWaveSize ? ` · 총 ${waveCount}회` : ""} · 앞 회차 종료 후 다음 회차`;
+    const shownCount = waveCount > MAX_WAVE_BLOCKS ? MAX_WAVE_BLOCKS - 1 : waveCount;
+    const waveBlocks = [];
+    for (let wave = 1; wave <= shownCount; wave++) {
+      const first = (wave - 1) * size + 1;
+      const last = Math.min(wave * size, total);
+      waveBlocks.push(buildWaveBlock(`${wave}회 · ${last - first + 1}명`, `VU ${first}~${last}`));
+    }
+    if (shownCount < waveCount) waveBlocks.push(buildWaveBlock(`외 ${waveCount - shownCount}회`, "", true));
+    blocks.replaceChildren(...waveBlocks);
+    return { title, isValid: true };
+  }
+
+  const suiteInputs = [...setupForm.querySelectorAll("input[name=suite_names]")];
+  const suiteToggle = document.getElementById("suite-toggle");
+
+  function refreshSuiteToggle() {
+    // 전부 선택 = 전체 해제 · 그 외 = 전체 선택 · 반환 = 선택 1개 이상
+    const isAllChecked = suiteInputs.every((input) => input.checked);
+    suiteToggle.querySelector("span").textContent = isAllChecked ? "전체 해제" : "전체 선택";
+    return suiteInputs.some((input) => input.checked);
+  }
+
+  suiteToggle.addEventListener("click", () => {
+    const willCheck = !suiteInputs.every((input) => input.checked);
+    suiteInputs.forEach((input) => { input.checked = willCheck; });
+    refreshSummary();
+  });
+
+  function refreshSummary() {
+    const targetKind = setupForm.elements.target_kind.value;
+    const isMock = targetKind === "fake";
+    const wavePlan = refreshWavePreview();
+    const hasSuite = refreshSuiteToggle();
+    startButton.disabled = isRunLocked || !wavePlan.isValid || !hasSuite;
+    showTargetRows(targetKind);
+    document.getElementById("summary-target").textContent = isMock ? "Mock" : "Live";
+    document.getElementById("summary-suites").textContent = readCheckedLabels("suite_names").join(" · ") || "미선택";
+    document.getElementById("summary-alert").textContent = readCheckedLabels("alert_policy")[0] || "";
+    document.getElementById("summary-condition").textContent =
+      `VU ${userInput.value} · ${wavePlan.title} · ${isMock ? `${fakeRunDurationSec}초 시뮬레이션` : readTimeLimitText()}`;
+    clearTimeout(estimateTimer);
+    if (!wavePlan.isValid) {
+      estimateRequestNumber++;
+      document.getElementById("summary-duration").textContent = "-";
+      document.getElementById("estimate-list").hidden = true;
+      return;
+    }
+    if (isMock) {
+      estimateRequestNumber++;
+      document.getElementById("summary-duration").textContent = `약 ${formatDuration(fakeRunDurationSec)}`;
+      document.getElementById("estimate-list").hidden = true;
+      return;
+    }
+    document.getElementById("summary-duration").textContent = "계산 중";
+    estimateTimer = setTimeout(requestEstimate, ESTIMATE_DELAY_MS);
+  }
+
+  setupForm.addEventListener("input", (event) => {
+    if (trafficInputs.includes(event.target)) rebalanceTraffic(event.target);
+    refreshTrafficBar();
+    refreshSummary();
+  });
+  refreshTrafficBar();
+  refreshSummary();
+
+  const busyRemaining = document.getElementById("busy-remaining");
+  if (busyRemaining) {
+    let remainingSec = Math.round(Number(busyRemaining.dataset.remainingSec));
+    const showRemaining = () => {
+      const minutes = String(Math.floor(remainingSec / 60)).padStart(2, "0");
+      busyRemaining.textContent = `${minutes}:${String(remainingSec % 60).padStart(2, "0")}`;
+      if (remainingSec > 0) remainingSec -= 1; else location.reload();  // 끝나면 시작 잠금 풀림
+    };
+    showRemaining();
+    setInterval(showRemaining, 1000);
+  }
+</script>
+{% endblock %}

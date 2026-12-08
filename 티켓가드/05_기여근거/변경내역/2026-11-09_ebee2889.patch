@@ -1,0 +1,241 @@
+commit ebee288953c122bdf23c0d884b912d938d079a7c
+Author:     류지예 <callijee22@gmail.com>
+AuthorDate: Mon Nov 9 09:56:12 2026 +0900
+Commit:     류지예 <callijee22@gmail.com>
+CommitDate: Mon Nov 9 09:56:12 2026 +0900
+
+    [류지예]mongoDB관리자대시보드 연결 수정
+
+diff --git a/compose.gateway.yml b/compose.gateway.yml
+index 0e8baf6..17df881 100644
+--- a/compose.gateway.yml
++++ b/compose.gateway.yml
+@@ -31,6 +31,19 @@ services:
+       web:
+         condition: service_healthy
+ 
++  admin-dashboard:
++    image: ticket-guard-qa:dev
++    build: ${TICKET_GUARD_QA_DIR:-./qa}
++    command: ["ticket-guard-qa", "admin-dashboard"]
++    environment:
++      TICKET_GUARD_QA_ADMIN_DASHBOARD_BASE_PATH: /admin-dashboard
++      TICKET_GUARD_QA_SYSTEM_MONGO_URI: ${TICKET_GUARD_QA_SYSTEM_MONGO_URI:-}
++    depends_on:
++      web:
++        condition: service_healthy
++    networks:
++      - mongo-backend
++
+   gateway:
+     image: nginx:1.27-alpine
+     ports:
+@@ -42,6 +55,8 @@ services:
+         condition: service_healthy
+       qa-dashboard:
+         condition: service_started
++      admin-dashboard:
++        condition: service_started
+ 
+ volumes:
+   qa-data:
+diff --git a/gateway/nginx.conf b/gateway/nginx.conf
+index 2a3151d..123f680 100644
+--- a/gateway/nginx.conf
++++ b/gateway/nginx.conf
+@@ -5,6 +5,7 @@ server {
+     resolver 127.0.0.11 valid=10s;  # Docker DNS · 컨테이너를 다시 띄워도 새 주소로
+     set $web_upstream web:8000;
+     set $qa_upstream qa-dashboard:8000;
++    set $admin_dashboard_upstream admin-dashboard:8000;
+ 
+     location = /qa {
+         return 301 /qa/;
+@@ -24,6 +25,21 @@ server {
+         proxy_pass http://$qa_upstream;
+     }
+ 
++    location = /admin-dashboard {
++        return 301 /admin-dashboard/;
++    }
++
++    location /admin-dashboard/ {
++        auth_request /_check_admin;
++        auth_request_set $admin_user $upstream_http_x_admin_user;
++        error_page 401 = @go_login;
++        proxy_set_header X-Admin-User $admin_user;
++        proxy_set_header Host $http_host;
++        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
++        rewrite ^/admin-dashboard/(.*)$ /$1 break;
++        proxy_pass http://$admin_dashboard_upstream;
++    }
++
+     location = /_check_admin {
+         internal;
+         proxy_pass http://$web_upstream/auth/check-admin/;
+diff --git a/qa/src/ticket_guard_qa/admin_dashboard/__init__.py b/qa/src/ticket_guard_qa/admin_dashboard/__init__.py
+new file mode 100644
+index 0000000..0f38f9b
+--- /dev/null
++++ b/qa/src/ticket_guard_qa/admin_dashboard/__init__.py
+@@ -0,0 +1 @@
++"""관리자 전용 운영 대시보드."""
+diff --git a/qa/src/ticket_guard_qa/admin_dashboard/admin_dashboard_app.py b/qa/src/ticket_guard_qa/admin_dashboard/admin_dashboard_app.py
+new file mode 100644
+index 0000000..147d325
+--- /dev/null
++++ b/qa/src/ticket_guard_qa/admin_dashboard/admin_dashboard_app.py
+@@ -0,0 +1,29 @@
++"""QA 실행 화면과 분리된 관리자 운영 대시보드."""
++from datetime import datetime, timezone
++from pathlib import Path
++
++from fastapi import Depends, FastAPI
++from fastapi.staticfiles import StaticFiles
++from fastapi.templating import Jinja2Templates
++
++from ticket_guard_qa.dashboard.dependencies import require_admin
++from ticket_guard_qa.admin_dashboard.routes import routes
++from ticket_guard_qa.settings import Settings, load_settings
++from ticket_guard_qa.system_targets.live_mongo_reader import LiveMongoPipelineReader
++
++ADMIN_DIR = Path(__file__).resolve().parent
++
++
++def create_admin_dashboard_app(settings: Settings | None = None) -> FastAPI:
++    settings = settings or load_settings()
++    app = FastAPI(title="티켓가드 관리자 운영 대시보드")
++    app.state.settings = settings
++    app.state.base_path = settings.admin_dashboard_base_path.rstrip("/")
++    app.state.pipeline_reader = LiveMongoPipelineReader(settings.system_mongo_uri)
++    templates = Jinja2Templates(directory=ADMIN_DIR / "templates")
++    templates.env.globals["base_path"] = app.state.base_path
++    templates.env.globals["static_version"] = int(datetime.now(timezone.utc).timestamp())
++    app.state.templates = templates
++    app.mount("/static", StaticFiles(directory=ADMIN_DIR / "static"), name="static")
++    app.include_router(routes.router, dependencies=[Depends(require_admin)])
++    return app
+diff --git a/qa/src/ticket_guard_qa/admin_dashboard/routes/__init__.py b/qa/src/ticket_guard_qa/admin_dashboard/routes/__init__.py
+new file mode 100644
+index 0000000..2590e81
+--- /dev/null
++++ b/qa/src/ticket_guard_qa/admin_dashboard/routes/__init__.py
+@@ -0,0 +1 @@
++"""관리자 운영 대시보드 라우트."""
+diff --git a/qa/src/ticket_guard_qa/admin_dashboard/routes/routes.py b/qa/src/ticket_guard_qa/admin_dashboard/routes/routes.py
+new file mode 100644
+index 0000000..a05c193
+--- /dev/null
++++ b/qa/src/ticket_guard_qa/admin_dashboard/routes/routes.py
+@@ -0,0 +1,20 @@
++from fastapi import APIRouter, Request
++from fastapi.responses import HTMLResponse
++
++router = APIRouter()
++
++
++@router.get("/", response_class=HTMLResponse)
++def admin_home(request: Request) -> HTMLResponse:
++    summary = None
++    error = None
++    try:
++        reader = request.app.state.pipeline_reader
++        summary = {**reader.summary(), **reader.dashboard_data()}
++    except Exception:
++        error = "결과 MongoDB를 읽을 수 없습니다. 관리자용 읽기 전용 연결을 확인하세요."
++    return request.app.state.templates.TemplateResponse(request, "admin_home.html", {
++        "admin_user": getattr(request.state, "admin_user", ""),
++        "summary": summary,
++        "error": error,
++    })
+diff --git a/qa/src/ticket_guard_qa/admin_dashboard/static/.gitkeep b/qa/src/ticket_guard_qa/admin_dashboard/static/.gitkeep
+new file mode 100644
+index 0000000..8b13789
+--- /dev/null
++++ b/qa/src/ticket_guard_qa/admin_dashboard/static/.gitkeep
+@@ -0,0 +1 @@
++
+diff --git a/qa/src/ticket_guard_qa/admin_dashboard/templates/admin_home.html b/qa/src/ticket_guard_qa/admin_dashboard/templates/admin_home.html
+new file mode 100644
+index 0000000..ed3699e
+--- /dev/null
++++ b/qa/src/ticket_guard_qa/admin_dashboard/templates/admin_home.html
+@@ -0,0 +1,9 @@
++<!doctype html>
++<html lang="ko"><head><meta charset="utf-8"><title>TicketGuard 관리자 운영 대시보드</title>
++<style>body{font-family:system-ui,sans-serif;max-width:1200px;margin:40px auto;padding:0 24px;color:#172033;background:#f6f8fb}.top{display:flex;justify-content:space-between;align-items:center}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:24px 0}.card{background:#fff;border:1px solid #dfe5ee;border-radius:12px;padding:20px}.metric{font-size:32px;font-weight:700;margin:8px 0}table{width:100%;border-collapse:collapse}th,td{text-align:left;border-bottom:1px solid #e8edf3;padding:10px}.notice{padding:14px;background:#fff1d6;border:1px solid #f0d08a;border-radius:8px}</style></head>
++<body><div class="top"><div><p>관리자 전용</p><h1>운영 데이터 대시보드</h1></div><span>{{ admin_user }}</span></div>
++{% if error %}<p class="notice">{{ error }}</p>{% endif %}
++{% if summary %}<div class="grid"><div class="card">정제 이벤트<div class="metric">{{ summary.clean_events }}</div></div><div class="card">격리 이벤트<div class="metric">{{ summary.quarantine_events }}</div></div><div class="card">예매 전환율<div class="metric">{{ '%.1f'|format(summary.flow.conversionRate * 100) }}%</div></div><div class="card">검토 대상<div class="metric">{{ summary.suspicious|length }}</div></div></div>
++<section class="card"><h2>예매 퍼널</h2><table><tr><th>단계</th><th>건수</th></tr>{% for item in summary.funnel.stages %}<tr><td>{{ item.stage }}</td><td>{{ item.count }}</td></tr>{% endfor %}</table></section>
++<section class="card"><h2>실패 원인</h2><table><tr><th>이벤트</th><th>오류 코드</th><th>건수</th></tr>{% for item in summary.failures %}<tr><td>{{ item.eventType }}</td><td>{{ item.errorCode }}</td><td>{{ item.count }}</td></tr>{% endfor %}</table></section>{% endif %}
++</body></html>
+diff --git a/qa/src/ticket_guard_qa/command_line.py b/qa/src/ticket_guard_qa/command_line.py
+index 46b6c00..bcbaf5f 100644
+--- a/qa/src/ticket_guard_qa/command_line.py
++++ b/qa/src/ticket_guard_qa/command_line.py
+@@ -60,6 +60,7 @@ def build_argument_parser() -> argparse.ArgumentParser:
+     copy_command.add_argument("--source", dest="source_url", required=True, help="예: sqlite:////qa/qa_data/qa.db")
+ 
+     commands.add_parser("dashboard", help="QA 대시보드 띄우기 · 팀 compose 컨테이너 안에서만")
++    commands.add_parser("admin-dashboard", help="관리자 운영 대시보드 띄우기 · 팀 compose 컨테이너 안에서만")
+     return parser
+ 
+ 
+@@ -136,6 +137,14 @@ def start_dashboard() -> int:
+     return 0
+ 
+ 
++def start_admin_dashboard() -> int:
++    import uvicorn
++    from ticket_guard_qa.admin_dashboard.admin_dashboard_app import create_admin_dashboard_app
++
++    uvicorn.run(create_admin_dashboard_app(load_settings()), host=CONTAINER_HOST, port=CONTAINER_PORT)
++    return 0
++
++
+ def main(argv: list[str] | None = None) -> int:
+     arguments = build_argument_parser().parse_args(argv)
+     if arguments.command == "run":
+@@ -146,6 +155,8 @@ def main(argv: list[str] | None = None) -> int:
+         return export_archive_files(arguments)
+     if arguments.command == "copy-database":
+         return copy_database(arguments)
++    if arguments.command == "admin-dashboard":
++        return start_admin_dashboard()
+     return start_dashboard()
+ 
+ 
+diff --git a/qa/src/ticket_guard_qa/dashboard/dashboard_app.py b/qa/src/ticket_guard_qa/dashboard/dashboard_app.py
+index 6c1e06a..aa1ffc4 100644
+--- a/qa/src/ticket_guard_qa/dashboard/dashboard_app.py
++++ b/qa/src/ticket_guard_qa/dashboard/dashboard_app.py
+@@ -8,7 +8,7 @@ from fastapi.templating import Jinja2Templates
+ 
+ from ticket_guard_qa.answer_key.answer_key_repository import AnswerKeyRepository
+ from ticket_guard_qa.dashboard.dependencies import TargetStatusChecker, require_admin
+-from ticket_guard_qa.dashboard.routes import db_dashboard_routes, home_routes, macro_bot_routes, test_run_routes
++from ticket_guard_qa.dashboard.routes import home_routes, macro_bot_routes, test_run_routes
+ from ticket_guard_qa.dashboard.screen_format import register_screen_filters
+ from ticket_guard_qa.macro_bots.bot_catalog import BOT_TYPE_CATALOG
+ from ticket_guard_qa.qa_database.database import create_qa_database_engine, create_session_factory
+@@ -43,6 +43,6 @@ def create_dashboard_app(settings: Settings | None = None) -> FastAPI:
+     app.state.templates = templates
+ 
+     app.mount("/static", StaticFiles(directory=DASHBOARD_DIR / "static"), name="static")
+-    for routes in (home_routes, test_run_routes, db_dashboard_routes, macro_bot_routes):
++    for routes in (home_routes, test_run_routes, macro_bot_routes):
+         app.include_router(routes.router, dependencies=[Depends(require_admin)])
+     return app
+diff --git a/qa/src/ticket_guard_qa/settings.py b/qa/src/ticket_guard_qa/settings.py
+index a30c78f..7386903 100644
+--- a/qa/src/ticket_guard_qa/settings.py
++++ b/qa/src/ticket_guard_qa/settings.py
+@@ -34,6 +34,7 @@ class Settings(BaseSettings):
+     case_data_dir: Path = QA_ROOT_DIR / "case_data"
+ 
+     dashboard_base_path: str = "/qa"  # 팀 입구 127.0.0.1:8000/qa/ · AGENTS.md 4장
++    admin_dashboard_base_path: str = "/admin-dashboard"
+ 
+     random_seed: int = 20261103  # 같은 시드 = 같은 정답표
+     fake_run_duration_sec: int = 10  # 가짜 대상 실행 흉내 시간 · 실제 QA 소요 시간에 맞춰 조정

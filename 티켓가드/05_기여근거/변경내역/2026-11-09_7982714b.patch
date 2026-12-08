@@ -1,0 +1,295 @@
+commit 7982714bbe3753edc94c14d0d237611fd44d9d0b
+Author:     류지예 <callijee22@gmail.com>
+AuthorDate: Mon Nov 9 16:22:46 2026 +0900
+Commit:     류지예 <callijee22@gmail.com>
+CommitDate: Mon Nov 9 16:22:46 2026 +0900
+
+    [류지예] 몽고DB 접속 수정
+
+diff --git a/admin_dashboard/pyproject.toml b/admin_dashboard/pyproject.toml
+index 3c856c8..4cc862c 100644
+--- a/admin_dashboard/pyproject.toml
++++ b/admin_dashboard/pyproject.toml
+@@ -22,7 +22,7 @@ dev = ["pytest==8.3.4", "mongomock==4.3.0", "httpx==0.28.1"]
+ where = ["src"]
+ 
+ [tool.setuptools.package-data]
+-ticket_guard_admin = ["templates/*.html", "static/*.css", "static/*.js"]
++ticket_guard_admin = ["templates/*.html", "templates/*.svg", "static/*.css", "static/*.js"]
+ 
+ [tool.pytest.ini_options]
+ testpaths = ["tests"]
+diff --git a/admin_dashboard/src/ticket_guard_admin/static/dashboard.css b/admin_dashboard/src/ticket_guard_admin/static/dashboard.css
+index a5da180..7fd1b2f 100644
+--- a/admin_dashboard/src/ticket_guard_admin/static/dashboard.css
++++ b/admin_dashboard/src/ticket_guard_admin/static/dashboard.css
+@@ -1,7 +1,7 @@
+ /* 관리자 샘플 화면 · 1 흐름 분석 / 2 의심 활동 / 3 사용자 상세 */
+-:root { color-scheme:light; --blue:#1457ff; --blue-soft:#eaf1ff; --orange:#f15b00; --orange-soft:#fff1e4; --text:#101828; --muted:#748199; --line:#dce5f1; --surface:#fff; --bg:#f2f6fc; }
++:root { color-scheme:light; --blue:var(--qa-blue); --blue-soft:var(--qa-blue-light); --orange:var(--db-orange); --orange-soft:var(--db-orange-light); --text:var(--text-color); --muted:var(--muted-text-color); --line:var(--line-color); --surface:var(--card-background); --bg:var(--page-background); }
+ * { box-sizing:border-box; }
+-body { margin:0; color:var(--text); background:var(--bg); font-family:Pretendard,"Malgun Gothic","Segoe UI",sans-serif; font-size:14px; line-height:1.5; }
++body { margin:0; color:var(--text); background:var(--bg); font-family:var(--font-family); font-size:14px; line-height:1.5; }
+ [hidden] { display:none!important; }
+ button,input,select,textarea { font:inherit; color:inherit; }
+ button,select { cursor:pointer; }
+diff --git a/admin_dashboard/src/ticket_guard_admin/static/shell.css b/admin_dashboard/src/ticket_guard_admin/static/shell.css
+new file mode 100644
+index 0000000..ea010e7
+--- /dev/null
++++ b/admin_dashboard/src/ticket_guard_admin/static/shell.css
+@@ -0,0 +1,92 @@
++/* QA 디자인 기준과 동일한 글꼴·브랜드·색·간격. QA 앱 CSS를 런타임에 참조하지 않음. */
++body {
++  min-height: 100vh;
++  background: linear-gradient(180deg, #F6F8FC 0%, #EDF1F7 100%);
++  font-family: var(--font-family);
++  color: var(--text-color);
++  font-size: 14px;
++  letter-spacing: -.01em;
++  line-height: 1.45;
++}
++.top-bar {
++  height: 76px;
++  min-height: 76px;
++  padding: 0 28px;
++  gap: 26px;
++  align-items: center;
++  flex-wrap: nowrap;
++  position: sticky;
++  top: 0;
++  z-index: 10;
++  background: var(--card-background);
++  border-bottom: 1px solid var(--line-color);
++}
++.brand { gap: 10px; margin: 0; }
++.brand .brand-mark { display: block; }
++.brand-mark svg { display: block; width: 56px; height: 42px; }
++.brand .brand-text { font-size: inherit; letter-spacing: normal; }
++.brand-name { display: block; font-size: 25px; font-weight: 800; line-height: 1; letter-spacing: -.04em; }
++.brand-english { display: block; font-size: 9.5px; font-weight: 700; letter-spacing: .24em; color: var(--strong-text-color); margin-top: 5px; }
++.brand .brand-badge { margin-left: 4px; background: var(--qa-blue-light); color: var(--qa-blue-text); font-size: 11.5px; font-weight: 700; border-radius: 6px; padding: 3px 8px; letter-spacing: -.01em; white-space: nowrap; }
++.vertical-line { flex-shrink: 0; width: 1px; height: 30px; background: var(--line-color); }
++.main-nav { display: flex; gap: 30px; padding: 0; margin: 0; width: auto; align-self: stretch; justify-content: flex-start; order: 0; }
++.main-nav:before { display: none; }
++.main-nav a { padding: 0; gap: 7px; font-size: 17px; font-weight: 700; color: var(--strong-text-color); }
++.main-nav .icon { width: 18px; height: 18px; }
++.main-nav .active { color: var(--db-orange-text); }
++.main-nav .active:after { inset: auto -2px -1px; height: 3px; background: var(--db-orange); border-radius: 2px; }
++.account { margin-left: auto; gap: 16px; }
++.account .sample-status { display: flex; gap: 8px; border: 1px solid var(--line-color); border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 600; background: #fff; }
++.sample-status .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pass-green); }
++.sample-status .is-down { background: var(--fail-red); }
++.sample-status .is-preview { background: var(--muted-text-color); }
++.account .admin-user { gap: 6px; color: var(--strong-text-color); font-weight: 600; font-size: 13px; }
++.admin-user .icon { width: 22px; height: 22px; stroke-width: 1.8; }
++main { max-width: 1500px; padding: 18px 32px 48px; }
++h1 { font-size: 30px; font-weight: 800; letter-spacing: -.04em; }
++h2 { font-size: 19px; font-weight: 800; letter-spacing: -.03em; }
++.view-title { font-size: 24px; }
++.panel { padding: 24px 28px; border-radius: var(--card-radius); }
++.metric { border-radius: var(--small-card-radius); }
++.metric strong { font-weight: 800; letter-spacing: -.04em; }
++.chip { border-radius: 7px; font-size: 12.5px; }
++.chip.orange, .sample-notice { color: var(--db-orange-text); background: var(--db-orange-light); }
++.chip.blue, .breadcrumb { color: var(--qa-blue-text); }
++.chip.gray { color: var(--sub-text-color); background: var(--gray-chip-background); }
++.subtitle { color: var(--sub-text-color); font-size: 14px; }
++.footnote { color: var(--muted-text-color); font-size: 12.5px; }
++table { font-size: 13.5px; }
++table thead { color: var(--muted-text-color); background: #FAFBFD; }
++table th, table td { padding: 10px 12px; }
++.outline, select, textarea, .save-button { border-radius: var(--button-radius); }
++.outline.blue { color: var(--qa-blue-text); }
++.outline.orange { color: var(--db-orange-text); }
++.save-button { background: var(--db-orange); }
++.info-banner { background: var(--qa-blue-light); color: var(--qa-blue-text); }
++.funnel-bar { background: var(--qa-blue); }
++.step-2 { background: #4F80F0; }
++.step-3 { background: #85A9F4; }
++.step-4 { background: #BED2FA; }
++.step-5 { background: var(--pass-green); }
++@media (max-width: 1100px) {
++  .top-bar { gap: 18px; padding: 0 20px; }
++  .main-nav { gap: 20px; }
++  .main-nav a { font-size: 15px; }
++  .account .sample-status { display: none; }
++}
++@media (max-width: 760px) {
++  .top-bar { height: auto; min-height: 76px; flex-wrap: wrap; gap: 12px; padding: 14px 16px 0; }
++  .brand { margin-right: auto; }
++  .brand-name { font-size: 23px; }
++  .brand .brand-badge { font-size: 10px; }
++  .brand-mark svg { width: 46px; height: 36px; }
++  .brand-english { font-size: 8px; }
++  .vertical-line { display: none; }
++  .account { margin-left: 0; }
++  .main-nav { order: 3; width: 100%; justify-content: center; gap: 26px; }
++  .main-nav a { padding: 10px 0 13px; font-size: 14px; }
++  main { padding: 18px 14px 32px; }
++  .panel { padding: 18px 16px; }
++  h1 { font-size: 25px; }
++  .footnote { font-size: 11px; }
++}
+diff --git a/admin_dashboard/src/ticket_guard_admin/static/theme_tokens.css b/admin_dashboard/src/ticket_guard_admin/static/theme_tokens.css
+new file mode 100644
+index 0000000..bd53c8a
+--- /dev/null
++++ b/admin_dashboard/src/ticket_guard_admin/static/theme_tokens.css
+@@ -0,0 +1,42 @@
++/* 색 · 글꼴 · 모양 한 곳 · 화면에서는 변수만 사용 · docs/ui.md 2장 · 예매 앱과 같은 테마 */
++:root {
++  --font-family: Pretendard, "Noto Sans KR", "Malgun Gothic", sans-serif;
++  --mono-font-family: "JetBrains Mono", Consolas, monospace;
++
++  --qa-blue: #1A56E8;
++  --qa-blue-dark: #1546C7;
++  --qa-blue-light: #E8F0FE;
++  --qa-blue-text: #1D4ED8;
++  --qa-blue-soft: #F4F8FF;
++
++  --db-orange: #F26B1D;  /* DB 전용 · 봇에 쓰지 않음 */
++  --db-orange-light: #FFF1E6;
++  --db-orange-text: #C2410C;
++
++  --fail-red: #E5484D;
++  --fail-red-light: #FDECEC;
++  --fail-red-text: #C62E33;
++  --pass-green: #16A34A;
++  --pass-green-light: #E8F7EE;
++
++  --text-color: #111827;
++  --strong-text-color: #1F2937;
++  --sub-text-color: #4B5563;
++  --muted-text-color: #8A94A6;
++  --page-background: #F2F5FA;
++  --card-background: #FFFFFF;
++  --line-color: #E3E8F0;
++  --soft-line-color: #EEF2F7;
++  --gray-chip-background: #EEF1F5;
++
++  --bot-human: #3B7BF5;
++  --bot-a: #7C5CE0;
++  --bot-b: #A78BFA;
++  --bot-c: #0EA5A4;
++  --bot-d: #E5484D;
++  --bot-new: #64748B;
++
++  --card-radius: 18px;
++  --small-card-radius: 14px;
++  --button-radius: 10px;
++}
+diff --git a/admin_dashboard/src/ticket_guard_admin/templates/brand_mark.svg b/admin_dashboard/src/ticket_guard_admin/templates/brand_mark.svg
+new file mode 100644
+index 0000000..768fc21
+--- /dev/null
++++ b/admin_dashboard/src/ticket_guard_admin/templates/brand_mark.svg
+@@ -0,0 +1 @@
++<svg viewBox="0 0 64 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g transform="rotate(-14 28 26)"><path d="M6 13h38a3 3 0 0 1 3 3v6a4 4 0 0 0 0 8v6a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-6a4 4 0 0 0 0-8v-6a3 3 0 0 1 3-3z" fill="#1A56E8"/><path d="M14 17v18" stroke="#fff" stroke-width="1.8" stroke-dasharray="2.4 2.6" opacity=".75"/><path d="M9 19v14" stroke="#4F80F0" stroke-width="3" stroke-linecap="round"/></g><path d="M45 12.5l11 4.2v8.6c0 7.4-4.8 12.3-11 15-6.2-2.7-11-7.6-11-15v-8.6z" fill="#fff" stroke="#1A56E8" stroke-width="3.2" stroke-linejoin="round"/><path d="M40 26.3l3.6 3.6 6.6-7.2" stroke="#1A56E8" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+diff --git a/admin_dashboard/src/ticket_guard_admin/templates/header.html b/admin_dashboard/src/ticket_guard_admin/templates/header.html
+new file mode 100644
+index 0000000..f075123
+--- /dev/null
++++ b/admin_dashboard/src/ticket_guard_admin/templates/header.html
+@@ -0,0 +1,26 @@
++{# QA와 동일한 브랜드·아이콘·배치. 관리자 앱 안에서 독립적으로 제공. #}
++{% macro nav_icon(name) -%}
++<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
++{% if name == 'home' %}<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/>
++{% elif name == 'flask' %}<path d="M9 3h6m-5 0v6L4 19a1.3 1.3 0 0 0 1 2h14a1.3 1.3 0 0 0 1-2L14 9V3M8 15h8"/>
++{% elif name == 'user' %}<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>
++{% else %}<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 4 18 4 18 0V5M3 12c0 4 18 4 18 0"/>{% endif %}
++</svg>
++{%- endmacro %}
++<header class="top-bar">
++  <a class="brand" href="/qa/">
++    <span class="brand-mark">{% include "brand_mark.svg" %}</span>
++    <span class="brand-text"><span class="brand-name">티켓가드</span><span class="brand-english">TICKET GUARD</span></span>
++    <span class="brand-badge">관리자 콘솔</span>
++  </a>
++  <span class="vertical-line"></span>
++  <nav class="main-tabs main-nav" aria-label="주 메뉴">
++    <a href="/qa/">{{ nav_icon('home') }}홈</a>
++    <a href="/qa/runs/new">{{ nav_icon('flask') }}QA 대시보드</a>
++    <a href="{{ base_path }}/" class="active" aria-current="page">{{ nav_icon('database') }}DB 대시보드</a>
++  </nav>
++  <div class="top-bar-right account">
++    <span class="target-chip sample-status"><i class="status-dot {{ 'is-down' if error is defined and error else 'is-preview' if error is not defined }}"></i>{{ ('DB 연결 실패' if error else 'DB 연결 정상') if error is defined else '샘플 데이터' }}</span>
++    <span class="admin-user">{{ nav_icon('user') }}{{ admin_user }}</span>
++  </div>
++</header>
+diff --git a/admin_dashboard/src/ticket_guard_admin/templates/screen_05_admin_dashboard.html b/admin_dashboard/src/ticket_guard_admin/templates/screen_05_admin_dashboard.html
+index d79a61e..0d49ec5 100644
+--- a/admin_dashboard/src/ticket_guard_admin/templates/screen_05_admin_dashboard.html
++++ b/admin_dashboard/src/ticket_guard_admin/templates/screen_05_admin_dashboard.html
+@@ -4,7 +4,10 @@
+   <meta charset="utf-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1">
+   <title>DB 대시보드 | TicketGuard QA</title>
+-  <link rel="stylesheet" href="{{ base_path }}/admin-static/dashboard.css">
++  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
++<link rel="stylesheet" href="{{ base_path }}/admin-static/theme_tokens.css">
++<link rel="stylesheet" href="{{ base_path }}/admin-static/dashboard.css">
++<link rel="stylesheet" href="{{ base_path }}/admin-static/shell.css">
+   <script src="{{ base_path }}/admin-static/dashboard.js" defer></script>
+ </head>
+ <body data-review-owner="{{ admin_user }}" data-review-scope="{{ base_path }}">
+@@ -29,13 +32,9 @@
+ <article class="metric {{ tone }}"><div class="symbol">{{ icon(name) }}</div><div><h3>{{ label }}</h3><strong>{{ value }}</strong></div></article>
+ {%- endmacro %}
+ <a class="skip-link" href="#main">본문 바로가기</a>
+-<header class="top-bar">
+-  <a class="brand" href="{{ base_path }}/"><svg viewBox="0 0 64 48" aria-hidden="true"><g transform="rotate(-14 28 26)"><path d="M6 13h38v9a4 4 0 0 0 0 8v9H6v-9a4 4 0 0 0 0-8Z" fill="currentColor"/><path d="M14 17v18" stroke="white" stroke-width="2" stroke-dasharray="3 3"/></g><path d="m45 12 11 5v8c0 8-5 13-11 16-6-3-11-8-11-16v-8Z" fill="white" stroke="currentColor" stroke-width="3"/><path d="m40 26 4 4 6-7" stroke="currentColor" stroke-width="3" fill="none"/></svg><span>티켓가드<small>TICKET GUARD</small></span><b>QA 콘솔</b></a>
+-  <nav class="main-nav" aria-label="주 메뉴"><a href="{{ base_path }}/">{{ icon('home') }}홈</a><a href="/qa/runs/new">{{ icon('flask') }}QA 대시보드</a><a href="{{ base_path }}/db" class="active" aria-current="page">{{ icon('database') }}DB 대시보드</a></nav>
+-  <div class="account"><span class="sample-status"><i></i>Mock · 샘플 데이터</span><span>{{ icon('user') }}{{ admin_user }}</span></div>
+-</header>
++{% include "header.html" %}
+ <main id="main">
+-  <div class="page-heading"><h1>DB 대시보드 <span>읽기 전용</span></h1><b class="chip blue">샘플 데이터</b><time>{{ snapshot }}</time></div>
++  <div class="page-heading"><h1>DB 대시보드</h1><b class="chip blue">샘플 데이터</b><time>{{ snapshot }}</time></div>
+   <div class="sample-notice">샘플 데이터 기반 화면 시안 · 실제 DB 연결 없음</div>
+   {% if run_id %}<p class="run-context">Run ID · {{ run_id }} · 샘플 데이터</p>{% endif %}
+   <nav class="view-tabs" aria-label="DB 대시보드 화면"><button type="button" data-view="flow" class="selected" aria-current="page">흐름 분석</button><button type="button" data-view="activity">의심 활동</button><button type="button" data-view="user">사용자 상세</button></nav>
+diff --git a/admin_dashboard/src/ticket_guard_admin/templates/screen_05_live_dashboard.html b/admin_dashboard/src/ticket_guard_admin/templates/screen_05_live_dashboard.html
+index 0050854..fb694eb 100644
+--- a/admin_dashboard/src/ticket_guard_admin/templates/screen_05_live_dashboard.html
++++ b/admin_dashboard/src/ticket_guard_admin/templates/screen_05_live_dashboard.html
+@@ -1,8 +1,11 @@
+ <!doctype html>
+-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DB 관리자 대시보드 | TicketGuard</title><link rel="stylesheet" href="{{ base_path }}/admin-static/dashboard.css"><script src="{{ base_path }}/admin-static/live_dashboard.js" defer></script></head>
++<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DB 관리자 대시보드 | TicketGuard</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
++<link rel="stylesheet" href="{{ base_path }}/admin-static/theme_tokens.css">
++<link rel="stylesheet" href="{{ base_path }}/admin-static/dashboard.css">
++<link rel="stylesheet" href="{{ base_path }}/admin-static/shell.css"><script src="{{ base_path }}/admin-static/live_dashboard.js" defer></script></head>
+ <body>
+-<header class="top-bar"><a class="brand" href="/"><span>티켓가드<small>TICKET GUARD</small></span><b>관리자 콘솔</b></a><nav class="main-nav" aria-label="주 메뉴"><a href="/">⌂ 홈</a><a href="/qa/runs/new">QA 대시보드</a><a href="{{ base_path }}/" class="active" aria-current="page">DB 대시보드</a></nav><div class="account"><span class="sample-status">{{ 'DB 연결 실패' if error else 'DB 연결 정상' }}</span><span>{{ admin_user }}</span></div></header>
+-<main><div class="page-heading"><h1>DB 대시보드 <span>읽기 전용</span></h1><b class="chip blue">{{ database if not error else '연결 확인 필요' }}</b>{% if not error %}<time>조회 시각 {{ loaded_at }}</time>{% endif %}</div>
++{% include "header.html" %}
++<main><div class="page-heading"><h1>DB 대시보드</h1><b class="chip blue">{{ database if not error else '연결 확인 필요' }}</b>{% if not error %}<time>조회 시각 {{ loaded_at }}</time>{% endif %}</div>
+ {% if error %}<div class="sample-notice" role="alert">{{ error }}</div>{% else %}
+ <div class="sample-notice">조회 원본: {{ database }}.clean_events · 원본 집계: quarantine_events / event_metrics · DB 쓰기 없음</div>
+ {% if is_truncated %}<div class="info-banner" role="status">선택 조건 {{ matched }}건 중 최근 {{ limit }}건 분석 · 전체 기간 지표로 해석 불가</div>{% endif %}
+diff --git a/admin_dashboard/tests/test_admin_dashboard_pages.py b/admin_dashboard/tests/test_admin_dashboard_pages.py
+index ada7053..919d569 100644
+--- a/admin_dashboard/tests/test_admin_dashboard_pages.py
++++ b/admin_dashboard/tests/test_admin_dashboard_pages.py
+@@ -22,6 +22,7 @@ def test_preview_never_connects_to_system_database(admin_settings, monkeypatch):
+     assert all(title in page.text for title in ("흐름 분석", "의심 활동", "사용자 상세"))
+     assert "RUNNING" not in page.text
+     assert "&lt;script&gt;" in page.text
++    assert 'href="/qa/"' in page.text
+     assert 'href="/qa/runs/new"' in page.text
+     assert 'href="/admin/admin-static/dashboard.css"' in page.text
+     assert client.get("/admin-static/dashboard.css").status_code == 200
+diff --git a/mongo/compose.lan.yml b/mongo/compose.lan.yml
+new file mode 100644
+index 0000000..19a133e
+--- /dev/null
++++ b/mongo/compose.lan.yml
+@@ -0,0 +1,6 @@
++# Optional team access on the host LAN address; keep compose.local.yml for localhost.
++# docker compose -p ticket-guard-workspace-db -f compose.yml -f mongo/compose.local.yml -f mongo/compose.lan.yml --profile mongo up -d --no-deps mongo
++services:
++  mongo:
++    ports:
++      - "${MONGO_LAN_BIND_IP:?Set the host LAN IPv4 address in .env}:${MONGO_HOST_PORT:-27017}:27017"
