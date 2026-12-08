@@ -1,0 +1,11 @@
+commit 8f156d9dce0bca1c5803b10b6b8c6b0452e91eff
+Merge: cc505fb 006324a
+Author:     류지예 <callijee22@gmail.com>
+AuthorDate: Tue Nov 24 10:09:07 2026 +0900
+Commit:     GitHub <noreply@github.com>
+CommitDate: Tue Nov 24 10:09:07 2026 +0900
+
+    Merge pull request #46 from seoloo/admin_dashboard
+    
+    [류지예]관리자페이지 수정-메인 UI조정
+

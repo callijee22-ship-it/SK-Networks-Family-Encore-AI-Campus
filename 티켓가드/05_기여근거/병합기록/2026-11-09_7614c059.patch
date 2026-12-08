@@ -1,0 +1,30 @@
+commit 7614c059237f651eeec5c9abf5e9fac5acbd9551
+Merge: 9c27d2b 75c4dad
+Author:     류지예 <callijee22@gmail.com>
+AuthorDate: Mon Nov 9 17:20:19 2026 +0900
+Commit:     류지예 <callijee22@gmail.com>
+CommitDate: Mon Nov 9 17:20:19 2026 +0900
+
+    Merge branch 'main' into admin_dashboard
+
+diff --cc qa/src/ticket_guard_qa/dashboard/templates/screen_02_test_setup.html
+index 2a16332,4dd52a7..77f8bf3
+--- a/qa/src/ticket_guard_qa/dashboard/templates/screen_02_test_setup.html
++++ b/qa/src/ticket_guard_qa/dashboard/templates/screen_02_test_setup.html
+@@@ -85,14 -87,10 +87,10 @@@
+      </div>
+  
+      <div class="setup-row">
+ -      <div><div class="row-title">트래픽 구성</div><div class="row-hint">Ground Truth 자동 생성</div></div>
+ +      <div><div class="row-title">트래픽 구성</div><div class="row-hint">합계 100% · 나머지 비율 자동 조정</div></div>
+        <div>
+          <div class="traffic-bar" id="traffic-bar">
+-           <span data-share="human_percent" style="background:var(--bot-human)">정상</span>
+-           <span data-share="bot_a_percent" style="background:var(--bot-a)">A</span>
+-           <span data-share="bot_b_percent" style="background:var(--bot-b)">B</span>
+-           <span data-share="bot_c_percent" style="background:var(--bot-c)">C</span>
+-           <span data-share="bot_d_percent" style="background:var(--bot-d)">D</span>
++           {% for info in traffic_types %}<span data-share="percent_{{ info.actor_type.value }}" style="background:var(--{{ info.color_token }})">{{ info.short_name }}</span>{% endfor %}
+          </div>
+          <div class="traffic-inputs">
+            {% set mix = run_config.traffic_mix %}

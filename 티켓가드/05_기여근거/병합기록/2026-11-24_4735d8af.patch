@@ -1,0 +1,42 @@
+commit 4735d8af29a2fb8ea219522e3c590895660f5d66
+Merge: 6b97ded 47945b2
+Author:     류지예 <callijee22@gmail.com>
+AuthorDate: Tue Nov 24 12:25:17 2026 +0900
+Commit:     류지예 <callijee22@gmail.com>
+CommitDate: Tue Nov 24 12:25:17 2026 +0900
+
+    Merge commit '47945b2' into develop
+
+diff --cc compose.gateway.yml
+index 0e8baf6,0e8baf6..149aa19
+--- a/compose.gateway.yml
++++ b/compose.gateway.yml
+@@@ -23,7 -23,7 +23,8 @@@ services
+        TICKET_GUARD_QA_TEST_ACCOUNT_COUNT: ${QA_TEST_ACCOUNT_COUNT:-0}
+        TICKET_GUARD_QA_TEST_ACCOUNT_PASSWORD: ${QA_TEST_ACCOUNT_PASSWORD:-}
+        TICKET_GUARD_QA_CAPTCHA_FIXED_ANSWER: ${QA_CAPTCHA_FIXED_ANSWER:-}
+--      TICKET_GUARD_QA_QA_DATABASE_URL: sqlite:////qa/qa_data/qa.db
+++      # MongoDB URI is supplied by qa/compose.qa-db.yml or an explicit environment setting.
+++      TICKET_GUARD_QA_QA_DATABASE_URL: ${TICKET_GUARD_QA_QA_DATABASE_URL:-}
+        TICKET_GUARD_QA_REPORT_OUTPUT_DIR: /qa/qa_data/reports
+      volumes:
+        - qa-data:/qa/qa_data
+diff --cc qa/tests/unit_tests/test_qa_database_backends.py
+index 0000000,0000000..548ed9c
+new file mode 100644
+--- /dev/null
++++ b/qa/tests/unit_tests/test_qa_database_backends.py
+@@@ -1,0 -1,0 +1,13 @@@
+++"""QA DB는 MongoDB만 허용하고 이전 관계형 연결 주소를 거절한다."""
+++import pytest
+++
+++from ticket_guard_qa.qa_database.database import QaDatabaseConfigError, connect_qa_database
+++
+++
+++@pytest.mark.parametrize("database_url", [
+++    "postgresql://localhost/ticketguard_qa",
+++    "postgresql+psycopg://localhost/ticketguard_qa",
+++])
+++def test_postgres_url_is_rejected_with_mongodb_setup_hint(database_url):
+++    with pytest.raises(QaDatabaseConfigError, match="compose.qa-db.yml"):
+++        connect_qa_database(database_url)

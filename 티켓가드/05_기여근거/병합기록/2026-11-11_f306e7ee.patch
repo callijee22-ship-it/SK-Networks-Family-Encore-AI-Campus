@@ -1,0 +1,11 @@
+commit f306e7ee37e596a3de48ec3500149d49b46ff6be
+Merge: 5bcb8d9 6b97ded
+Author:     류지예 <callijee22@gmail.com>
+AuthorDate: Wed Nov 11 09:05:38 2026 +0900
+Commit:     GitHub <noreply@github.com>
+CommitDate: Wed Nov 11 09:05:38 2026 +0900
+
+    Merge pull request #33 from seoloo/develop
+    
+    [류지예] 오류 처리 화면 추가 및 메인 테마 공통화
+

@@ -1,15 +1,9 @@
 ﻿원본경로,제외사유
-output/presentation/.chart-data-9bWp3F/candidate.pptx,실행 환경·캐시·외부 도구
 output/presentation/.chart-data-9bWp3F/chart-data-snapshot.json,실행 환경·캐시·외부 도구
-output/presentation/.chart-data-jXRkmS/candidate.pptx,실행 환경·캐시·외부 도구
 output/presentation/.chart-data-jXRkmS/chart-data-snapshot.json,실행 환경·캐시·외부 도구
-output/presentation/.chart-data-mN2tnF/candidate.pptx,실행 환경·캐시·외부 도구
 output/presentation/.chart-data-mN2tnF/chart-data-snapshot.json,실행 환경·캐시·외부 도구
-output/presentation/.chart-data-OTridR/candidate.pptx,실행 환경·캐시·외부 도구
 output/presentation/.chart-data-OTridR/chart-data-snapshot.json,실행 환경·캐시·외부 도구
-output/presentation/.chart-data-tdsUEk/candidate.pptx,실행 환경·캐시·외부 도구
 output/presentation/.chart-data-tdsUEk/chart-data-snapshot.json,실행 환경·캐시·외부 도구
-output/presentation/.chart-data-zhD0iT/candidate.pptx,실행 환경·캐시·외부 도구
 output/presentation/.chart-data-zhD0iT/chart-data-snapshot.json,실행 환경·캐시·외부 도구
 output/presentation/archive/presentation-15min/build/build.log,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-15min/build/finalize.log,빌드 중간 산출물·렌더링 검사용 파일
@@ -32,7 +26,6 @@ output/presentation/archive/presentation-15min/build/slide-14.png,빌드 중간 
 output/presentation/archive/presentation-15min/build/slide-15.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-15min/build/slide-16.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-15min/build/slide-17.png,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/archive/presentation-15min/build/TicketGuard_15min_candidate.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-15min/build/TicketGuard_15min_candidate.pptx.inspect.ndjson,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-15min-v2/build/build.log,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-15min-v2/build/chart-snapshot.log,빌드 중간 산출물·렌더링 검사용 파일
@@ -56,14 +49,9 @@ output/presentation/archive/presentation-15min-v2/build/slide-14.png,빌드 중�
 output/presentation/archive/presentation-15min-v2/build/slide-15.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-15min-v2/build/slide-16.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-15min-v2/build/slide-17.png,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/archive/presentation-15min-v2/build/TicketGuard_15min_candidate.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-15min-v2/build/TicketGuard_15min_candidate.pptx.inspect.ndjson,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/archive/presentation-15min-v2/build/TicketGuard_charts.pptx,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/archive/presentation-beginner/.chart-data-CdqyJo/candidate.pptx,실행 환경·캐시·외부 도구
 output/presentation/archive/presentation-beginner/.chart-data-CdqyJo/chart-data-snapshot.json,실행 환경·캐시·외부 도구
-output/presentation/archive/presentation-beginner/.chart-data-W5BjUg/candidate.pptx,실행 환경·캐시·외부 도구
 output/presentation/archive/presentation-beginner/.chart-data-W5BjUg/chart-data-snapshot.json,실행 환경·캐시·외부 도구
-output/presentation/archive/presentation-beginner/build/candidate.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-beginner/build/candidate.pptx.inspect.ndjson,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-beginner/build/slide-01.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-beginner/build/slide-02.png,빌드 중간 산출물·렌더링 검사용 파일
@@ -91,9 +79,7 @@ output/presentation/archive/presentation-corrected/build/review-11.png,빌드 �
 output/presentation/archive/presentation-corrected/build/review-19.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-corrected/build/slide-11.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-corrected/build/slide-19.png,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/archive/presentation-corrected/build/TicketGuard_candidate.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-corrected/build/TicketGuard_candidate.pptx.inspect.ndjson,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/archive/presentation-corrected/build/TicketGuard_quality.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-final-hq/build/build.log,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-final-hq/build/chart-snapshot.log,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-final-hq/build/finalize.log,빌드 중간 산출물·렌더링 검사용 파일
@@ -119,10 +105,7 @@ output/presentation/archive/presentation-final-hq/build/slide-18.png,빌드 중�
 output/presentation/archive/presentation-final-hq/build/slide-19.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-final-hq/build/slide-20.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-final-hq/build/slide-21.png,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/archive/presentation-final-hq/build/TicketGuard_candidate.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-final-hq/build/TicketGuard_candidate.pptx.inspect.ndjson,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/archive/presentation-final-hq/build/TicketGuard_charts.pptx,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/archive/presentation-final-hq/build/TicketGuard_quality.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-rebuild/build/build.log,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-rebuild/build/chart-snapshot.log,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-rebuild/build/finalize.log,빌드 중간 산출물·렌더링 검사용 파일
@@ -149,15 +132,10 @@ output/presentation/archive/presentation-rebuild/build/slide-18.png,빌드 중�
 output/presentation/archive/presentation-rebuild/build/slide-19.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-rebuild/build/slide-20.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-rebuild/build/slide-21.png,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/archive/presentation-rebuild/build/TicketGuard_candidate.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-rebuild/build/TicketGuard_candidate.pptx.inspect.ndjson,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/archive/presentation-rebuild/build/TicketGuard_charts.pptx,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/archive/presentation-stage/.chart-data-edz0zM/candidate.pptx,실행 환경·캐시·외부 도구
 output/presentation/archive/presentation-stage/.chart-data-edz0zM/chart-data-snapshot.json,실행 환경·캐시·외부 도구
-output/presentation/archive/presentation-stage/.chart-data-XAxzA8/candidate.pptx,실행 환경·캐시·외부 도구
 output/presentation/archive/presentation-stage/.chart-data-XAxzA8/chart-data-snapshot.json,실행 환경·캐시·외부 도구
 output/presentation/archive/presentation-stage/build/intent-poster.png,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/archive/presentation-stage/build/motion-candidate.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-stage/build/opening-poster.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-stage/build/overview.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-stage/build/slide-01.png,빌드 중간 산출물·렌더링 검사용 파일
@@ -177,15 +155,10 @@ output/presentation/archive/presentation-stage/build/slide-14.png,빌드 중간 
 output/presentation/archive/presentation-stage/build/slide-15.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-stage/build/slide-16.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-stage/build/slide-17.png,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/archive/presentation-stage/build/static-candidate.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-stage/build/static-candidate.pptx.inspect.ndjson,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/archive/presentation-stage-team/.chart-data-OQKnvU/candidate.pptx,실행 환경·캐시·외부 도구
 output/presentation/archive/presentation-stage-team/.chart-data-OQKnvU/chart-data-snapshot.json,실행 환경·캐시·외부 도구
-output/presentation/archive/presentation-template/build/animated-candidate.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-template/build/animated-cover-preview.png,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/archive/presentation-template/build/candidate.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-template/build/candidate.pptx.inspect.ndjson,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/archive/presentation-template/build/layered-candidate.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-template/build/slide-01.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-template/build/slide-02.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/archive/presentation-template/build/slide-03.png,빌드 중간 산출물·렌더링 검사용 파일
@@ -242,7 +215,6 @@ output/presentation/build/attached-before-17.png,빌드 중간 산출물·렌더
 output/presentation/build/attached-before-18.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/attached-before-19.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/attached-before-overview.png,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/build/attached-updated-candidate.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/compact-print/clean-2.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/compact-print/final-1.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/compact-print/final-2.png,빌드 중간 산출물·렌더링 검사용 파일
@@ -282,7 +254,6 @@ output/presentation/build/compact-print/slide-19.png,빌드 중간 산출물·�
 output/presentation/build/compact-print/slide-20.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/compact-print/slide-21.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/compact-print/slide-22.png,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/build/compact-print/static-for-print.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/concrete-01.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/concrete-02.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/concrete-03.png,빌드 중간 산출물·렌더링 검사용 파일
@@ -302,8 +273,6 @@ output/presentation/build/concrete-16.png,빌드 중간 산출물·렌더링 검
 output/presentation/build/concrete-17.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/concrete-18.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/concrete-19.png,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/build/concrete-candidate.pptx,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/build/concrete-diagrams.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/concrete-diagrams.pptx.inspect.ndjson,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/data-complete-01.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/data-complete-02.png,빌드 중간 산출물·렌더링 검사용 파일
@@ -329,9 +298,7 @@ output/presentation/build/data-complete-21.png,빌드 중간 산출물·렌더�
 output/presentation/build/data-complete-22.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/data-complete-23.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/data-complete-24.png,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/build/data-complete-authored.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/data-complete-authored.pptx.inspect.ndjson,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/build/data-complete-candidate.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/defensible-01.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/defensible-02.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/defensible-03.png,빌드 중간 산출물·렌더링 검사용 파일
@@ -362,9 +329,7 @@ output/presentation/build/defensible-27.png,빌드 중간 산출물·렌더링 �
 output/presentation/build/defensible-28.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/defensible-29.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/defensible-30.png,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/build/defensible-authored.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/defensible-authored.pptx.inspect.ndjson,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/build/defensible-candidate.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/drive-redesign-01.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/drive-redesign-02.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/drive-redesign-03.png,빌드 중간 산출물·렌더링 검사용 파일
@@ -385,8 +350,6 @@ output/presentation/build/drive-redesign-17.png,빌드 중간 산출물·렌더�
 output/presentation/build/drive-redesign-18.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/drive-redesign-19.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/drive-redesign-20.png,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/build/drive-redesign-candidate.pptx,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/build/drive-redesign-diagrams.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/drive-redesign-diagrams.pptx.inspect.ndjson,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/drive-source-0-14.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/drive-source-0-2.png,빌드 중간 산출물·렌더링 검사용 파일
@@ -408,9 +371,7 @@ output/presentation/build/evidence-run-latency.png,빌드 중간 산출물·렌�
 output/presentation/build/evidence-run-measurements.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/evidence-run-suites.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/evidence-run-verdict.png,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/build/final15/authored-notes.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/final15/authored-notes.pptx.inspect.ndjson,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/build/final15/candidate.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/final15/montage-1.jpg,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/final15/montage-17.jpg,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/final15/montage-9.jpg,빌드 중간 산출물·렌더링 검사용 파일
@@ -485,7 +446,6 @@ output/presentation/build/final15/slide-19.png,빌드 중간 산출물·렌더�
 output/presentation/build/final15/slide-20.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/final15/slide-21.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/final15/slide-22.png,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/build/final15/visual/candidate.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/final15/visual/final-11.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/final15/visual/final-12.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/final15/visual/final-14.png,빌드 중간 산출물·렌더링 검사용 파일
@@ -500,7 +460,6 @@ output/presentation/build/final15/visual/replacement-1.png,빌드 중간 산출�
 output/presentation/build/final15/visual/replacement-2.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/final15/visual/replacement-3.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/final15/visual/replacement-4.png,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/build/final15/visual/replacement-slides.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/final15/visual/replacement-slides.pptx.inspect.ndjson,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/integrated-01.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/integrated-02.png,빌드 중간 산출물·렌더링 검사용 파일
@@ -530,11 +489,8 @@ output/presentation/build/integrated-25.png,빌드 중간 산출물·렌더링 �
 output/presentation/build/integrated-26.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/integrated-27.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/integrated-28.png,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/build/integrated-authored.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/integrated-authored.pptx.inspect.ndjson,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/build/integrated-candidate.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/intent-poster.png,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/build/logo-compat/autoplay-candidate.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/logo-compat/frame-49.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/logo-compat/frame-55.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/logo-compat/frame-60.png,빌드 중간 산출물·렌더링 검사용 파일
@@ -544,7 +500,6 @@ output/presentation/build/logo-compat/tools/imageio_ffmpeg-0.8.2-py3-none-win_am
 output/presentation/build/logo-compat/video-slide-1.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/logo-compat/video-slide-2.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/logo-compat/video-slide-22.png,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/build/motion-candidate.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/opening-poster.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/print-script/contact-1.jpg,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/print-script/contact-7.jpg,빌드 중간 산출물·렌더링 검사용 파일
@@ -589,8 +544,6 @@ output/presentation/build/screen-evidence-19.png,빌드 중간 산출물·렌더
 output/presentation/build/screen-evidence-20.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/screen-evidence-21.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/screen-evidence-22.png,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/build/screen-evidence-candidate.pptx,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/build/screen-evidence-slides.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/screen-evidence-slides.pptx.inspect.ndjson,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/slide-01.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/slide-02.png,빌드 중간 산출물·렌더링 검사용 파일
@@ -636,9 +589,7 @@ output/presentation/build/source-main-16.png,빌드 중간 산출물·렌더링 
 output/presentation/build/source-main-17.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/source-main-18.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/source-main-19.png,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/build/source-main-authored.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/source-main-authored.pptx.inspect.ndjson,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/build/source-main-candidate.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/source-network-sequence.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/source-qa-boundary.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/source-qa-p34-1.png,빌드 중간 산출물·렌더링 검사용 파일
@@ -652,8 +603,5 @@ output/presentation/build/source-qa-p37-2.png,빌드 중간 산출물·렌더링
 output/presentation/build/source-qa-p38-1.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/source-raw-sequence.png,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/source-save-publish.png,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/build/static-candidate.pptx,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/static-candidate.pptx.inspect.ndjson,빌드 중간 산출물·렌더링 검사용 파일
 output/presentation/build/TicketGuard_수정본_미리보기.png,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/build/교체전_TicketGuard_발표자료.pptx,빌드 중간 산출물·렌더링 검사용 파일
-output/presentation/build/교체전_TicketGuard_발표자료_최종구성.pptx,빌드 중간 산출물·렌더링 검사용 파일

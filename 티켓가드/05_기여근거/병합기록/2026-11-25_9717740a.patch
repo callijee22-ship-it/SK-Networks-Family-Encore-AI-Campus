@@ -1,0 +1,11 @@
+commit 9717740a406edca3c4b731a6023e4894b298f65e
+Merge: f1397c8 9a14c1f
+Author:     류지예 <callijee22@gmail.com>
+AuthorDate: Wed Nov 25 16:30:22 2026 +0900
+Commit:     GitHub <noreply@github.com>
+CommitDate: Wed Nov 25 16:30:22 2026 +0900
+
+    Merge pull request #55 from seoloo/develop
+    
+    [류지예]공연별 예매 오픈·좌석 초기화 구현 및 카테고리 재분류
+

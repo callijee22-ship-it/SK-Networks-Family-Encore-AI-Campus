@@ -1,0 +1,11 @@
+commit 4ac8b856d6155450eca54652aa3770b14eaf8fef
+Merge: 6237bf9 5715739
+Author:     류지예 <callijee22@gmail.com>
+AuthorDate: Tue Nov 10 12:26:47 2026 +0900
+Commit:     GitHub <noreply@github.com>
+CommitDate: Tue Nov 10 12:26:47 2026 +0900
+
+    Merge pull request #29 from seoloo/develop
+    
+    [류지예] 사용자 UI 통일 및 게시판 페이지·예매 입장 제한 추가
+

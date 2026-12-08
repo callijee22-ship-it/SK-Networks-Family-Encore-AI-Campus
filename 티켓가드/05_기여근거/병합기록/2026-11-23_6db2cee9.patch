@@ -1,0 +1,11 @@
+commit 6db2cee9918897afee5d87663332f7284c6cdd4a
+Merge: 9255f2f 73a9977
+Author:     류지예 <callijee22@gmail.com>
+AuthorDate: Mon Nov 23 17:50:37 2026 +0900
+Commit:     GitHub <noreply@github.com>
+CommitDate: Mon Nov 23 17:50:37 2026 +0900
+
+    Merge pull request #44 from seoloo/admin_dashboard
+    
+    [류지예]관리자페이지 UI조정
+

@@ -1,0 +1,11 @@
+commit ba27490d040b4afa084df2ec2b732f2858b4e8ad
+Merge: 5ee13ba a387a0a
+Author:     류지예 <callijee22@gmail.com>
+AuthorDate: Tue Nov 24 17:34:25 2026 +0900
+Commit:     GitHub <noreply@github.com>
+CommitDate: Tue Nov 24 17:34:25 2026 +0900
+
+    Merge pull request #53 from seoloo/develop
+    
+    [류지예] 회원가입 이벤트 생성
+

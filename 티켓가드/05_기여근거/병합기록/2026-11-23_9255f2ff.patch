@@ -1,0 +1,11 @@
+commit 9255f2fffc0327c5c852762eb4e44a17172eeef6
+Merge: 7cdaab7 f2a4e5c
+Author:     류지예 <callijee22@gmail.com>
+AuthorDate: Mon Nov 23 14:40:44 2026 +0900
+Commit:     GitHub <noreply@github.com>
+CommitDate: Mon Nov 23 14:40:44 2026 +0900
+
+    Merge pull request #43 from seoloo/admin_dashboard
+    
+    [류지예] Spark 이상탐지 적재 및 관리자 사전·사후 탐지 화면 구현
+

@@ -1,0 +1,11 @@
+commit c9a8f39e41f4a33f467934ee0f7d2566344e4b3e
+Merge: 9723e62 c1a4d31
+Author:     류지예 <callijee22@gmail.com>
+AuthorDate: Tue Nov 24 10:42:26 2026 +0900
+Commit:     GitHub <noreply@github.com>
+CommitDate: Tue Nov 24 10:42:26 2026 +0900
+
+    Merge pull request #48 from seoloo/admin_dashboard
+    
+    [류지예]로그아웃 버튼 추가,메인 상단바 고정
+

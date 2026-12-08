@@ -1,0 +1,11 @@
+commit bd6e45fb3f5d33e45fe45b692a47b818acc600a7
+Merge: 2e291d3 7fb0669
+Author:     류지예 <callijee22@gmail.com>
+AuthorDate: Mon Nov 9 14:08:51 2026 +0900
+Commit:     GitHub <noreply@github.com>
+CommitDate: Mon Nov 9 14:08:51 2026 +0900
+
+    Merge pull request #24 from seoloo/admin_dashboard
+    
+    [류지예]관리자 전용 대시보드 DB연결
+

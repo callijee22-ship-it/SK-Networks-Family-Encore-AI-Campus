@@ -1,0 +1,11 @@
+commit 080a1ca1e9b3e5cbf327a9c0c43a8e1b1815b5c2
+Merge: 6df9c63 7b6f9b8
+Author:     류지예 <callijee22@gmail.com>
+AuthorDate: Fri Nov 6 14:35:52 2026 +0900
+Commit:     GitHub <noreply@github.com>
+CommitDate: Fri Nov 6 14:35:52 2026 +0900
+
+    Merge pull request #14 from seoloo/develop
+    
+    [류지예] Kafka로 뽑은 DB 저장 완료:대쉬보드 연결 전
+

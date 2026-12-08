@@ -1,0 +1,11 @@
+commit 9723e6267f620700958f9d74e225bf7a36fea06b
+Merge: 8f156d9 1ce0a53
+Author:     류지예 <callijee22@gmail.com>
+AuthorDate: Tue Nov 24 10:30:44 2026 +0900
+Commit:     GitHub <noreply@github.com>
+CommitDate: Tue Nov 24 10:30:44 2026 +0900
+
+    Merge pull request #47 from seoloo/admin_dashboard
+    
+    [류지예]관리자페이지 메인화면 사이드바 조정
+
