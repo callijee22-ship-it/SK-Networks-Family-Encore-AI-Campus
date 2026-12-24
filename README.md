@@ -77,7 +77,7 @@ HDFS 로그에서 이상 블록을 예측하고, 드리프트 감지·재학습�
 - **통합 실행**: API·MLflow·Airflow·대시보드를 함께 띄우는 Docker Compose와 단일 서버용 k3s 설정, 운영 스크립트를 구성했습니다.
 - **화면 원칙**: 기록이 없는 값은 0으로 채우지 않고 `—`나 "모름"으로 표시합니다.
 
-[프로젝트와 개인 기여 보기](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/tree/04_%EB%AF%B8%EC%A0%95) · [대시보드 화면](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/tree/04_%EB%AF%B8%EC%A0%95/01_%EB%8C%80%EC%8B%9C%EB%B3%B4%EB%93%9C%ED%99%94%EB%A9%B4) · [기여 근거](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/blob/04_%EB%AF%B8%EC%A0%95/04_%EA%B8%B0%EC%97%AC%EA%B7%BC%EA%B1%B0/%EA%B8%B0%EC%A4%80%EA%B3%BC%ED%95%9C%EA%B3%84.md)
+[프로젝트와 개인 기여 보기](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/tree/04_%EB%AF%B8%EC%A0%95) · [대시보드 화면](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/tree/04_%EB%AF%B8%EC%A0%95/01_%EB%8C%80%EC%8B%9C%EB%B3%B4%EB%93%9C%ED%99%94%EB%A9%B4) · [작업 보고서](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/blob/04_%EB%AF%B8%EC%A0%95/05_%EC%9E%91%EC%97%85%EB%B3%B4%EA%B3%A0%EC%84%9C.md) · [기여 근거](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/blob/04_%EB%AF%B8%EC%A0%95/04_%EA%B8%B0%EC%97%AC%EA%B7%BC%EA%B1%B0/%EA%B8%B0%EC%A4%80%EA%B3%BC%ED%95%9C%EA%B3%84.md)
 
 ## MAIN. 부엉이뷰 (OwlView)
 ### 뷰엉이 알림·보호자 앱 · 파이널 프로젝트
@@ -95,6 +95,13 @@ HDFS 로그에서 이상 블록을 예측하고, 드리프트 감지·재학습�
 | "오탐", "미탐"이라는 판단 문구가 어려움 | "잘못된 알림", "알림 안 옴"으로 풀어 쓰고 아이콘 모양도 구분 |
 | 영상을 보기까지 단계가 많음 | 알림을 누르면 영상 확인 화면이 바로 열리고, 그 아래에 판단·신고 버튼을 모으도록 설계 |
 | 전송이 끊겨 다시 보낸 의견이 중복될 수 있음 | 의견마다 고유 번호를 붙여 한 번만 저장. 모의 서버 시험으로 확인 |
+
+| 앱 구조도 | 실행 화면(사건 상세) |
+|:---:|:---:|
+| <img src="https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/raw/MAIN_%EB%B6%80%EC%97%89%EC%9D%B4%EB%B7%B0/%EB%AC%B8%EC%84%9C/%EA%B7%B8%EB%A6%BC/%EC%95%B1_%EA%B5%AC%EC%A1%B0%EB%8F%84.png" alt="알림이 앱으로 들어와 사건 상세와 의견 보내기로 이어지는 구조도" width="440"> | <img src="https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/raw/MAIN_%EB%B6%80%EC%97%89%EC%9D%B4%EB%B7%B0/%EC%8B%A4%ED%96%89%ED%99%94%EB%A9%B4/02_%EC%82%AC%EA%B1%B4_%EC%83%81%EC%84%B8.webp" alt="모의 데이터로 실행한 앱의 사건 상세" width="240"> |
+
+**설계 기록** · [앱 아키텍처](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/blob/MAIN_%EB%B6%80%EC%97%89%EC%9D%B4%EB%B7%B0/%EB%AC%B8%EC%84%9C/01_%EC%95%B1_%EC%95%84%ED%82%A4%ED%85%8D%EC%B2%98.md) · [구현 방식 결정 문서](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/blob/MAIN_%EB%B6%80%EC%97%89%EC%9D%B4%EB%B7%B0/%EB%AC%B8%EC%84%9C/02_%EA%B5%AC%ED%98%84%EB%B0%A9%EC%8B%9D_%EA%B2%B0%EC%A0%95%EB%AC%B8%EC%84%9C.md) · [FCM 푸시 구축 매뉴얼](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/blob/MAIN_%EB%B6%80%EC%97%89%EC%9D%B4%EB%B7%B0/%EB%AC%B8%EC%84%9C/03_FCM_%ED%91%B8%EC%8B%9C_%EA%B5%AC%EC%B6%95_%EB%A7%A4%EB%89%B4%EC%96%BC.md)  
+**디자인 과정** · [1차 시안](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/tree/MAIN_%EB%B6%80%EC%97%89%EC%9D%B4%EB%B7%B0/%EB%94%94%EC%9E%90%EC%9D%B8/%EC%8B%9C%EC%95%881_%EC%84%B8%EA%B0%80%EC%A7%80_%EB%B0%A9%ED%96%A5) · [2차 시안](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/tree/MAIN_%EB%B6%80%EC%97%89%EC%9D%B4%EB%B7%B0/%EB%94%94%EC%9E%90%EC%9D%B8/%EC%8B%9C%EC%95%882_%EC%9E%85%EC%B2%B4_%EA%B7%B8%EB%A6%BC) · [스타일 가이드](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/tree/MAIN_%EB%B6%80%EC%97%89%EC%9D%B4%EB%B7%B0/%EB%94%94%EC%9E%90%EC%9D%B8/%EC%8A%A4%ED%83%80%EC%9D%BC%EA%B0%80%EC%9D%B4%EB%93%9C) · [컴포넌트 가이드](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/tree/MAIN_%EB%B6%80%EC%97%89%EC%9D%B4%EB%B7%B0/%EB%94%94%EC%9E%90%EC%9D%B8/%EC%BB%B4%ED%8F%AC%EB%84%8C%ED%8A%B8%EA%B0%80%EC%9D%B4%EB%93%9C)
 
 **지금 상태** · 모의 데이터로 알림 기록, 사건 상세, 의견 보내기가 브라우저에서 동작합니다. 새 디자인 적용, 실제 휴대폰 푸시 수신, 3D 뷰어·원본 영상·실제 서버 연결은 남아 있습니다.
 
