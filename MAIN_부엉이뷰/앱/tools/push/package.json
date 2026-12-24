@@ -1,8 +1,0 @@
-{
-  "name": "viewops-push-test",
-  "private": true,
-  "type": "module",
-  "description": "개발용 FCM 테스트 발송 스크립트. 서비스 계정 JSON은 이 폴더 밖에 두고 커밋하지 않는다.",
-  "scripts": { "send": "node send-test.mjs" },
-  "dependencies": { "firebase-admin": "14.7.0" }
-}
