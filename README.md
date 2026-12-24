@@ -4,6 +4,16 @@
 캠프 프로젝트를 **우심운까 → 메달리온 → 티켓가드 → 4차(HDFS 로그 이상 탐지)** 순서로 정리하고, 메인 프로젝트는 별도로 관리합니다. 프로젝트 파일은 각각의 브랜치에 있습니다.
 류지예가 담당하거나 제작에 참여한 화면·디자인·문서와 프로젝트별 개발 기록을 함께 보관합니다.
 
+## 프로젝트 한눈에 보기
+
+| 프로젝트 | 내용 | 맡은 일 |
+|---|---|---|
+| [우심운까](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/tree/01_%EC%9A%B0%EC%8B%AC%EC%9A%B4%EA%B9%8C) | 생활체육 웹 서비스 | 지도·지역 랭킹 화면, 캐릭터·운동방 이미지 |
+| [메달리온](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/tree/02_%EB%A9%94%EB%8B%AC%EB%A6%AC%EC%98%A8) | F1 데이터 정제·검증·분석 | 프로젝트 기록 정리 |
+| [티켓가드](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/tree/03_%ED%8B%B0%EC%BC%93%EA%B0%80%EB%93%9C) | 티켓 예매 시뮬레이션과 이상 징후 관찰 | 팀장, 사용자·관리자 화면, 디자인, 문서·발표 |
+| [HDFS 로그 이상 탐지](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/tree/04_%EB%AF%B8%EC%A0%95) | 로그 이상 예측과 모델 운영 | 운영 대시보드, 통합 실행 구성 |
+| [부엉이뷰](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/tree/MAIN_%EB%B6%80%EC%97%89%EC%9D%B4%EB%B7%B0) | 집 안 위험 알림과 상황 확인 | 알림·보호자 앱의 화면 흐름과 디자인 기준 |
+
 ## 01. 우심운까
 ### 우리 심심한데 운동이나 할까?
 
@@ -54,13 +64,41 @@ F1 경기 데이터를 수집·정제·검증하고, 드라이버와 팀의 특�
 
 HDFS 로그에서 이상 블록을 예측하고, 드리프트 감지·재학습·롤백까지의 흐름을 한 화면에서 살펴보는 MLOps 팀 프로젝트입니다.
 
-**참여한 작업** · 운영 대시보드(탭 6개) 제작, 통합 실행 구성과 설치·운영 문서, 이상 유형별 로그 순서 분석
+**참여한 작업** · 운영 대시보드(탭 6개) 제작, 통합 실행 구성과 설치·운영 문서, 이상 유형별 로그 순서 분석 (5명 팀, 2026-12-10 ~ 12-23)
+
+| 시연 탭 | 드리프트 탭 |
+|:---:|:---:|
+| <img src="https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/raw/04_%EB%AF%B8%EC%A0%95/01_%EB%8C%80%EC%8B%9C%EB%B3%B4%EB%93%9C%ED%99%94%EB%A9%B4/01_%EC%8B%9C%EC%97%B0.png" alt="배치별 진행 단계와 들어오는 로그, 모델 변화를 보여 주는 시연 탭" width="440"> | <img src="https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/raw/04_%EB%AF%B8%EC%A0%95/01_%EB%8C%80%EC%8B%9C%EB%B3%B4%EB%93%9C%ED%99%94%EB%A9%B4/05_%EB%93%9C%EB%A6%AC%ED%94%84%ED%8A%B8.png" alt="패턴 네 개의 거리와 임계값을 비교하는 드리프트 탭" width="440"> |
+| 로그 수신부터 모델 교체·롤백까지 어디까지 왔는지 따라갑니다. | 핵심 패턴 4개 중 2개 이상이 기준을 넘으면 드리프트로 표시합니다. |
+
+화면에는 확인용 시험 자료가 들어 있어, 숫자가 모델 성능을 뜻하지는 않습니다.
+
+- **대시보드**: 시연·누적·모델·자동화·드리프트·API·송신을 탭 6개로 나누고, 운영 DB·MLflow·Airflow의 기록을 읽어 표시합니다. API·송신 탭은 다른 팀원의 화면 코드를 붙이고 표시 오류를 고친 것입니다.
+- **통합 실행**: API·MLflow·Airflow·대시보드를 함께 띄우는 Docker Compose와 단일 서버용 k3s 설정, 운영 스크립트를 구성했습니다.
+- **화면 원칙**: 기록이 없는 값은 0으로 채우지 않고 `—`나 "모름"으로 표시합니다.
 
 [프로젝트와 개인 기여 보기](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/tree/04_%EB%AF%B8%EC%A0%95) · [대시보드 화면](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/tree/04_%EB%AF%B8%EC%A0%95/01_%EB%8C%80%EC%8B%9C%EB%B3%B4%EB%93%9C%ED%99%94%EB%A9%B4) · [기여 근거](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/blob/04_%EB%AF%B8%EC%A0%95/04_%EA%B8%B0%EC%97%AC%EA%B7%BC%EA%B1%B0/%EA%B8%B0%EC%A4%80%EA%B3%BC%ED%95%9C%EA%B3%84.md)
 
 ## MAIN. 부엉이뷰 (OwlView)
+### 뷰엉이 알림·보호자 앱 · 파이널 프로젝트
 
-[메인 프로젝트 브랜치](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/tree/MAIN_%EB%B6%80%EC%97%89%EC%9D%B4%EB%B7%B0) · 진행 준비 단계
+집 안의 위험 알림을 받은 보호자가 당시 상황을 확인하고, 위험이 맞는지 판단을 남기는 모바일 앱입니다. 6명 팀에서 알림·보호자 앱을 맡았고, 아래는 본개발 전 준비 단계의 결과입니다.
+
+<p align="center"><img src="https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/raw/MAIN_%EB%B6%80%EC%97%89%EC%9D%B4%EB%B7%B0/%EB%94%94%EC%9E%90%EC%9D%B8/%EB%94%94%EC%9E%90%EC%9D%B8%EC%8B%9C%ED%8A%B8_%EC%A0%84%EC%B2%B4.png" alt="홈, 영상 확인, 가족, 설정 화면과 색, 부품, 아이콘 기준을 담은 디자인 시트" width="820"></p>
+
+**직접 정한 것** · 알림에서 사건 화면으로 바로 가는 흐름, 달력 홈, 화면 구성과 문구, 판단 버튼의 표현, 색 기준  
+**AI 도구와 함께 만든 것** · 앱 코드, 모의 서버, 디자인 시트  
+**사용 기술** · React Native, Expo, TypeScript, Firebase Cloud Messaging, Node.js
+
+| 풀어 간 문제 | 고친 방법 |
+|---|---|
+| "오탐", "미탐"이라는 판단 문구가 어려움 | "잘못된 알림", "알림 안 옴"으로 풀어 쓰고 아이콘 모양도 구분 |
+| 영상을 보기까지 단계가 많음 | 알림을 누르면 영상 확인 화면이 바로 열리고, 그 아래에 판단·신고 버튼을 모으도록 설계 |
+| 전송이 끊겨 다시 보낸 의견이 중복될 수 있음 | 의견마다 고유 번호를 붙여 한 번만 저장. 모의 서버 시험으로 확인 |
+
+**지금 상태** · 모의 데이터로 알림 기록, 사건 상세, 의견 보내기가 브라우저에서 동작합니다. 새 디자인 적용, 실제 휴대폰 푸시 수신, 3D 뷰어·원본 영상·실제 서버 연결은 남아 있습니다.
+
+[프로젝트와 역할 보기](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/tree/MAIN_%EB%B6%80%EC%97%89%EC%9D%B4%EB%B7%B0) · [디자인 자료](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/tree/MAIN_%EB%B6%80%EC%97%89%EC%9D%B4%EB%B7%B0/%EB%94%94%EC%9E%90%EC%9D%B8) · [앱 코드](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/tree/MAIN_%EB%B6%80%EC%97%89%EC%9D%B4%EB%B7%B0/%EC%95%B1) · [포트폴리오 파일](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/blob/MAIN_%EB%B6%80%EC%97%89%EC%9D%B4%EB%B7%B0/%ED%8F%AC%ED%8A%B8%ED%8F%B4%EB%A6%AC%EC%98%A4.html)
 
 ## 기록 원칙
 
