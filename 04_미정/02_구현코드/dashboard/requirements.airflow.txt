@@ -1,0 +1,11 @@
+apache-airflow==2.10.5
+apache-airflow-providers-postgres==6.0.0
+apache-airflow-providers-common-sql==1.21.0
+mlflow==3.18.1
+scikit-learn==1.9.1
+pandas==2.3.3
+numpy==2.4.6
+scipy==1.17.1
+matplotlib==3.11.2
+pyarrow==26.0.1
+xgboost-cpu==3.2.0  # ① 재학습 4종 비교에서 XGBoost 가 뽑힐 수 있음. ② API(api/requirements.txt)와 같은 버전 (허브 #77)
