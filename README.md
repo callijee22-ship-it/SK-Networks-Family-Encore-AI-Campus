@@ -11,7 +11,7 @@
 | [우심운까](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/tree/01_%EC%9A%B0%EC%8B%AC%EC%9A%B4%EA%B9%8C) | 생활체육 웹 서비스 | 지도·지역 랭킹 화면, 캐릭터·운동방 이미지 |
 | [메달리온](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/tree/02_%EB%A9%94%EB%8B%AC%EB%A6%AC%EC%98%A8) | F1 데이터 정제·검증·분석 | 프로젝트 기록 정리 |
 | [티켓가드](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/tree/03_%ED%8B%B0%EC%BC%93%EA%B0%80%EB%93%9C) | 티켓 예매 시뮬레이션과 이상 징후 관찰 | 팀장, 사용자·관리자 화면, 디자인, 문서·발표 |
-| [HDFS 로그 이상 탐지](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/tree/04_%EB%AF%B8%EC%A0%95) | 로그 이상 예측과 모델 운영 | 운영 대시보드, 통합 실행 구성 |
+| [HDFS 로그 이상 탐지](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/tree/04_HDFS-%EB%A1%9C%EA%B7%B8-%EC%9D%B4%EC%83%81-%ED%83%90%EC%A7%80) | 로그 이상 예측과 모델 운영 | 운영 대시보드, 통합 실행 구성 |
 | [부엉이뷰](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/tree/MAIN_%EB%B6%80%EC%97%89%EC%9D%B4%EB%B7%B0) | 집 안 위험 알림과 상황 확인 | 알림·보호자 앱의 화면 흐름과 디자인 기준 |
 
 ## 01. 우심운까
@@ -68,7 +68,7 @@ HDFS 로그에서 이상 블록을 예측하고, 드리프트 감지·재학습�
 
 | 시연 탭 | 드리프트 탭 |
 |:---:|:---:|
-| <img src="https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/raw/04_%EB%AF%B8%EC%A0%95/01_%EB%8C%80%EC%8B%9C%EB%B3%B4%EB%93%9C%ED%99%94%EB%A9%B4/01_%EC%8B%9C%EC%97%B0.png" alt="배치별 진행 단계와 들어오는 로그, 모델 변화를 보여 주는 시연 탭" width="440"> | <img src="https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/raw/04_%EB%AF%B8%EC%A0%95/01_%EB%8C%80%EC%8B%9C%EB%B3%B4%EB%93%9C%ED%99%94%EB%A9%B4/05_%EB%93%9C%EB%A6%AC%ED%94%84%ED%8A%B8.png" alt="패턴 네 개의 거리와 임계값을 비교하는 드리프트 탭" width="440"> |
+| <img src="https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/raw/04_HDFS-%EB%A1%9C%EA%B7%B8-%EC%9D%B4%EC%83%81-%ED%83%90%EC%A7%80/01_%EB%8C%80%EC%8B%9C%EB%B3%B4%EB%93%9C%ED%99%94%EB%A9%B4/01_%EC%8B%9C%EC%97%B0.png" alt="배치별 진행 단계와 들어오는 로그, 모델 변화를 보여 주는 시연 탭" width="440"> | <img src="https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/raw/04_HDFS-%EB%A1%9C%EA%B7%B8-%EC%9D%B4%EC%83%81-%ED%83%90%EC%A7%80/01_%EB%8C%80%EC%8B%9C%EB%B3%B4%EB%93%9C%ED%99%94%EB%A9%B4/05_%EB%93%9C%EB%A6%AC%ED%94%84%ED%8A%B8.png" alt="패턴 네 개의 거리와 임계값을 비교하는 드리프트 탭" width="440"> |
 | 로그 수신부터 모델 교체·롤백까지 어디까지 왔는지 따라갑니다. | 핵심 패턴 4개 중 2개 이상이 기준을 넘으면 드리프트로 표시합니다. |
 
 화면에는 확인용 시험 자료가 들어 있어, 숫자가 모델 성능을 뜻하지는 않습니다.
@@ -77,7 +77,7 @@ HDFS 로그에서 이상 블록을 예측하고, 드리프트 감지·재학습�
 - **통합 실행**: API·MLflow·Airflow·대시보드를 함께 띄우는 Docker Compose와 단일 서버용 k3s 설정, 운영 스크립트를 구성했습니다.
 - **화면 원칙**: 기록이 없는 값은 0으로 채우지 않고 `—`나 "모름"으로 표시합니다.
 
-[프로젝트와 개인 기여 보기](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/tree/04_%EB%AF%B8%EC%A0%95) · [대시보드 화면](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/tree/04_%EB%AF%B8%EC%A0%95/01_%EB%8C%80%EC%8B%9C%EB%B3%B4%EB%93%9C%ED%99%94%EB%A9%B4) · [작업 보고서](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/blob/04_%EB%AF%B8%EC%A0%95/05_%EC%9E%91%EC%97%85%EB%B3%B4%EA%B3%A0%EC%84%9C.md) · [기여 근거](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/blob/04_%EB%AF%B8%EC%A0%95/04_%EA%B8%B0%EC%97%AC%EA%B7%BC%EA%B1%B0/%EA%B8%B0%EC%A4%80%EA%B3%BC%ED%95%9C%EA%B3%84.md)
+[프로젝트와 개인 기여 보기](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/tree/04_HDFS-%EB%A1%9C%EA%B7%B8-%EC%9D%B4%EC%83%81-%ED%83%90%EC%A7%80) · [대시보드 화면](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/tree/04_HDFS-%EB%A1%9C%EA%B7%B8-%EC%9D%B4%EC%83%81-%ED%83%90%EC%A7%80/01_%EB%8C%80%EC%8B%9C%EB%B3%B4%EB%93%9C%ED%99%94%EB%A9%B4) · [작업 보고서](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/blob/04_HDFS-%EB%A1%9C%EA%B7%B8-%EC%9D%B4%EC%83%81-%ED%83%90%EC%A7%80/05_%EC%9E%91%EC%97%85%EB%B3%B4%EA%B3%A0%EC%84%9C.md) · [기여 근거](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/blob/04_HDFS-%EB%A1%9C%EA%B7%B8-%EC%9D%B4%EC%83%81-%ED%83%90%EC%A7%80/04_%EA%B8%B0%EC%97%AC%EA%B7%BC%EA%B1%B0/%EA%B8%B0%EC%A4%80%EA%B3%BC%ED%95%9C%EA%B3%84.md)
 
 ## MAIN. 부엉이뷰 (OwlView)
 ### 뷰엉이 알림·보호자 앱 · 파이널 프로젝트
