@@ -68,7 +68,7 @@ HDFS 로그에서 이상 블록을 예측하고, 드리프트 감지·재학습�
 
 <p align="center"><img src="https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/raw/04_HDFS-%EB%A1%9C%EA%B7%B8-%EC%9D%B4%EC%83%81-%ED%83%90%EC%A7%80/06_%EC%8B%9C%EC%97%B0%EC%98%81%EC%83%81/%EC%8B%9C%EC%97%B0_%EC%9A%94%EC%95%BD.gif" alt="로그 판정, 드리프트 감지와 재학습, 나쁜 모델의 자동 롤백이 차례로 진행되는 시연 요약" width="820"></p>
 
-로그 판정, 드리프트 감지와 재학습, 자동 롤백을 이은 23초 요약입니다. [전체 영상 보기 (1분 14초, mp4)](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/blob/04_HDFS-%EB%A1%9C%EA%B7%B8-%EC%9D%B4%EC%83%81-%ED%83%90%EC%A7%80/06_%EC%8B%9C%EC%97%B0%EC%98%81%EC%83%81/HDFS_%EC%8B%9C%EC%97%B0%EC%98%81%EC%83%81_2%EB%B0%B0%EC%86%8D.mp4)  
+로그 판정, 드리프트 감지와 재학습, 자동 롤백을 이은 23초 요약입니다. [전체 영상 보기 (2분 25초, mp4)](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/blob/04_HDFS-%EB%A1%9C%EA%B7%B8-%EC%9D%B4%EC%83%81-%ED%83%90%EC%A7%80/06_%EC%8B%9C%EC%97%B0%EC%98%81%EC%83%81/HDFS_%EC%8B%9C%EC%97%B0%EC%98%81%EC%83%81.mp4) · [2배속으로 보기 (1분 14초)](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/blob/04_HDFS-%EB%A1%9C%EA%B7%B8-%EC%9D%B4%EC%83%81-%ED%83%90%EC%A7%80/06_%EC%8B%9C%EC%97%B0%EC%98%81%EC%83%81/HDFS_%EC%8B%9C%EC%97%B0%EC%98%81%EC%83%81_2%EB%B0%B0%EC%86%8D.mp4)  
 영상은 ③ 담당 팀원이 만들었고, 허락을 받아 실었습니다. 류지예가 맡은 부분은 대시보드 화면과 통합 실행 구성입니다.
 
 > **무엇이 보여야 하고, 무엇이 구분되어야 하는지**를 중심으로 만들었습니다. 그리고 팀원들의 의견이 최대한 반영되도록 노력했습니다.
