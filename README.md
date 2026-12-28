@@ -64,17 +64,25 @@ F1 경기 데이터를 수집·정제·검증하고, 드라이버와 팀의 특�
 
 HDFS 로그에서 이상 블록을 예측하고, 드리프트 감지·재학습·롤백까지의 흐름을 한 화면에서 살펴보는 MLOps 팀 프로젝트입니다.
 
-**참여한 작업** · 운영 대시보드(탭 6개) 제작, 통합 실행 구성과 설치·운영 문서, 이상 유형별 로그 순서 분석 (5명 팀, 2026-12-10 ~ 12-23)
+**참여한 작업** · 운영 대시보드(탭 6개) 제작, 통합 실행 구성과 설치·운영 문서, 이상 유형별 로그 순서 분석 (5명 팀, 2026-12-10 ~ 12-24)
+
+<p align="center"><img src="https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/raw/04_HDFS-%EB%A1%9C%EA%B7%B8-%EC%9D%B4%EC%83%81-%ED%83%90%EC%A7%80/06_%EC%8B%9C%EC%97%B0%EC%98%81%EC%83%81/%EC%8B%9C%EC%97%B0_%EC%9A%94%EC%95%BD.gif" alt="로그 판정, 드리프트 감지와 재학습, 나쁜 모델의 자동 롤백이 차례로 진행되는 시연 요약" width="820"></p>
+
+로그 판정, 드리프트 감지와 재학습, 자동 롤백을 이은 23초 요약입니다. [전체 영상 보기 (1분 14초, mp4)](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/blob/04_HDFS-%EB%A1%9C%EA%B7%B8-%EC%9D%B4%EC%83%81-%ED%83%90%EC%A7%80/06_%EC%8B%9C%EC%97%B0%EC%98%81%EC%83%81/HDFS_%EC%8B%9C%EC%97%B0%EC%98%81%EC%83%81_2%EB%B0%B0%EC%86%8D.mp4)  
+영상은 ③ 담당 팀원이 만들었고, 허락을 받아 실었습니다. 류지예가 맡은 부분은 대시보드 화면과 통합 실행 구성입니다.
+
+> **무엇이 보여야 하고, 무엇이 구분되어야 하는지**를 중심으로 만들었습니다. 그리고 팀원들의 의견이 최대한 반영되도록 노력했습니다.
 
 | 시연 탭 | 드리프트 탭 |
 |:---:|:---:|
 | <img src="https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/raw/04_HDFS-%EB%A1%9C%EA%B7%B8-%EC%9D%B4%EC%83%81-%ED%83%90%EC%A7%80/01_%EB%8C%80%EC%8B%9C%EB%B3%B4%EB%93%9C%ED%99%94%EB%A9%B4/01_%EC%8B%9C%EC%97%B0.png" alt="배치별 진행 단계와 들어오는 로그, 모델 변화를 보여 주는 시연 탭" width="440"> | <img src="https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/raw/04_HDFS-%EB%A1%9C%EA%B7%B8-%EC%9D%B4%EC%83%81-%ED%83%90%EC%A7%80/01_%EB%8C%80%EC%8B%9C%EB%B3%B4%EB%93%9C%ED%99%94%EB%A9%B4/05_%EB%93%9C%EB%A6%AC%ED%94%84%ED%8A%B8.png" alt="패턴 네 개의 거리와 임계값을 비교하는 드리프트 탭" width="440"> |
 | 로그 수신부터 모델 교체·롤백까지 어디까지 왔는지 따라갑니다. | 핵심 패턴 4개 중 2개 이상이 기준을 넘으면 드리프트로 표시합니다. |
 
-화면에는 확인용 시험 자료가 들어 있어, 숫자가 모델 성능을 뜻하지는 않습니다.
+실제 HDFS 데이터로 돌린 화면이며, 성능 수치는 팀 전체의 결과입니다.
 
 - **대시보드**: 시연·누적·모델·자동화·드리프트·API·송신을 탭 6개로 나누고, 운영 DB·MLflow·Airflow의 기록을 읽어 표시합니다. API·송신 탭은 다른 팀원의 화면 코드를 붙이고 표시 오류를 고친 것입니다.
 - **통합 실행**: API·MLflow·Airflow·대시보드를 함께 띄우는 Docker Compose와 단일 서버용 k3s 설정, 운영 스크립트를 구성했습니다.
+- **문제 해결**: 옛 DB에서 탭이 멈춘 문제와 0.81%가 81.34%로 보인 문제를 찾아 고쳤습니다. [상황과 해결 과정](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/tree/04_HDFS-%EB%A1%9C%EA%B7%B8-%EC%9D%B4%EC%83%81-%ED%83%90%EC%A7%80#문제를-찾아-고친-사례)
 - **화면 원칙**: 기록이 없는 값은 0으로 채우지 않고 `—`나 "모름"으로 표시합니다.
 
 [프로젝트와 개인 기여 보기](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/tree/04_HDFS-%EB%A1%9C%EA%B7%B8-%EC%9D%B4%EC%83%81-%ED%83%90%EC%A7%80) · [대시보드 화면](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/tree/04_HDFS-%EB%A1%9C%EA%B7%B8-%EC%9D%B4%EC%83%81-%ED%83%90%EC%A7%80/01_%EB%8C%80%EC%8B%9C%EB%B3%B4%EB%93%9C%ED%99%94%EB%A9%B4) · [작업 보고서](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/blob/04_HDFS-%EB%A1%9C%EA%B7%B8-%EC%9D%B4%EC%83%81-%ED%83%90%EC%A7%80/05_%EC%9E%91%EC%97%85%EB%B3%B4%EA%B3%A0%EC%84%9C.md) · [기여 근거](https://github.com/callijee22-ship-it/SK-Networks-Family-Encore-AI-Campus/blob/04_HDFS-%EB%A1%9C%EA%B7%B8-%EC%9D%B4%EC%83%81-%ED%83%90%EC%A7%80/04_%EA%B8%B0%EC%97%AC%EA%B7%BC%EA%B1%B0/%EA%B8%B0%EC%A4%80%EA%B3%BC%ED%95%9C%EA%B3%84.md)
