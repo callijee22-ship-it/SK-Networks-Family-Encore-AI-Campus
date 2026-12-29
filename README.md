@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/callijee22-ship-it/callijee22-ship-it/main/assets/logo-white.svg">
+  <img src="https://raw.githubusercontent.com/callijee22-ship-it/callijee22-ship-it/main/assets/logo-black.svg" alt="류지예 로고" width="220">
+</picture>
+
 # SK네트웍스 Family 엔코아AI캠퍼스
 ## AI 레디 데이터 엔지니어링 캠프 2기 프로젝트 기록
 
